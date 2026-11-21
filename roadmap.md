@@ -1,3 +1,7 @@
+# AI editor setup
+- [x] Add copy-ready Cursor, Windsurf and Claude Desktop configurations to the MCP guide, with OAuth guidance, native/bridge distinctions and homepage app labels.
+- [x] Three configuration tests pass; all three tabs copy valid JSON with the canonical endpoint, desktop/390px layouts fit without page errors, and preview build is clean. Actual external editor authorization is not verified; no auth or MCP server behavior changed. Publication required for live pages.
+
 # Minor site audit repairs
 - [x] Add founder-photo fallbacks, deduplicate logo retries and give map logos graceful fallbacks, including failures before hydration.
 - [x] Recheck the reported stale stored logo: it now returns HTTP 200, so no data was changed. Keep Google sign-in enabled; optional One Tap handles browser refusal and no longer restarts on every public navigation. Google’s own no-account warning cannot be removed by the site.

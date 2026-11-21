@@ -5,11 +5,12 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { MCP_DOC_TOOLS, MCP_ENDPOINT } from "@/lib/mcp-documentation";
 import { STARTUP_CATEGORIES } from "@/lib/startup-categories";
+import { McpClientSetup } from "@/components/McpClientSetup";
 
 export const Route = createFileRoute("/docs/mcp")({
   head: () => ({ meta: [
     { title: "StartupBar MCP Guide — Setup, OAuth & 12 AI Tools" },
-    { name: "description", content: "Connect your AI assistant to StartupBar MCP with OAuth. Follow the setup guide, explore 12 startup and analytics tools, and troubleshoot your connection." },
+    { name: "description", content: "Connect Cursor, Windsurf, Claude Desktop or ChatGPT to StartupBar MCP with OAuth. Copy editor configurations and explore 12 startup and analytics tools." },
     { property: "og:title", content: "StartupBar MCP Guide — Setup, OAuth & 12 AI Tools" },
     { property: "og:description", content: "Connect an AI assistant to your founder workspace with the MCP setup guide, complete tool reference, permissions and troubleshooting." },
     { property: "og:url", content: "https://startupbar.co/docs/mcp" },
@@ -43,7 +44,7 @@ export const Route = createFileRoute("/docs/mcp")({
   component: McpDocumentation,
 });
 
-const contents = [["connect", "Connect your assistant"], ["examples", "Ask something useful"], ["tools", "Tool reference"], ["workflows", "Founder workflows"], ["security", "Permissions & safety"], ["troubleshooting", "Troubleshooting"]] as const;
+const contents = [["connect", "Connect your assistant"], ["editor-setup", "Editor configurations"], ["examples", "Ask something useful"], ["tools", "Tool reference"], ["workflows", "Founder workflows"], ["security", "Permissions & safety"], ["troubleshooting", "Troubleshooting"]] as const;
 
 function McpDocumentation() {
   const [copied, setCopied] = useState(false);
@@ -62,6 +63,7 @@ function McpDocumentation() {
         <div className="mcp-docs-flow" aria-label="An assistant connects through OAuth to your StartupBar account"><div><Terminal /><strong>Your assistant</strong><span>Your request</span></div><ArrowRight /><div><ShieldCheck /><strong>You authorize</strong><span>Secure account sign-in</span></div><ArrowRight /><div><ChartNoAxesCombined /><strong>Your StartupBar</strong><span>Real listings & performance</span></div></div>
         <section id="connect" className="mcp-docs-section"><span className="mcp-docs-eyebrow">01 / GET CONNECTED</span><h2>One address. Your own account.</h2><p>MCP (Model Context Protocol) is a standard that lets assistants call StartupBar’s tools directly, rather than guessing from website text. Use a client that supports remote MCP over Streamable HTTP with OAuth sign-in.</p><div className="mcp-endpoint"><div><span>SERVER URL</span><code>{MCP_ENDPOINT}</code></div><Button variant="outline" size="icon" onClick={copyEndpoint} aria-label={copied ? "Endpoint copied" : "Copy MCP endpoint"} title="Copy server URL">{copied ? <Check /> : <Copy />}</Button></div>{copyError && <p role="alert">Copy isn’t available in this browser. Select the address above and copy it manually.</p>}<span className="sr-only" role="status">{copied ? "MCP endpoint copied" : ""}</span>
           <ol className="mcp-docs-steps"><li><span>1</span><div><h3>Add a remote MCP connection</h3><p>Open your assistant’s integrations or MCP connections and choose a custom remote server. Names and availability differ between clients and plans.</p></div></li><li><span>2</span><div><h3>Paste the server URL</h3><p>Use the address above and choose OAuth if asked. Do not paste a password, browser session token or secret key into the assistant.</p></div></li><li><span>3</span><div><h3>Sign in and approve</h3><p>Complete StartupBar sign-in and review the requesting client on the consent screen. Approve only a client you trust; denying leaves it disconnected.</p></div></li><li><span>4</span><div><h3>Start with your startups</h3><p>Ask “List my startups on StartupBar.” The assistant should call <code>list_my_startups</code> and use the returned startup IDs for later requests.</p></div></li></ol>
+          <McpClientSetup />
           <div className="mcp-docs-callout"><ShieldCheck /><div><strong>Endpoint available · sign-in required</strong><p>The published address responds with an authentication requirement and OAuth discovery information. This guide documents the newest 12-tool revision; that revision requires publication. External approve/deny and the complete hosted catalog have not yet been verified.</p></div></div>
         </section>
         <section id="examples" className="mcp-docs-section"><span className="mcp-docs-eyebrow">02 / START A CONVERSATION</span><h2>Less clicking. Better questions.</h2><div className="mcp-prompt-grid">{[{ icon: ChartNoAxesCombined, label: "Understand your growth", text: "Compare my startups’ last complete week with the week before. Which gained the most clicks?" }, { icon: FilePenLine, label: "Keep your listing fresh", text: "Update my startup’s one-liner and send the change for review. Keep its current approved text live." }, { icon: PlugZap, label: "Find what needs attention", text: "Check my startup’s bar installation and explain what I need to fix." }].map(({ icon: Icon, label, text }) => <div className="mcp-prompt" key={label}><Icon size={23} /><h3>{label}</h3><p>“{text}”</p></div>)}</div></section>

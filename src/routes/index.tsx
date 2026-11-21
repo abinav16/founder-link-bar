@@ -404,6 +404,7 @@ function Landing() {
               <div className="hero-entry-notes"><span><Check /> First listing free forever</span><span>No card required</span></div>
               <a href={CLAUDE_CONNECTOR_URL} target="_blank" rel="noopener noreferrer" className="hero-claude-link"><img src={claudeIcon.url} alt="Claude" width={18} height={18} /><span>Add to Claude</span><small>Official connector — manage your startups in chat</small><ArrowUpRight /></a>
               <Link to="/docs/mcp" className="hero-claude-guide">MCP setup guide</Link>
+              <div className="hero-mcp-apps" aria-label="MCP-compatible apps"><span className="hero-mcp-caption">Works with</span><span>Claude</span><span>Cursor</span><span>ChatGPT</span></div>
             </div>
           </div>
           <div className="hero-preview-area">
