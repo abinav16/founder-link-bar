@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Keep OpenAI registration measurement in a browser-only provider adapter called by existing successful signup handlers; share per-purpose consent gates, exclude embedded routes and refuse SDK loading while automatic customer matching is enabled, so ordinary measurement cannot silently collect account data.
+- Report OpenAI registration conversions through an authenticated server function behind the shared browser consent gate, without loading OpenAI's browser pixel; validate account freshness and event-ID derivation server-side so no customer matching or third-party form scraping runs in visitors' browsers.
 
 - Keep StartupBid overview panels in its route and define their visual tokens and animations in the global stylesheet, so live data remains separate from presentation.
 - Keep leaderboard ranking controls in the route with accessible design-system buttons and a global CSS selection indicator, so presentation changes leave ranking data untouched.

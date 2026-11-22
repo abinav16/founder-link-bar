@@ -194,7 +194,7 @@ function AuthPage() {
         const redirectPath = returnPath();
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectPath)}`, data: { full_name: name } } });
         if (error) throw error;
-        if (data.user && isNewEmailRegistration(data.user)) void measureOpenAIRegistration(data.user.id);
+        if (data.session && data.user && isNewEmailRegistration(data.user)) void measureOpenAIRegistration(data.user.id);
         // Welcome email fires from the root onAuthStateChange on first
         // SIGNED_IN — signUp() has no session yet when email confirmation
         // is on, so send-email would reject the token-less request.
