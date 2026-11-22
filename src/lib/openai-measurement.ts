@@ -1,3 +1,4 @@
+import { reportOpenAIRegistration } from "./openai-conversion.functions";
 import { canTrack, onConsentChange, readChoice, saveChoices } from "./consent";
 
 export const OPENAI_PIXEL_ID = "7tBzEkRDj3GF2syxMLm9FB";
@@ -92,8 +93,10 @@ export async function measureOpenAIRegistration(accountId: string): Promise<bool
     const eventId = `reg_${Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("")}`;
     const key = `startupbar:openai:${eventId}`;
     try { if (localStorage.getItem(key)) return false; } catch { /* Memory still deduplicates. */ }
-    if (!(await loadPixel()) || eventRevision !== revision || !(await canTrack("advertising"))) return false;
-    window.oaiq?.("measure", "registration_completed", { type: "customer_action" }, { event_id: eventId });
+    if (eventRevision !== revision || !(await canTrack("advertising"))) return false;
+    // Server-side Conversions API: no browser SDK, so no automatic form matching.
+    const { sent } = await reportOpenAIRegistration({ data: { eventId, sourceUrl: window.location.href } });
+    if (!sent) return false;
     try {
       localStorage.setItem(key, JSON.stringify({ at: Date.now(), notice: NOTICE,
         permission: readChoice("advertising") ?? "outside-consent-regions", regionSource: "same-origin-trace" }));

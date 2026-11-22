@@ -8,6 +8,9 @@ vi.mock("./consent", () => ({
   saveChoices: () => { privacy.allowed = false; privacy.choice = "denied"; privacy.change?.(); },
 }));
 
+const server = vi.hoisted(() => ({ report: vi.fn(async (_: unknown) => ({ sent: true })) }));
+vi.mock("./openai-conversion.functions", () => ({ reportOpenAIRegistration: server.report }));
+
 describe("OpenAI pixel wiring", () => {
   let calls: ReturnType<typeof vi.fn>;
   let append: ReturnType<typeof vi.fn>;
@@ -23,14 +26,13 @@ describe("OpenAI pixel wiring", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ automatic_advanced_matching_enabled: false }) }));
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
-  it("sends registration_completed once with the exact supplied pixel and no customer data or value", async () => {
+  it("sends registration_completed once through the server with only an opaque event ID", async () => {
     const measurement = await import("./openai-measurement");
     expect(await measurement.measureOpenAIRegistration("test-account")).toBe(true);
     expect(await measurement.measureOpenAIRegistration("test-account")).toBe(false);
-    expect(calls).toHaveBeenCalledWith("init", { pixelId: "7tBzEkRDj3GF2syxMLm9FB" });
-    const events = calls.mock.calls.filter(args => args[0] === "measure");
-    expect(events).toHaveLength(1);
-    expect(events[0]).toEqual(["measure", "registration_completed", { type: "customer_action" }, { event_id: expect.stringMatching(/^reg_[a-f0-9]{64}$/) }]);
+    expect(server.report).toHaveBeenCalledTimes(1);
+    expect(server.report.mock.calls[0]?.[0]).toEqual({ data: { eventId: expect.stringMatching(/^reg_[a-f0-9]{64}$/), sourceUrl: undefined } });
+    expect(append).not.toHaveBeenCalled();
   });
   it("does not load or send when privacy blocks measurement, and never replays that signup", async () => {
     privacy.allowed = false;
