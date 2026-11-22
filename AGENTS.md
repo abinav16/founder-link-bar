@@ -9,6 +9,8 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
+- Keep OpenAI registration measurement in a browser-only provider adapter called by existing successful signup handlers; share per-purpose consent gates, exclude embedded routes and refuse SDK loading while automatic customer matching is enabled, so ordinary measurement cannot silently collect account data.
+
 - Keep StartupBid overview panels in its route and define their visual tokens and animations in the global stylesheet, so live data remains separate from presentation.
 - Keep leaderboard ranking controls in the route with accessible design-system buttons and a global CSS selection indicator, so presentation changes leave ranking data untouched.
 - Keep homepage promo playback in a dedicated component with CDN media, native video events and custom accessible controls; load video only on demand to protect homepage performance.

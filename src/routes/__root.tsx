@@ -18,6 +18,8 @@ import { trackPageView } from "@/lib/analytics";
 import { trackSiteVisit } from "@/lib/site-visit";
 import { BackToTop } from "@/components/BackToTop";
 import { GoogleOneTap } from "@/components/GoogleOneTap";
+import { startOpenAIMeasurement, measureOpenAIRegistration } from "@/lib/openai-measurement";
+import { isFreshRegistration } from "@/lib/openai-registration";
 
 
 function NotFoundComponent() {
@@ -110,6 +112,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
 
+  useEffect(() => startOpenAIMeasurement(), []);
+
   // Send GA pageviews + our own site-visit ping after each navigation settles,
   // so document.title (set by the route's head()) is already applied —
   // otherwise GA logs "(not set)". The site-visit ping runs on every route so
@@ -164,6 +168,7 @@ function RootComponent() {
       // with email confirmation on). Trigger it once per user on SIGNED_IN,
       // using localStorage as a "welcomed" flag.
       if (event === "SIGNED_IN" && session?.user) {
+        if (isFreshRegistration(session.user)) void measureOpenAIRegistration(session.user.id);
         const key = `startupbar:welcomed:${session.user.id}`;
         try {
           if (typeof window !== "undefined" && !window.localStorage.getItem(key)) {

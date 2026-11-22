@@ -1,3 +1,9 @@
+# ChatGPT Ads signup measurement
+- [x] Install the supplied OpenAI pixel and registration_completed event on successful new-account paths; do not count returning logins or startup submissions. Email measures creation before confirmation; OAuth uses a conservative 60-second freshness guard.
+- [x] Use the confirmed no-banner route: skip EU/EEA, UK, Switzerland, Canada and unresolved regions; respect GPC and refusals, with a privacy-page opt-out. Existing analytics unchanged.
+- [x] 20 tests pass; simulated email signup through the real form and actual SDK produces registration_completed with an opaque ID and no customer/value fields; OpenAI requests intercepted, no account created and no events sent to OpenAI. Privacy refusal saves and mobile fits, no page errors, preview build clean.
+- [ ] Live activation waits on the owner disabling OpenAI automatic advanced matching (currently enabled), publication and a matching registration_completed conversion definition in Ads Manager. Real email/OAuth signup, provider receipt, attribution and optimization eligibility remain unverified; no campaign spend or server reports authorized.
+
 # AI editor setup
 - [x] Add copy-ready Cursor, Windsurf and Claude Desktop configurations to the MCP guide, with OAuth guidance, native/bridge distinctions and homepage app labels.
 - [x] Three configuration tests pass; all three tabs copy valid JSON with the canonical endpoint, desktop/390px layouts fit without page errors, and preview build is clean. Actual external editor authorization is not verified; no auth or MCP server behavior changed. Publication required for live pages.

@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 import { ArrowRight, Mail, Lock, User } from "lucide-react";
+import { measureOpenAIRegistration } from "@/lib/openai-measurement";
+import { isNewEmailRegistration } from "@/lib/openai-registration";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -190,8 +192,9 @@ function AuthPage() {
     try {
       if (mode === "signup") {
         const redirectPath = returnPath();
-        const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectPath)}`, data: { full_name: name } } });
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectPath)}`, data: { full_name: name } } });
         if (error) throw error;
+        if (data.user && isNewEmailRegistration(data.user)) void measureOpenAIRegistration(data.user.id);
         // Welcome email fires from the root onAuthStateChange on first
         // SIGNED_IN — signUp() has no session yet when email confirmation
         // is on, so send-email would reject the token-less request.
