@@ -38,6 +38,7 @@ export type Database = {
           user_id: string
           weeks: number
         }
+        ComputedFields: never
         Insert: {
           advertiser_name: string
           approved_at?: string | null
@@ -101,6 +102,7 @@ export type Database = {
           user_id: string
           website_url: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           checkout_plan?: Json | null
@@ -143,6 +145,7 @@ export type Database = {
           startup_name: string
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           applicant_email?: string | null
           applicant_user_id?: string | null
@@ -174,6 +177,7 @@ export type Database = {
           id: string
           session_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entry_id?: string | null
@@ -212,6 +216,7 @@ export type Database = {
           url_key: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -268,6 +273,7 @@ export type Database = {
           url_key: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -327,6 +333,7 @@ export type Database = {
           total_cents: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           clicks?: number | null
           clicks_cents?: number
@@ -379,6 +386,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           activated_at?: string | null
           clicks_delivered?: number
@@ -422,6 +430,7 @@ export type Database = {
           id: string
           shown_startup_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           host_startup_id?: string | null
@@ -462,6 +471,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -494,6 +504,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -522,6 +533,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -552,6 +564,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           cancelled_at?: string | null
@@ -598,6 +611,7 @@ export type Database = {
           startup_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           claim_expires_at?: string | null
           claim_token?: string | null
@@ -640,6 +654,7 @@ export type Database = {
           session_id: string | null
           shown_startup_id: string | null
         }
+        ComputedFields: never
         Insert: {
           browser?: string | null
           country?: string | null
@@ -689,6 +704,7 @@ export type Database = {
           name: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           name: string
@@ -708,6 +724,7 @@ export type Database = {
           impressions: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           clicks?: number
           date: string
@@ -734,6 +751,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dodo_payment_id?: string | null
@@ -775,6 +793,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           consumed_at?: string | null
           created_at?: string
@@ -803,6 +822,7 @@ export type Database = {
           updated_at: string
           welcome_email_sent_at: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -830,6 +850,7 @@ export type Database = {
           startup_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -862,6 +883,7 @@ export type Database = {
           referral_id: string
           startup_id: string
         }
+        ComputedFields: never
         Insert: {
           confirmation: string
           created_at?: string
@@ -907,6 +929,7 @@ export type Database = {
           startup_id: string
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string
@@ -948,6 +971,7 @@ export type Database = {
           secret: string
           startup_id: string
         }
+        ComputedFields: never
         Insert: {
           rotated_at?: string
           secret: string
@@ -979,6 +1003,7 @@ export type Database = {
           startup_id: string
           success_path: string | null
         }
+        ComputedFields: never
         Insert: {
           configured_at?: string
           enabled?: boolean
@@ -1022,6 +1047,7 @@ export type Database = {
           session_id: string | null
           startup_id: string
         }
+        ComputedFields: never
         Insert: {
           browser?: string | null
           country?: string | null
@@ -1066,6 +1092,7 @@ export type Database = {
           startup_id: string
           website_url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1093,6 +1120,7 @@ export type Database = {
           source_url: string | null
           startup_id: string
         }
+        ComputedFields: never
         Insert: {
           checked_at?: string
           detected_at?: string | null
@@ -1125,6 +1153,7 @@ export type Database = {
           startup_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           clicks_given?: number
           clicks_received?: number
@@ -1162,6 +1191,7 @@ export type Database = {
           startup_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           clicks_given?: number
           clicks_received?: number
@@ -1196,6 +1226,7 @@ export type Database = {
           startup_id: string
           tag: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           founder_startup_id: string
@@ -1265,6 +1296,7 @@ export type Database = {
           widget_last_page_url: string | null
           widget_placement: string
         }
+        ComputedFields: never
         Insert: {
           banned?: boolean
           category?: string | null
@@ -1354,6 +1386,7 @@ export type Database = {
           subscription_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           claimed_at?: string | null
@@ -1403,6 +1436,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1425,7 +1459,7 @@ export type Database = {
     }
     Functions: {
       admin_ad_campaigns: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           advertiser_name: string
           approved_at: string | null
@@ -1457,7 +1491,7 @@ export type Database = {
         }
       }
       admin_all_startups: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           banned: boolean
           category: string | null
@@ -1503,7 +1537,7 @@ export type Database = {
         }
       }
       admin_application_drafts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           category: string
           description: string
@@ -1604,14 +1638,17 @@ export type Database = {
         Args: { _since: string; _startup_id: string; _until: string }
         Returns: Json
       }
-      email_queue_dispatch: { Args: never; Returns: undefined }
+      email_queue_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
       fulfil_checkout_orders: { Args: { _startup_id: string }; Returns: number }
       get_my_profile: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string
           full_name: string
@@ -1619,7 +1656,7 @@ export type Database = {
         }[]
       }
       get_my_startups: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           banned: boolean
           category: string | null
@@ -1691,7 +1728,7 @@ export type Database = {
         Returns: number
       }
       my_bids: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           amount_cents: number
           created_at: string
@@ -1729,7 +1766,7 @@ export type Database = {
         }[]
       }
       public_bid_board: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           clicks: number
           description: string
@@ -1762,7 +1799,7 @@ export type Database = {
         }[]
       }
       public_bid_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           entries: number
           top_cents: number
@@ -1781,7 +1818,7 @@ export type Database = {
         }[]
       }
       public_featured_slots: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           description: string
           expires_at: string
@@ -1824,7 +1861,7 @@ export type Database = {
         }[]
       }
       public_network_activity: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           today_clicks: number
           today_impressions: number
@@ -1840,15 +1877,18 @@ export type Database = {
         }[]
       }
       public_network_totals_all: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           total_clicks: number
           total_impressions: number
         }[]
       }
-      public_newsletter_audience: { Args: never; Returns: number }
+      public_newsletter_audience: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       public_newsletter_booked_dates: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           send_date: string
         }[]
@@ -1991,7 +2031,10 @@ export type Database = {
           top_referrers: Json
         }[]
       }
-      purge_signup_attribution: { Args: never; Returns: undefined }
+      purge_signup_attribution: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
         Returns: {
@@ -2019,7 +2062,7 @@ export type Database = {
       }
       signup_tracking_public: { Args: { _startup_id: string }; Returns: Json }
       widget_pick_weights: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           startup_id: string
           weight: number
