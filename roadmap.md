@@ -1,3 +1,7 @@
+# Homepage orbit redesign
+- [x] Replace flat circles with tilted dimensional tracks and realistic circular startup-logo badges; preserve all approved startups, monochrome presentation, responsive layout and reduced-motion behavior.
+- [x] Verified desktop/mobile composition, readable controls, no overflow or page errors, two orbit tests, normal motion, pixel-identical reduced-motion canvas and a clean preview build.
+
 # ChatGPT Ads signup measurement
 - [x] Report new StartupBar account registrations to OpenAI’s Conversions API (`registration_completed`, opaque SHA-256 event ID, no customer/value fields) from an authenticated server function using the saved `Conversion_key`, with zero browser pixel or script loaded. Covers newly created OAuth/auto-confirmed accounts (within 60s) and newly confirmed email accounts (within 15m of signup); excludes returning logins and startup submissions.
 - [x] Use the confirmed no-banner route: skip EU/EEA, UK, Switzerland, Canada and unresolved regions; respect GPC and refusals, with a privacy-page opt-out. Existing analytics unchanged.

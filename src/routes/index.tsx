@@ -4,15 +4,14 @@ import { WelcomeSections } from "@/components/WelcomeSections";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { StartupFavicon } from "@/components/StartupFavicon";
 import { ArrowRight, ArrowUpRight, Check, Info, RotateCcw, X } from "lucide-react";
-import { useRef, useEffect, useState, useMemo, type CSSProperties } from "react";
+import { useEffect, useState, useMemo, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 import { SitePreviewSurface } from "@/components/SitePreviewSurface";
+import { HeroOrbitCanvas } from "@/components/HeroOrbitCanvas";
 import { resolveEmbedUrl } from "@/lib/preview-probe.functions";
 import { resolveWidgetPalette, widgetMutedColor } from "@/lib/widget-palette";
-import { assignHeroOrbits } from "@/lib/hero-orbits";
-import { startupLogoSources } from "@/lib/startup-logo-sources";
 import claudeIcon from "@/assets/claude-ai-icon.png.asset.json";
 import { CLAUDE_CONNECTOR_URL } from "@/components/McpAnnouncement";
 
@@ -62,181 +61,7 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-function HeroCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const logosRef = useRef<{ img: HTMLImageElement; dotIdx: number }[]>([]);
 
-  useEffect(() => {
-    let cancelled = false;
-    supabase.from("startups").select("website_url,logo_url").eq("status", "approved").then(({ data }) => {
-      if (cancelled || !data || data.length === 0) return;
-      logosRef.current = data.map((s, i) => {
-        const img = new Image();
-        const sources = startupLogoSources(s.website_url || "", s.logo_url);
-        let sourceIndex = 0;
-        img.onerror = () => {
-          const next = sources[++sourceIndex];
-          if (!cancelled && next) img.src = next;
-          else img.onerror = null;
-        };
-        const first = sources[0];
-        if (first) img.src = first;
-        return { img, dotIdx: i };
-      });
-    });
-    return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let animId: number;
-    const mouse = { x: -999, y: -999, inside: false };
-    let dots: { angle: number; speed: number; radius: number; x: number; y: number; r: number; ringIdx: number; dotIdx: number }[] = [];
-    let RINGS = [190, 290, 390, 490];
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const colors = getComputedStyle(canvas);
-    const orbitInk = colors.getPropertyValue("--hero-orbit-ink").trim();
-    const orbitEdge = colors.getPropertyValue("--hero-orbit-edge").trim();
-
-    const init = () => {
-      dots = [];
-      const cx = canvas.offsetWidth / 2;
-      const cy = canvas.offsetHeight * 0.52;
-      dots = assignHeroOrbits(logosRef.current.length).map(({ index, ring, angle }) => {
-        const radius = RINGS[ring];
-        return { angle, speed: (ring % 2 === 0 ? 1 : -1) * .0008, radius, x: cx + Math.cos(angle) * radius, y: cy + Math.sin(angle) * radius, r: 2, ringIdx: ring, dotIdx: index };
-      });
-    };
-
-    let lastCssW = 0, lastCssH = 0;
-    const resize = () => {
-      const dpr = window.devicePixelRatio || 1;
-      const cssW = canvas.offsetWidth;
-      const cssH = canvas.offsetHeight;
-      const base = Math.min(cssW * .46, cssH * .45, 490);
-      RINGS = [.39, .59, .8, 1].map(scale => base * scale);
-      canvas.width = Math.round(cssW * dpr);
-      canvas.height = Math.round(cssH * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (cssW !== lastCssW || cssH !== lastCssH) {
-        lastCssW = cssW; lastCssH = cssH;
-        init();
-      }
-    };
-
-    const draw = () => {
-      if (dots.length !== logosRef.current.length) init();
-      const cx = canvas.offsetWidth / 2;
-      const cy = canvas.offsetHeight * 0.52;
-      ctx.clearRect(0, 0, canvas.offsetWidth, canvas.offsetHeight);
-
-      RINGS.forEach((r) => {
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.strokeStyle = orbitEdge;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      });
-
-      dots.forEach((d) => {
-        if (!reducedMotion.matches && !document.hidden) d.angle += d.speed * .6;
-        const tx = cx + Math.cos(d.angle) * d.radius;
-        const ty = cy + Math.sin(d.angle) * d.radius;
-        d.x = tx;
-        d.y = ty;
-      });
-
-      for (let i = 0; i < dots.length; i++) {
-        for (let j = i + 1; j < dots.length; j++) {
-          if (dots[i].ringIdx !== dots[j].ringIdx) continue;
-          const dx = dots[i].x - dots[j].x;
-          const dy = dots[i].y - dots[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 100) {
-            ctx.beginPath();
-            ctx.moveTo(dots[i].x, dots[i].y);
-            ctx.lineTo(dots[j].x, dots[j].y);
-            ctx.strokeStyle = orbitInk;
-            ctx.globalAlpha = (1 - dist / 100) * .1;
-            ctx.lineWidth = 0.5;
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-          }
-        }
-      }
-
-      if (mouse.inside) {
-        dots.forEach((d) => {
-          const dx = mouse.x - d.x;
-          const dy = mouse.y - d.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 160) {
-            ctx.beginPath();
-            ctx.moveTo(d.x, d.y);
-            ctx.lineTo(mouse.x, mouse.y);
-            ctx.strokeStyle = orbitInk;
-            ctx.globalAlpha = (1 - dist / 160) * .3;
-            ctx.lineWidth = 0.6;
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-          }
-        });
-
-      }
-
-      const logoMap = new Map<number, HTMLImageElement>();
-      logosRef.current.forEach(({ img, dotIdx }) => { logoMap.set(dotIdx, img); });
-
-      dots.forEach((d) => {
-        const logoImg = logoMap.get(d.dotIdx);
-        if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
-          const lr = canvas.offsetWidth < 640 ? 9 : 14;
-          ctx.save(); ctx.beginPath(); ctx.arc(d.x, d.y, lr, 0, Math.PI * 2); ctx.clip();
-          ctx.drawImage(logoImg, d.x - lr, d.y - lr, lr * 2, lr * 2); ctx.restore();
-          ctx.beginPath(); ctx.arc(d.x, d.y, lr, 0, Math.PI * 2);
-          ctx.strokeStyle = orbitEdge; ctx.lineWidth = 0.8; ctx.stroke();
-        } else {
-          ctx.beginPath();
-          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-          ctx.fillStyle = orbitInk;
-          ctx.fill();
-        }
-      });
-
-      animId = requestAnimationFrame(draw);
-    };
-
-    const onMove = (e: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      mouse.x = x;
-      mouse.y = y;
-      mouse.inside = !reducedMotion.matches && x >= 0 && x <= canvas.offsetWidth && y >= 0 && y <= canvas.offsetHeight;
-    };
-    const onLeave = () => { mouse.inside = false; };
-
-    window.addEventListener("resize", resize);
-    window.addEventListener("mousemove", onMove);
-    document.addEventListener("mouseleave", onLeave);
-
-    resize();
-    draw();
-
-    return () => {
-      cancelAnimationFrame(animId);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("mousemove", onMove);
-      document.removeEventListener("mouseleave", onLeave);
-    };
-  }, []);
-
-  return <canvas ref={canvasRef} className="hero-orbit-canvas" aria-hidden="true" />;
-}
 
 function Landing() {
   // Site visits are tracked at the root for every route now.
@@ -393,7 +218,7 @@ function Landing() {
       {/* HERO */}
 
       <section className="startup-hero">
-        <HeroCanvas />
+        <HeroOrbitCanvas />
         <div className="startup-hero-inner">
           <div className="hero-copy">
             <span className="hero-eyebrow"><span className="hero-status-dot" /> INDEPENDENT FOUNDERS. SHARED DISCOVERY.</span>
