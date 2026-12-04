@@ -1,5 +1,6 @@
 # Phone widget stats
 - [x] Add `/api/public/widget-stats` with a required `x-widget-token` check before privileged access and aggregate-only JSON for total accounts and startup rows.
+- [x] Add `signups_today`: accounts created since midnight Asia/Kolkata (UTC+5:30), all existing fields preserved.
 - [x] Saved `WIDGET_TOKEN`; authorized preview request returned HTTP 200 with `{"users":436,"startups":182}`, exactly matching database counts. Missing/incorrect tokens return 401, four tests and typecheck pass, and the preview build is clean. Publish for phone use.
 - [x] Added approved, pending and rejected startup totals plus active approved widgets with a visible heartbeat inside the shared 24-hour proof window. Authorized preview request returned HTTP 200 with `{"users":436,"startups":182,"approved_startups":73,"pending_startups":0,"rejected_startups":109,"active_widgets":45}`; missing/invalid tokens return 401, five tests pass and the preview build is clean. Publish for phone use.
 

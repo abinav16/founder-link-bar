@@ -1,5 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { hasValidWidgetToken, readWidgetStats } from "@/lib/widget-stats.server";
+import {
+  countSignupsInWindow,
+  hasValidWidgetToken,
+  istDayWindowUtc,
+  readWidgetStats,
+} from "@/lib/widget-stats.server";
 import { HEARTBEAT_PROOF_WINDOW_MS } from "@/lib/widget-install-evidence";
 
 const RESPONSE_HEADERS = { "Cache-Control": "no-store" };
@@ -53,6 +58,24 @@ export const Route = createFileRoute("/api/public/widget-stats")({
                 .eq("widget_currently_visible", true)
                 .gte("widget_last_heartbeat_at", visibleSince);
               return error ? null : count;
+            },
+            signups_today: async () => {
+              const dayWindow = istDayWindowUtc(new Date());
+              return countSignupsInWindow(async (page, perPage) => {
+                const { data, error } = await supabaseAdmin.auth.admin.listUsers({
+                  page,
+                  perPage,
+                });
+                if (error || !data) return null;
+                const users = Array.isArray(data.users)
+                  ? data.users.map((user) => ({
+                      created_at: typeof user.created_at === "string" ? user.created_at : null,
+                    }))
+                  : [];
+                const total =
+                  "total" in data && typeof data.total === "number" ? data.total : null;
+                return { users, total };
+              }, dayWindow);
             },
           });
 

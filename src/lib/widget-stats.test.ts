@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { hasValidWidgetToken, readWidgetStats } from "./widget-stats.server";
+import {
+  countSignupsInWindow,
+  hasValidWidgetToken,
+  istDayWindowUtc,
+  readWidgetStats,
+  type AuthUserPage,
+} from "./widget-stats.server";
 
 const readers = {
   users: async () => 436,
@@ -8,6 +14,7 @@ const readers = {
   pending_startups: async () => 0,
   rejected_startups: async () => 109,
   active_widgets: async () => 70,
+  signups_today: async () => 3,
 };
 
 describe("phone widget stats", () => {
@@ -30,6 +37,7 @@ describe("phone widget stats", () => {
       pending_startups: 0,
       rejected_startups: 109,
       active_widgets: 70,
+      signups_today: 3,
     });
   });
 
@@ -39,9 +47,66 @@ describe("phone widget stats", () => {
     ).rejects.toThrow("Widget stats counts are unavailable");
   });
 
+  it("does not return partial stats when today's signup count is unavailable", async () => {
+    await expect(
+      readWidgetStats({ ...readers, signups_today: async () => null }),
+    ).rejects.toThrow("Widget stats counts are unavailable");
+  });
+
   it("rejects invalid negative counts", async () => {
     await expect(
       readWidgetStats({ ...readers, active_widgets: async () => -1 }),
     ).rejects.toThrow("Widget stats counts are unavailable");
+  });
+});
+
+describe("India-time signup window", () => {
+  it("starts the day at midnight Asia/Kolkata (UTC+5:30)", () => {
+    expect(istDayWindowUtc(new Date("2026-12-04T05:00:00Z"))).toEqual({
+      start: new Date("2026-12-03T18:30:00Z"),
+      end: new Date("2026-12-04T18:30:00Z"),
+    });
+    expect(istDayWindowUtc(new Date("2026-12-03T18:29:59Z")).start).toEqual(
+      new Date("2026-12-02T18:30:00Z"),
+    );
+    expect(istDayWindowUtc(new Date("2026-12-03T18:30:00Z")).start).toEqual(
+      new Date("2026-12-03T18:30:00Z"),
+    );
+  });
+
+  it("counts only users created inside the India-day window", async () => {
+    const dayWindow = {
+      start: new Date("2026-12-03T18:30:00Z"),
+      end: new Date("2026-12-04T18:30:00Z"),
+    };
+    const pages: AuthUserPage[] = [
+      {
+        users: [
+          { created_at: "2026-12-04T05:00:00Z" },
+          { created_at: "2026-12-03T18:30:00Z" },
+        ],
+        total: 5,
+      },
+      {
+        users: [
+          { created_at: "2026-12-03T18:29:59Z" },
+          { created_at: "2026-12-02T12:00:00Z" },
+        ],
+        total: 5,
+      },
+      { users: [{ created_at: null }], total: 5 },
+    ];
+    const readPage = async (page: number): Promise<AuthUserPage | null> =>
+      pages[page - 1] ?? null;
+
+    await expect(countSignupsInWindow(readPage, dayWindow, 2)).resolves.toBe(2);
+  });
+
+  it("reports unavailable when a user page fails", async () => {
+    const dayWindow = {
+      start: new Date("2026-12-03T18:30:00Z"),
+      end: new Date("2026-12-04T18:30:00Z"),
+    };
+    await expect(countSignupsInWindow(async () => null, dayWindow, 2)).resolves.toBeNull();
   });
 });
