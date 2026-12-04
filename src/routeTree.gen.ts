@@ -41,6 +41,7 @@ import { Route as ApiPublicDodoWebhookRouteImport } from './routes/api/public/do
 import { Route as ApiPublicEmailEventsRouteImport } from './routes/api/public/email-events'
 import { Route as ApiPublicUnsubscribeRouteImport } from './routes/api/public/unsubscribe'
 import { Route as ApiPublicVerifyInstallRouteImport } from './routes/api/public/verify-install'
+import { Route as ApiPublicWidgetStatsRouteImport } from './routes/api/public/widget-stats'
 import { Route as ApiPublicAdEventRouteImport } from './routes/api/public/ad.event'
 import { Route as ApiPublicSignupConfigRouteImport } from './routes/api/public/signup.config'
 import { Route as ApiPublicSignupConfirmRouteImport } from './routes/api/public/signup.confirm'
@@ -215,6 +216,11 @@ const ApiPublicVerifyInstallRoute = ApiPublicVerifyInstallRouteImport.update({
   path: '/api/public/verify-install',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWidgetStatsRoute = ApiPublicWidgetStatsRouteImport.update({
+  id: '/api/public/widget-stats',
+  path: '/api/public/widget-stats',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAdEventRoute = ApiPublicAdEventRouteImport.update({
   id: '/api/public/ad/event',
   path: '/api/public/ad/event',
@@ -310,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/api/public/email-events': typeof ApiPublicEmailEventsRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/verify-install': typeof ApiPublicVerifyInstallRoute
+  '/api/public/widget-stats': typeof ApiPublicWidgetStatsRoute
   '/api/public/ad/event': typeof ApiPublicAdEventRoute
   '/api/public/signup/config': typeof ApiPublicSignupConfigRoute
   '/api/public/signup/confirm': typeof ApiPublicSignupConfirmRoute
@@ -355,6 +362,7 @@ export interface FileRoutesByTo {
   '/api/public/email-events': typeof ApiPublicEmailEventsRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/verify-install': typeof ApiPublicVerifyInstallRoute
+  '/api/public/widget-stats': typeof ApiPublicWidgetStatsRoute
   '/api/public/ad/event': typeof ApiPublicAdEventRoute
   '/api/public/signup/config': typeof ApiPublicSignupConfigRoute
   '/api/public/signup/confirm': typeof ApiPublicSignupConfirmRoute
@@ -402,6 +410,7 @@ export interface FileRoutesById {
   '/api/public/email-events': typeof ApiPublicEmailEventsRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/verify-install': typeof ApiPublicVerifyInstallRoute
+  '/api/public/widget-stats': typeof ApiPublicWidgetStatsRoute
   '/api/public/ad/event': typeof ApiPublicAdEventRoute
   '/api/public/signup/config': typeof ApiPublicSignupConfigRoute
   '/api/public/signup/confirm': typeof ApiPublicSignupConfirmRoute
@@ -449,6 +458,7 @@ export interface FileRouteTypes {
     | '/api/public/email-events'
     | '/api/public/unsubscribe'
     | '/api/public/verify-install'
+    | '/api/public/widget-stats'
     | '/api/public/ad/event'
     | '/api/public/signup/config'
     | '/api/public/signup/confirm'
@@ -494,6 +504,7 @@ export interface FileRouteTypes {
     | '/api/public/email-events'
     | '/api/public/unsubscribe'
     | '/api/public/verify-install'
+    | '/api/public/widget-stats'
     | '/api/public/ad/event'
     | '/api/public/signup/config'
     | '/api/public/signup/confirm'
@@ -540,6 +551,7 @@ export interface FileRouteTypes {
     | '/api/public/email-events'
     | '/api/public/unsubscribe'
     | '/api/public/verify-install'
+    | '/api/public/widget-stats'
     | '/api/public/ad/event'
     | '/api/public/signup/config'
     | '/api/public/signup/confirm'
@@ -584,6 +596,7 @@ export interface RootRouteChildren {
   ApiPublicEmailEventsRoute: typeof ApiPublicEmailEventsRoute
   ApiPublicUnsubscribeRoute: typeof ApiPublicUnsubscribeRoute
   ApiPublicVerifyInstallRoute: typeof ApiPublicVerifyInstallRoute
+  ApiPublicWidgetStatsRoute: typeof ApiPublicWidgetStatsRoute
   ApiPublicAdEventRoute: typeof ApiPublicAdEventRoute
   ApiPublicSignupConfigRoute: typeof ApiPublicSignupConfigRoute
   ApiPublicSignupConfirmRoute: typeof ApiPublicSignupConfirmRoute
@@ -824,6 +837,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVerifyInstallRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/widget-stats': {
+      id: '/api/public/widget-stats'
+      path: '/api/public/widget-stats'
+      fullPath: '/api/public/widget-stats'
+      preLoaderRoute: typeof ApiPublicWidgetStatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/ad/event': {
       id: '/api/public/ad/event'
       path: '/api/public/ad/event'
@@ -957,6 +977,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicEmailEventsRoute: ApiPublicEmailEventsRoute,
   ApiPublicUnsubscribeRoute: ApiPublicUnsubscribeRoute,
   ApiPublicVerifyInstallRoute: ApiPublicVerifyInstallRoute,
+  ApiPublicWidgetStatsRoute: ApiPublicWidgetStatsRoute,
   ApiPublicAdEventRoute: ApiPublicAdEventRoute,
   ApiPublicSignupConfigRoute: ApiPublicSignupConfigRoute,
   ApiPublicSignupConfirmRoute: ApiPublicSignupConfirmRoute,

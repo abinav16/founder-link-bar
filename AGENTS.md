@@ -44,3 +44,4 @@
 - Keep editor MCP configurations in browser-safe reference data and copy them through a dedicated setup view; distinguish native remote connections from local OAuth bridges so documentation never suggests sharing account tokens.
 - Website and OAuth MCP click-pack bookings share an owner-authorized server checkout helper and payment-verified fulfillment, so assistants can return checkout links without granting reach or charging users.
 - Share deduplicated startup logo sources across canvas and image views, and use the design-system Avatar fallback for founder photos, so failed external media cannot produce repeated retries or broken portraits.
+- Phone stats use `/api/public/widget-stats`; verify `x-widget-token` before loading admin access and return aggregate counts only, so public callers cannot reach private user records.

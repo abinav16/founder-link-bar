@@ -1,3 +1,7 @@
+# Phone widget stats
+- [x] Add `/api/public/widget-stats` with a required `x-widget-token` check before privileged access and aggregate-only JSON for total accounts and startup rows.
+- [ ] Save `WIDGET_TOKEN`, then verify authorized and unauthorized requests against the live endpoint and publish for phone use.
+
 # Homepage orbit redesign
 - [x] Replace flat circles with tilted dimensional tracks and realistic circular startup-logo badges; preserve all approved startups, monochrome presentation, responsive layout and reduced-motion behavior.
 - [x] Verified desktop/mobile composition, readable controls, no overflow or page errors, two orbit tests, normal motion, pixel-identical reduced-motion canvas and a clean preview build.
