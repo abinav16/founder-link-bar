@@ -28,7 +28,7 @@ type BadgeCache = { signature: string; canvas: HTMLCanvasElement };
 
 const SPRITE_SIZE = 96;
 const SPRITE_RADIUS = 30;
-const RING_TILT = [-0.12, 0.08, -0.055, 0.105];
+const RING_TILT = [0, 0, 0, 0];
 const RING_SQUASH = [0.72, 0.68, 0.64, 0.6];
 
 function badgeSprite(img: HTMLImageElement, palette: Palette) {
