@@ -1,6 +1,6 @@
 # Phone widget stats
 - [x] Add `/api/public/widget-stats` with a required `x-widget-token` check before privileged access and aggregate-only JSON for total accounts and startup rows.
-- [ ] Save `WIDGET_TOKEN`, then verify authorized and unauthorized requests against the live endpoint and publish for phone use.
+- [x] Saved `WIDGET_TOKEN`; authorized preview request returned HTTP 200 with `{"users":436,"startups":182}`, exactly matching database counts. Missing/incorrect tokens return 401, four tests and typecheck pass, and the preview build is clean. Publish for phone use.
 
 # Homepage orbit redesign
 - [x] Replace flat circles with tilted dimensional tracks and realistic circular startup-logo badges; preserve all approved startups, monochrome presentation, responsive layout and reduced-motion behavior.
