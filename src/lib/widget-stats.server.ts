@@ -1,6 +1,14 @@
 export type WidgetStats = {
   users: number;
   startups: number;
+  approved_startups: number;
+  pending_startups: number;
+  rejected_startups: number;
+  active_widgets: number;
+};
+
+type WidgetCountReaders = {
+  [Key in keyof WidgetStats]: () => Promise<number | null>;
 };
 
 export async function hasValidWidgetToken(
@@ -25,22 +33,32 @@ export async function hasValidWidgetToken(
   return difference === 0;
 }
 
-export async function readWidgetStats(
-  countUsers: () => Promise<number | null>,
-  countStartups: () => Promise<number | null>,
-): Promise<WidgetStats> {
-  const [users, startups] = await Promise.all([countUsers(), countStartups()]);
-
-  if (
-    users === null ||
-    startups === null ||
-    !Number.isSafeInteger(users) ||
-    !Number.isSafeInteger(startups) ||
-    users < 0 ||
-    startups < 0
-  ) {
+function requireCount(value: number | null): number {
+  if (value === null || !Number.isSafeInteger(value) || value < 0) {
     throw new Error("Widget stats counts are unavailable");
   }
+  return value;
+}
 
-  return { users, startups };
+export async function readWidgetStats(
+  readers: WidgetCountReaders,
+): Promise<WidgetStats> {
+  const [users, startups, approvedStartups, pendingStartups, rejectedStartups, activeWidgets] =
+    await Promise.all([
+      readers.users(),
+      readers.startups(),
+      readers.approved_startups(),
+      readers.pending_startups(),
+      readers.rejected_startups(),
+      readers.active_widgets(),
+    ]);
+
+  return {
+    users: requireCount(users),
+    startups: requireCount(startups),
+    approved_startups: requireCount(approvedStartups),
+    pending_startups: requireCount(pendingStartups),
+    rejected_startups: requireCount(rejectedStartups),
+    active_widgets: requireCount(activeWidgets),
+  };
 }
