@@ -45,7 +45,7 @@ describe("application installation identity", () => {
     const result = resolvePinnedInstallId({
       rawUrl: "https://kindbyte.co.uk/buildwhatter/",
       fallback: PINFORGE_ID,
-      savedIds: { "kindbyte.co.uk": PINFORGE_ID },
+      savedIds: { "kindbyte.co.uk": PINFORGE_ID, "kindbyte.co.uk/pinforge": PINFORGE_ID },
       siteChanged: false,
       createId: () => BUILDWHATTER_ID,
     });
@@ -60,5 +60,39 @@ describe("application installation identity", () => {
       siteChanged: false,
     });
     expect(result.id).toBe(KIND_BYTE_ID);
+  });
+
+  it("preserves an unchanged legacy path draft and its installed snippet", () => {
+    const result = resolvePinnedInstallId({
+      rawUrl: "https://kindbyte.co.uk/pinforge/",
+      restoredSiteUrl: "https://kindbyte.co.uk/pinforge",
+      fallback: PINFORGE_ID,
+      savedIds: { "kindbyte.co.uk": PINFORGE_ID },
+      siteChanged: false,
+      createId: () => BUILDWHATTER_ID,
+    });
+    expect(result).toEqual({ key: "kindbyte.co.uk/pinforge", id: PINFORGE_ID });
+  });
+
+  it("keeps an explicit paid-return ID ahead of an obsolete saved path pin", () => {
+    const result = resolvePinnedInstallId({
+      rawUrl: "https://kindbyte.co.uk/buildwhatter",
+      fallback: BUILDWHATTER_ID,
+      savedIds: { "kindbyte.co.uk/buildwhatter": PINFORGE_ID },
+      siteChanged: false,
+      explicitReturnId: true,
+    });
+    expect(result.id).toBe(BUILDWHATTER_ID);
+  });
+
+  it("does not treat an ambiguous legacy host pin as another product's ownership", () => {
+    const result = resolvePinnedInstallId({
+      rawUrl: "https://kindbyte.co.uk/pinforge",
+      fallback: PINFORGE_ID,
+      savedIds: { "kindbyte.co.uk": PINFORGE_ID },
+      siteChanged: false,
+      createId: () => BUILDWHATTER_ID,
+    });
+    expect(result.id).toBe(PINFORGE_ID);
   });
 });

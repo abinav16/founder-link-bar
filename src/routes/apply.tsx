@@ -374,9 +374,9 @@ function readInstallIds(): Record<string, string> {
 
 // Returns the pinned install ID for this site, creating and persisting one on
 // the first attempt. Falls back to `fallback` when the URL isn't parseable yet.
-function pinnedInstallId(rawUrl: string, fallback: string, siteChanged: boolean): string {
+function pinnedInstallId(rawUrl: string, fallback: string, siteChanged: boolean, restoredSiteUrl: string, explicitReturnId: boolean): string {
   const map = readInstallIds();
-  const { key, id } = resolvePinnedInstallId({ rawUrl, fallback, savedIds: map, siteChanged });
+  const { key, id } = resolvePinnedInstallId({ rawUrl, fallback, savedIds: map, siteChanged, restoredSiteUrl, explicitReturnId });
   if (!key) return id;
   map[key] = id;
   try { localStorage.setItem(INSTALL_IDS_KEY, JSON.stringify(map)); } catch { /* ignore */ }
@@ -559,12 +559,15 @@ function Apply() {
   // to another product path starts a fresh installation instead of carrying
   // the previous product's ID into the duplicate-submission guard.
   const lastInstallKey = useRef(siteInstallKey(url));
+  const restoredInstall = useRef({ url: initial.url, id: initial.startupId, explicitReturn: initial.paid });
   useEffect(() => {
     if (resubmitId) return;
     const nextKey = siteInstallKey(url);
     const siteChanged = lastInstallKey.current !== nextKey;
     lastInstallKey.current = nextKey;
-    const pinned = pinnedInstallId(url, startupId, siteChanged);
+    const restored = restoredInstall.current;
+    const isRestoredId = startupId === restored.id;
+    const pinned = pinnedInstallId(url, startupId, siteChanged, isRestoredId ? restored.url : "", isRestoredId && restored.explicitReturn);
     if (pinned !== startupId) setStartupId(pinned);
   }, [url, resubmitId, startupId]);
 

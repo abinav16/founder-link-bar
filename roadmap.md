@@ -1,6 +1,6 @@
 # Paid same-domain listing repair
 - [x] Restored BuildWhatter as pending with fresh ID `0f4b14a2-e1f1-49e8-a3c5-b8f1e53c4360`; consumed only verified $9.99 payment `pay_0Ntgb4pT7ikyg0AJa4p9M`, closed the corrected draft and confirmed its submitted event.
-- [x] Key application installation IDs by normalized site path as well as host, migrate legacy host-pinned path drafts, and preserve same-site retries and email/MCP resume IDs.
+- [x] Key application installation IDs by normalized site path; preserve legacy same-site drafts and explicit paid-return IDs, rotating only for a site change or established other-path ownership. Ten installation-ID regression tests cover retries and cross-product changes.
 - [x] Seven installation-ID tests plus 15 checkout/submission tests pass; signed-in admin shows BuildWhatter as the sole pending listing with no page errors. The BuildWhatter page must install its own new snippet before approval; Pinforge is unchanged.
 
 # Phone widget stats

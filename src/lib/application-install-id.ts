@@ -10,10 +10,6 @@ function parseSiteUrl(rawUrl: string): URL | null {
   }
 }
 
-function hostInstallKey(rawUrl: string): string {
-  return parseSiteUrl(rawUrl)?.hostname.replace(/^www\./i, "").toLowerCase() ?? "";
-}
-
 /** A root site keeps its legacy key; separate path-based products get their own ID. */
 export function siteInstallKey(rawUrl: string): string {
   const url = parseSiteUrl(rawUrl);
@@ -29,30 +25,39 @@ type InstallIdOptions = {
   fallback: string;
   savedIds: Record<string, string>;
   siteChanged: boolean;
+  restoredSiteUrl?: string;
+  explicitReturnId?: boolean;
   createId?: () => string;
 };
 
 /**
  * Reuse the ID already issued for this exact site. Moving to another path must
- * not carry that path's ID along, and an old host-only ID must not be reused
- * for a path-based product (the paid-listing collision this guards against).
+ * not carry that path's ID along. A legacy host pin alone does not establish
+ * which product owns an ID; restored same-site drafts must keep their snippet.
  */
 export function resolvePinnedInstallId({
   rawUrl,
   fallback,
   savedIds,
   siteChanged,
+  restoredSiteUrl = "",
+  explicitReturnId = false,
   createId = () => crypto.randomUUID(),
 }: InstallIdOptions): { key: string; id: string } {
   const key = siteInstallKey(rawUrl);
   if (!key) return { key: "", id: fallback };
 
+  const validFallback = INSTALL_ID_RE.test(fallback);
+  if (!siteChanged && validFallback && (explicitReturnId || siteInstallKey(restoredSiteUrl) === key)) {
+    return { key, id: fallback };
+  }
+
   const saved = savedIds[key];
   if (saved && INSTALL_ID_RE.test(saved)) return { key, id: saved };
 
-  const legacyKey = hostInstallKey(rawUrl);
-  const fallbackIsLegacyHostId = key !== legacyKey && savedIds[legacyKey] === fallback;
-  const id = siteChanged || fallbackIsLegacyHostId || !INSTALL_ID_RE.test(fallback)
+  const ownedByAnotherPath = Object.entries(savedIds).some(([savedKey, id]) =>
+    savedKey !== key && savedKey.includes("/") && id === fallback);
+  const id = siteChanged || ownedByAnotherPath || !validFallback
     ? createId()
     : fallback;
   return { key, id };
