@@ -1,3 +1,8 @@
+# Paid same-domain listing repair
+- [x] Restored BuildWhatter as pending with fresh ID `0f4b14a2-e1f1-49e8-a3c5-b8f1e53c4360`; consumed only verified $9.99 payment `pay_0Ntgb4pT7ikyg0AJa4p9M`, closed the corrected draft and confirmed its submitted event.
+- [x] Key application installation IDs by normalized site path as well as host, migrate legacy host-pinned path drafts, and preserve same-site retries and email/MCP resume IDs.
+- [x] Seven installation-ID tests plus 15 checkout/submission tests pass; signed-in admin shows BuildWhatter as the sole pending listing with no page errors. The BuildWhatter page must install its own new snippet before approval; Pinforge is unchanged.
+
 # Phone widget stats
 - [x] Add `/api/public/widget-stats` with a required `x-widget-token` check before privileged access and aggregate-only JSON for total accounts and startup rows.
 - [x] Add `signups_today`: accounts created since midnight Asia/Kolkata (UTC+5:30), all existing fields preserved.

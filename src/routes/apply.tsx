@@ -22,6 +22,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { EmailSnippetHandoff } from "@/components/EmailSnippetHandoff";
 import { getNewsletterBookedDates } from "@/lib/newsletter-availability.functions";
 import { isNewsletterDateAvailable } from "@/lib/newsletter-slots";
+import { INSTALL_ID_RE as UUID_RE, resolvePinnedInstallId, siteInstallKey } from "@/lib/application-install-id";
 import { parseISO } from "date-fns";
 
 import {
@@ -337,8 +338,6 @@ function GuideItem({ title, children }: { title: string; children: React.ReactNo
 
 const DRAFT_KEY = "startupbar:apply-draft";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 // The draft lives in localStorage so it survives the Dodo payment round-trip
 // (new tab, restored session, coming back later). sessionStorage is still read
 // as a fallback for anyone mid-flow when this shipped.
@@ -360,19 +359,10 @@ function clearDraft() {
   try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
 }
 
-// Install IDs are pinned per site host and survive draft clears / failed
-// attempts. Without this, a second attempt generated a fresh UUID while the
-// founder's site still had the first snippet installed -> "Wrong ID" in admin.
+// Install IDs are pinned per exact site path and survive draft clears / failed
+// attempts. Root sites keep their legacy host key, while separate products on
+// one domain (for example /pinforge and /buildwhatter) need distinct IDs.
 const INSTALL_IDS_KEY = "startupbar:install-ids";
-
-function hostKey(rawUrl: string): string {
-  const t = rawUrl.trim();
-  if (!t) return "";
-  try {
-    const u = new URL(t.startsWith("http") ? t : `https://${t}`);
-    return u.hostname.replace(/^www\./i, "").toLowerCase();
-  } catch { return ""; }
-}
 
 function readInstallIds(): Record<string, string> {
   if (typeof window === "undefined") return {};
@@ -382,16 +372,15 @@ function readInstallIds(): Record<string, string> {
   } catch { return {}; }
 }
 
-// Returns the pinned install ID for this host, creating (and persisting) one
-// the first time. Falls back to `fallback` when the URL isn't parseable yet.
-function pinnedInstallId(rawUrl: string, fallback: string): string {
-  const key = hostKey(rawUrl);
-  if (!key) return fallback;
+// Returns the pinned install ID for this site, creating and persisting one on
+// the first attempt. Falls back to `fallback` when the URL isn't parseable yet.
+function pinnedInstallId(rawUrl: string, fallback: string, siteChanged: boolean): string {
   const map = readInstallIds();
-  if (map[key] && UUID_RE.test(map[key])) return map[key];
-  map[key] = fallback;
+  const { key, id } = resolvePinnedInstallId({ rawUrl, fallback, savedIds: map, siteChanged });
+  if (!key) return id;
+  map[key] = id;
   try { localStorage.setItem(INSTALL_IDS_KEY, JSON.stringify(map)); } catch { /* ignore */ }
-  return fallback;
+  return id;
 }
 
 import { PlanOptions, OrderSummary } from "@/components/apply/PlanPicker";
@@ -449,7 +438,7 @@ function readInitialFromUrl() {
       placement: p.get("placement") === "bottom" ? "bottom" : "top", mode: "widget", startupId: sidFromUrl,
     };
     writeDraft(resumed);
-    const key = hostKey(resumed.url);
+    const key = siteInstallKey(resumed.url);
     if (key) {
       const map = readInstallIds();
       map[key] = sidFromUrl;
@@ -566,10 +555,16 @@ function Apply() {
   const [paidNeedsForm, setPaidNeedsForm] = useState(false);
 
   // Reuse the same install ID for a given site across attempts/sessions, so the
-  // snippet the founder already pasted keeps matching their listing.
+  // snippet the founder already pasted keeps matching their listing. Changing
+  // to another product path starts a fresh installation instead of carrying
+  // the previous product's ID into the duplicate-submission guard.
+  const lastInstallKey = useRef(siteInstallKey(url));
   useEffect(() => {
     if (resubmitId) return;
-    const pinned = pinnedInstallId(url, startupId);
+    const nextKey = siteInstallKey(url);
+    const siteChanged = lastInstallKey.current !== nextKey;
+    lastInstallKey.current = nextKey;
+    const pinned = pinnedInstallId(url, startupId, siteChanged);
     if (pinned !== startupId) setStartupId(pinned);
   }, [url, resubmitId, startupId]);
 
