@@ -160,3 +160,5 @@
 # Startup City
 - [x] Replace the network capsule with individual verified startup buildings, logo signs, planted streets and camera controls; directory and analytics unchanged.
 - [x] Verified all 73 startup buildings render at 1333px and 390px; zoom/reset and real BuildWhatter selection work without overflow or page errors. Device GPU performance remains unmeasured.
+
+- [x] Refined Startup City with pill framing, inset controls, irregular glass towers, soft shadows and real logo signs independent of canvas CORS; desktop/mobile city, startup selection and camera controls verified without overflow or runtime errors.
