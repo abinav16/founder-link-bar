@@ -156,3 +156,7 @@
 - [x] Verify rendered templates and sending rules (desktop/phone previews, CC tests, unsigned webhook rejection; no live emails sent).- [x] Apple-style plan picker on /apply (Free, guaranteed clicks, newsletter add-on, No Bar Supporter)
 - [ ] Charge click packs and newsletter spot through Dodo after verification (needs Dodo products created)
 - [ ] Featured rotation by remaining clicks + sponsor card in Sunday digest
+
+# Startup City
+- [x] Replace the network capsule with individual verified startup buildings, logo signs, planted streets and camera controls; directory and analytics unchanged.
+- [x] Verified all 73 startup buildings render at 1333px and 390px; zoom/reset and real BuildWhatter selection work without overflow or page errors. Device GPU performance remains unmeasured.

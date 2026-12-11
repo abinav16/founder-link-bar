@@ -46,3 +46,5 @@
 - Share deduplicated startup logo sources across canvas and image views, and use the design-system Avatar fallback for founder photos, so failed external media cannot produce repeated retries or broken portraits.
 - Phone stats use `/api/public/widget-stats`; verify `x-widget-token` before loading admin access and return aggregate counts only, so public callers cannot reach private user records. `signups_today` counts accounts created since midnight Asia/Kolkata using a fixed UTC+5:30 day window.
 - Pin install IDs by site path; preserve same-site draft and paid-return IDs because legacy host pins alone cannot prove another product owns the snippet.
+
+- Lazy-load client-only Startup City from approved rows and global tokens; cameras never change analytics.
