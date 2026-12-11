@@ -2599,11 +2599,12 @@ a.lb-side-row:hover span:nth-child(2) { text-decoration: underline; text-underli
 /* Startup City: renderer and overlays share semantic scene tokens. */
 .startup-city {
  --city-sky: #d4e2eb; --city-base: #a6b5bf; --city-road: #48535f;
- --city-light: #fff5e4; --city-shadow: #8193aa; --city-facade: #879cab;
- --city-window: #829fae; --city-glass-dark: #486576; --city-window-lit: #f6d89c;
+ --city-light: #fff5e4; --city-shadow: #8193aa; --city-facade: #e8e8e2;
+ --city-window: #c4dbe3; --city-glass-dark: #7995a4; --city-window-lit: #f6d89c;
  --city-tower: #bdcbd1; --city-rose: #c7aba6; --city-mint: #8aaca6; --city-pearl: #ccd4d8;
  --city-sidewalk: #b8c5c8; --city-trunk: #655e55; --city-leaf: #457866;
- --city-park: #789d88; --city-marking: #e5ded0;
+ --city-park: #a6c7a2; --city-water: #70b9ca;
+ --city-coral: #f18b72; --city-teal: #57b9af; --city-gold: #e8be60; --city-blue: #76b2dc; --city-lilac: #b09acd; --city-marking: #e5ded0;
  --city-panel: color-mix(in oklab,var(--background) 94%,transparent);
  --city-panel-shadow: 0 8px 28px color-mix(in oklab,var(--foreground) 14%,transparent);
  position:relative; letter-spacing:0; color:var(--foreground);

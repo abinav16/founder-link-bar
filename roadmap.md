@@ -162,3 +162,5 @@
 - [x] Verified all 73 startup buildings render at 1333px and 390px; zoom/reset and real BuildWhatter selection work without overflow or page errors. Device GPU performance remains unmeasured.
 
 - [x] Refined Startup City with pill framing, inset controls, irregular glass towers, soft shadows and real logo signs independent of canvas CORS; desktop/mobile city, startup selection and camera controls verified without overflow or runtime errors.
+
+- [x] Replaced the square slab with an organic waterfront, circular neighborhoods, civic gardens and seven colorful architectural styles. All 73 logo buildings, startup selection and camera controls render without overflow or page errors at 1333px/390px; real-device GPU smoothness remains unmeasured.

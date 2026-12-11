@@ -32,7 +32,7 @@ export default function StartupCity({ startups, stats }: { startups: StartupCard
       const css = getComputedStyle(host);
       const color = (name: string) => css.getPropertyValue(`--city-${name}`).trim();
       const scene = new T.Scene();
-      scene.background = new T.Color(color("sky"));
+      scene.background = new T.Color(color("water"));
       const renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.outputColorSpace = T.SRGBColorSpace;
@@ -51,8 +51,9 @@ export default function StartupCity({ startups, stats }: { startups: StartupCard
       controls.autoRotateSpeed = .45;
       const columns = Math.ceil(Math.sqrt(startups.length));
       const extent = Math.max(columns * 5.2, 14);
+      const radius = extent * .56;
       const distance = extent * .96;
-      const home = () => { camera.position.set(distance, distance * .55, distance); controls.target.set(0, 2, 0); controls.update(); };
+      const home = () => { camera.position.set(distance, distance * .7, distance); controls.target.set(0, 2, 0); controls.update(); };
       home();
       scene.add(new T.HemisphereLight(color("light"), color("shadow"), 1.9));
       const sun = new T.DirectionalLight(color("light"), 3.4);
@@ -68,10 +69,29 @@ export default function StartupCity({ startups, stats }: { startups: StartupCard
         g.setAttribute("color", new T.BufferAttribute(values, 3)); staticParts.push(g);
       };
       const box = (x: number, y: number, z: number, w: number, h: number, d: number, shade: string) => addGeometry(new T.BoxGeometry(w, h, d), x, y, z, shade);
-      box(0, -.3, 0, extent + 7, .6, extent + 7, color("base"));
-      box(0, .015, 0, extent + 6, .03, extent + 6, color("road"));
-      const ground = new T.Mesh(new T.PlaneGeometry(extent + 7, extent + 7), new T.MeshStandardMaterial({ color: color("road"), roughness: .95 })); ground.rotation.x = -Math.PI / 2; ground.position.y = .035; ground.receiveShadow = true; scene.add(ground);
-      // Broad avenues divide small, individually planted city blocks.
+      // A landscaped waterfront peninsula replaces the rectangular display slab.
+      const land = new T.Shape();
+      for (let i = 0; i <= 100; i++) {
+        const angle = i / 100 * Math.PI * 2;
+        const r = radius + 3 + Math.sin(angle * 3) * 1.7 + Math.cos(angle * 5) * 1.1;
+        const x = Math.cos(angle) * r * 1.12, z = Math.sin(angle) * r;
+        if (i === 0) land.moveTo(x, z); else land.lineTo(x, z);
+      }
+      const terrain = new T.Mesh(new T.ShapeGeometry(land), new T.MeshStandardMaterial({ color: color("park"), roughness: .9 }));
+      terrain.rotation.x = -Math.PI / 2; terrain.position.y = .05; terrain.receiveShadow = true; scene.add(terrain);
+      const water = new T.Mesh(new T.PlaneGeometry(350, 350), new T.MeshStandardMaterial({ color: color("water"), roughness: .32, metalness: .18 }));
+      water.rotation.x = -Math.PI / 2; water.position.y = -.12; scene.add(water);
+      const roadPath = new T.CatmullRomCurve3(Array.from({ length: 80 }, (_, i) => {
+        const a = i / 80 * Math.PI * 2;
+        return new T.Vector3(Math.cos(a) * (radius - 2) * 1.06, .12, Math.sin(a) * (radius - 2));
+      }), true);
+      const boulevard = new T.Mesh(new T.TubeGeometry(roadPath, 120, .7, 4, true), new T.MeshStandardMaterial({ color: color("road"), roughness: .9 }));
+      boulevard.scale.y = .03; boulevard.position.y = .1; boulevard.receiveShadow = true; scene.add(boulevard);
+      // Central civic gardens with a fountain and radial walkways.
+      addGeometry(new T.CylinderGeometry(4, 4, .14, 40), 0, .12, 0, color("sidewalk"));
+      addGeometry(new T.CylinderGeometry(2.5, 2.7, .35, 40), 0, .32, 0, color("pearl"));
+      addGeometry(new T.CylinderGeometry(2.3, 2.3, .1, 40), 0, .54, 0, color("water"));
+      addGeometry(new T.CylinderGeometry(.25, .45, 1.2, 12), 0, 1, 0, color("pearl"));
       const positions = new Map<string, InstanceType<typeof T.Vector3>>();
       const signs = new Map<string, InstanceType<typeof T.Vector3>>();
       const targets: InstanceType<typeof T.Object3D>[] = [];
@@ -88,28 +108,54 @@ export default function StartupCity({ startups, stats }: { startups: StartupCard
         }
       }
       const facadeTexture = new T.CanvasTexture(facadeCanvas); facadeTexture.colorSpace = T.SRGBColorSpace; textures.push(facadeTexture);
-      const facade = new T.MeshStandardMaterial({ map: facadeTexture, roughness: .32, metalness: .28 });
-      const colors = ["tower", "rose", "mint", "pearl"];
+      const facade = new T.MeshStandardMaterial({ map: facadeTexture, roughness: .45, metalness: .12 });
+      const colors = ["coral", "teal", "gold", "blue", "lilac", "mint", "rose", "pearl"];
       startups.forEach((startup, i) => {
-        const col = i % columns, row = Math.floor(i / columns);
         const hash = [...startup.id].reduce((n, ch) => ((n * 31 + ch.charCodeAt(0)) >>> 0), 7);
-        const x = (col - (columns - 1) / 2) * 5.2 + ((hash % 97) / 97 - .5) * 1.3;
-        const z = (row - (columns - 1) / 2) * 5.2 + (((hash >>> 8) % 89) / 89 - .5) * 1.3;
-        const height = 3.2 + (hash % 12) * .55;
-        const width = 1.8 + ((hash >>> 4) % 4) * .18;
+        const ring = i < 15 ? 0 : i < 40 ? 1 : 2;
+        const start = ring === 0 ? 0 : ring === 1 ? 15 : 40;
+        const count = ring === 0 ? Math.min(15, startups.length) : ring === 1 ? Math.min(25, startups.length - 15) : startups.length - 40;
+        const angle = (i - start) / Math.max(count, 1) * Math.PI * 2 + ring * .35;
+        const r = 8 + ring * 7 + ((hash % 101) / 101 - .5) * 2;
+        const x = Math.cos(angle) * r * 1.08;
+        const z = Math.sin(angle) * r;
+        const height = 3.5 + (hash % 10) * .55;
+        const width = 1.9 + ((hash >>> 4) % 4) * .2;
         const shade = color(colors[i % colors.length] ?? "tower");
-        box(x, .12, z, 3.7, .22, 3.7, color("sidewalk"));
-        const building = new T.Mesh(hash % 4 === 0 ? new T.CylinderGeometry(width * .52, width * .62, height, 12) : new T.BoxGeometry(width, height, width), facade);
+        const material = facade.clone(); material.color.set(shade);
+        const style = i % 7;
+        const bodyGeometry = style === 1 ? new T.CylinderGeometry(width * .6, width * .7, height, 24)
+          : style === 4 ? new T.CylinderGeometry(.15, width * .75, height, 4)
+          : new T.BoxGeometry(width, height, width);
+        const building = new T.Mesh(bodyGeometry, material);
         building.position.set(x, height / 2 + .24, z); building.castShadow = true; building.receiveShadow = true;
         building.userData['id'] = startup.id; targets.push(building); scene.add(building);
-        box(x, .65, z, width + .45, .85, width + .45, color("glass-dark"));
-        box(x, height + .28, z, width + .2, .14, width + .2, shade);
-        if (hash % 3 === 0) {
-          box(x, height + .7, z, width * .65, .75, width * .65, shade);
-          box(x, height + 1.55, z, .08, 1.1, .08, color("marking"));
-        } else if (hash % 3 === 1) {
-          box(x + .45, height + .65, z, .65, .6, .8, color("glass-dark"));
-          for (let tier = 1; tier < 3; tier++) box(x, height * tier / 3, z, width + .13, .08, width + .13, shade);
+        addGeometry(new T.CylinderGeometry(2, 2.1, .16, 16), x, .14, z, color("sidewalk"));
+        box(x, .6, z, width + .3, .6, width + .3, shade);
+        if (style === 0) { // Colorful Art Deco setbacks and a gilded spire.
+          for (let tier = 0; tier < 3; tier++) box(x, height + .25 + tier * .4, z, width * (1 - tier * .22), .4, width * (1 - tier * .22), shade);
+          addGeometry(new T.ConeGeometry(.25, 1.3, 8), x, height + 1.8, z, color("gold"));
+        } else if (style === 1) { // Rounded tower and copper dome.
+          addGeometry(new T.SphereGeometry(width * .62, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), x, height + .24, z, shade);
+          for (let floor = 1; floor < 5; floor++) addGeometry(new T.CylinderGeometry(width * .64, width * .64, .12, 24), x, height * floor / 5, z, color("pearl"));
+        } else if (style === 2) { // Terraced garden tower with planted balconies.
+          for (let tier = 0; tier < 4; tier++) {
+            box(x + tier * .15, height + tier * .45, z, width - tier * .35, .5, width - tier * .35, shade);
+            box(x + tier * .15, height + tier * .45 + .28, z, width - tier * .35, .07, width - tier * .35, color("leaf"));
+          }
+        } else if (style === 3) { // Twin-wing boutique headquarters, bridged at the roof.
+          box(x + width * .6, height * .38, z, width * .4, height * .75, width, shade);
+          box(x + width * .25, height * .7, z, width * 1.5, .4, width * .5, color("pearl"));
+          for (let floor = 1; floor < 6; floor++) box(x, height * floor / 6, z, width + .25, .13, width + .25, shade);
+        } else if (style === 4) { // Faceted pyramidal landmark.
+          addGeometry(new T.ConeGeometry(.2, .8, 4), x, height + .6, z, color("gold"));
+        } else if (style === 5) { // Bright ribbed tower with sculptural pitched roof.
+          for (let rib = -2; rib <= 2; rib++) box(x + rib * width / 5, height / 2, z + width / 2 + .03, .1, height, .12, shade);
+          addGeometry(new T.CylinderGeometry(0, width * .82, 1.3, 4), x, height + .85, z, shade);
+        } else { // Stepped low-rise pavilion with a rooftop greenhouse.
+          box(x, height + .4, z, width * .8, .7, width * .8, color("mint"));
+          addGeometry(new T.SphereGeometry(width * .45, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), x, height + .75, z, color("teal"));
+          for (let floor = 1; floor < 4; floor++) box(x, height * floor / 4, z, width + .18, .12, width + .18, color("pearl"));
         }
         box(x - 1.45, .45, z + 1.2, .08, .6, .08, color("trunk"));
         addGeometry(new T.IcosahedronGeometry(.48, 2), x - 1.45, 1, z + 1.2, color("leaf"));
@@ -118,25 +164,26 @@ export default function StartupCity({ startups, stats }: { startups: StartupCard
         positions.set(startup.id, new T.Vector3(x, height / 2, z));
         signs.set(startup.id, new T.Vector3(x, height + 1.8, z));
       });
-      // Linear boulevard markings and a planted edge, not floating decorations.
-      for (let i = -columns; i <= columns; i++) {
-        box(i * 1.5, .045, -extent / 2 - 1.5, .6, .02, .08, color("marking"));
-        box(-extent / 2 - 1.5, .045, i * 1.5, .08, .02, .6, color("marking"));
+      // Curving shoreline, varied groves and paths make a living city, not a table.
+      for (let i = 0; i < 95; i++) {
+        const angle = i / 95 * Math.PI * 2;
+        const r = radius + .2 + Math.sin(angle * 3) * 1.2;
+        const x = Math.cos(angle) * r * 1.08, z = Math.sin(angle) * r;
+        box(x, .55, z, .09, 1, .09, color("trunk"));
+        addGeometry(new T.IcosahedronGeometry(.55 + i % 3 * .12, 2), x, 1.3, z, color(i % 4 === 0 ? "mint" : "leaf"));
       }
-      box(0, .08, extent / 2 + 2, extent + 3, .16, 1.1, color("park"));
-      for (let i = -columns; i <= columns; i += 2) {
-        box(i * 1.5, .5, extent / 2 + 2, .1, .8, .1, color("trunk"));
-        addGeometry(new T.IcosahedronGeometry(.6, 1), i * 1.5, 1.2, extent / 2 + 2, color("leaf"));
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2;
+        addGeometry(new T.IcosahedronGeometry(.5, 2), Math.cos(a) * 5.2, .6, Math.sin(a) * 5.2, color("leaf"));
       }
       const merged = mergeGeometries(staticParts);
       staticParts.forEach(g => g.dispose());
       if (merged) { const streets = new T.Mesh(merged, new T.MeshStandardMaterial({ vertexColors: true, roughness: .75 })); streets.receiveShadow = true; streets.castShadow = true; scene.add(streets); }
-      for (let lane = 0; lane < columns; lane++) {
-        const z = (lane - columns / 2) * 5.2;
-        for (let tick = -columns * 2; tick < columns * 2; tick++) {
-          const line = new T.Mesh(new T.PlaneGeometry(.65, .045), new T.MeshBasicMaterial({ color: color("marking") }));
-          line.rotation.x = -Math.PI / 2; line.position.set(tick * 1.25, .045, z); scene.add(line);
-        }
+      // Six broad paths connect the inner garden to the waterfront promenade.
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2;
+        const path = new T.Mesh(new T.PlaneGeometry(1, radius - 4), new T.MeshStandardMaterial({ color: color("sidewalk"), roughness: 1 }));
+        path.rotation.set(-Math.PI / 2, 0, a); path.position.set(Math.sin(a) * (radius / 2 + 2), .08, Math.cos(a) * (radius / 2 + 2)); path.receiveShadow = true; scene.add(path);
       }
       actions.current = {
         zoom: factor => { camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target); controls.update(); },
@@ -174,7 +221,7 @@ export default function StartupCity({ startups, stats }: { startups: StartupCard
         renderer.setAnimationLoop(null); resize.disconnect(); observer.disconnect(); controls.dispose();
         renderer.domElement.removeEventListener("pointerdown", onDown); renderer.domElement.removeEventListener("pointerup", onUp);
         scene.traverse(object => { if (object instanceof T.Mesh || object instanceof T.Sprite) { if (object instanceof T.Mesh) object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; materials.forEach(m => m.dispose()); } });
-        textures.forEach(t => t.dispose()); renderer.dispose(); renderer.domElement.remove(); actions.current = null;
+        facade.dispose(); textures.forEach(t => t.dispose()); renderer.dispose(); renderer.domElement.remove(); actions.current = null;
       };
     }
     create().catch(() => { if (!disposed) { cleanup(); setFailed(true); } });
