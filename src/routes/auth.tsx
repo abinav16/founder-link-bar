@@ -212,7 +212,7 @@ function AuthPage() {
   return (
     <div>
       <SiteHeader />
-      <div className="grid min-h-[calc(100dvh-88px)] md:grid-cols-2">
+      <div className="grid min-h-[calc(100dvh-80px)] md:grid-cols-2">
       <ConstellationPanel />
       <div className="flex flex-col bg-white px-8 py-10 md:px-14">
 
