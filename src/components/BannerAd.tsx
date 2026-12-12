@@ -4,6 +4,11 @@ import { pickBanners, type PublicBanner } from "@/lib/banner-ads.functions";
 
 const seen = new Set<string>();
 
+/** Records a banner view or click (also used by the Startup City billboard). */
+export function sendBannerEvent(id: string, kind: "view" | "click") {
+  send(id, kind);
+}
+
 function send(id: string, kind: "view" | "click") {
   try {
     fetch("/api/public/ad/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, kind }), keepalive: true });

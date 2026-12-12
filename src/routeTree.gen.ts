@@ -37,6 +37,7 @@ import { Route as AuthenticatedAdvertiseNewRouteImport } from './routes/_authent
 import { Route as ApiPublicBidCheckoutRouteImport } from './routes/api/public/bid-checkout'
 import { Route as ApiPublicBidEnrichRouteImport } from './routes/api/public/bid-enrich'
 import { Route as ApiPublicBidStatusRouteImport } from './routes/api/public/bid-status'
+import { Route as ApiPublicCityLogoRouteImport } from './routes/api/public/city-logo'
 import { Route as ApiPublicDodoWebhookRouteImport } from './routes/api/public/dodo-webhook'
 import { Route as ApiPublicEmailEventsRouteImport } from './routes/api/public/email-events'
 import { Route as ApiPublicUnsubscribeRouteImport } from './routes/api/public/unsubscribe'
@@ -196,6 +197,11 @@ const ApiPublicBidStatusRoute = ApiPublicBidStatusRouteImport.update({
   path: '/api/public/bid-status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCityLogoRoute = ApiPublicCityLogoRouteImport.update({
+  id: '/api/public/city-logo',
+  path: '/api/public/city-logo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicDodoWebhookRoute = ApiPublicDodoWebhookRouteImport.update({
   id: '/api/public/dodo-webhook',
   path: '/api/public/dodo-webhook',
@@ -312,6 +318,7 @@ export interface FileRoutesByFullPath {
   '/api/public/bid-checkout': typeof ApiPublicBidCheckoutRoute
   '/api/public/bid-enrich': typeof ApiPublicBidEnrichRoute
   '/api/public/bid-status': typeof ApiPublicBidStatusRoute
+  '/api/public/city-logo': typeof ApiPublicCityLogoRoute
   '/api/public/dodo-webhook': typeof ApiPublicDodoWebhookRoute
   '/api/public/email-events': typeof ApiPublicEmailEventsRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
@@ -358,6 +365,7 @@ export interface FileRoutesByTo {
   '/api/public/bid-checkout': typeof ApiPublicBidCheckoutRoute
   '/api/public/bid-enrich': typeof ApiPublicBidEnrichRoute
   '/api/public/bid-status': typeof ApiPublicBidStatusRoute
+  '/api/public/city-logo': typeof ApiPublicCityLogoRoute
   '/api/public/dodo-webhook': typeof ApiPublicDodoWebhookRoute
   '/api/public/email-events': typeof ApiPublicEmailEventsRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
@@ -406,6 +414,7 @@ export interface FileRoutesById {
   '/api/public/bid-checkout': typeof ApiPublicBidCheckoutRoute
   '/api/public/bid-enrich': typeof ApiPublicBidEnrichRoute
   '/api/public/bid-status': typeof ApiPublicBidStatusRoute
+  '/api/public/city-logo': typeof ApiPublicCityLogoRoute
   '/api/public/dodo-webhook': typeof ApiPublicDodoWebhookRoute
   '/api/public/email-events': typeof ApiPublicEmailEventsRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
@@ -454,6 +463,7 @@ export interface FileRouteTypes {
     | '/api/public/bid-checkout'
     | '/api/public/bid-enrich'
     | '/api/public/bid-status'
+    | '/api/public/city-logo'
     | '/api/public/dodo-webhook'
     | '/api/public/email-events'
     | '/api/public/unsubscribe'
@@ -500,6 +510,7 @@ export interface FileRouteTypes {
     | '/api/public/bid-checkout'
     | '/api/public/bid-enrich'
     | '/api/public/bid-status'
+    | '/api/public/city-logo'
     | '/api/public/dodo-webhook'
     | '/api/public/email-events'
     | '/api/public/unsubscribe'
@@ -547,6 +558,7 @@ export interface FileRouteTypes {
     | '/api/public/bid-checkout'
     | '/api/public/bid-enrich'
     | '/api/public/bid-status'
+    | '/api/public/city-logo'
     | '/api/public/dodo-webhook'
     | '/api/public/email-events'
     | '/api/public/unsubscribe'
@@ -592,6 +604,7 @@ export interface RootRouteChildren {
   ApiPublicBidCheckoutRoute: typeof ApiPublicBidCheckoutRoute
   ApiPublicBidEnrichRoute: typeof ApiPublicBidEnrichRoute
   ApiPublicBidStatusRoute: typeof ApiPublicBidStatusRoute
+  ApiPublicCityLogoRoute: typeof ApiPublicCityLogoRoute
   ApiPublicDodoWebhookRoute: typeof ApiPublicDodoWebhookRoute
   ApiPublicEmailEventsRoute: typeof ApiPublicEmailEventsRoute
   ApiPublicUnsubscribeRoute: typeof ApiPublicUnsubscribeRoute
@@ -809,6 +822,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBidStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/city-logo': {
+      id: '/api/public/city-logo'
+      path: '/api/public/city-logo'
+      fullPath: '/api/public/city-logo'
+      preLoaderRoute: typeof ApiPublicCityLogoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/dodo-webhook': {
       id: '/api/public/dodo-webhook'
       path: '/api/public/dodo-webhook'
@@ -973,6 +993,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBidCheckoutRoute: ApiPublicBidCheckoutRoute,
   ApiPublicBidEnrichRoute: ApiPublicBidEnrichRoute,
   ApiPublicBidStatusRoute: ApiPublicBidStatusRoute,
+  ApiPublicCityLogoRoute: ApiPublicCityLogoRoute,
   ApiPublicDodoWebhookRoute: ApiPublicDodoWebhookRoute,
   ApiPublicEmailEventsRoute: ApiPublicEmailEventsRoute,
   ApiPublicUnsubscribeRoute: ApiPublicUnsubscribeRoute,
