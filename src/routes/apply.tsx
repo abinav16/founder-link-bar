@@ -26,7 +26,7 @@ import { INSTALL_ID_RE as UUID_RE, resolvePinnedInstallId, siteInstallKey } from
 import { parseISO } from "date-fns";
 
 import {
-  ArrowRight, ArrowLeft, ExternalLink,
+  ArrowRight, ExternalLink,
   Copy, Check, CheckCircle2, XCircle, Loader2, ShieldAlert, ChevronDown,
   Sparkles, EyeOff, Globe2, ChartNoAxesCombined, RefreshCw, ChevronLeft, ChevronRight,
 } from "lucide-react";
@@ -57,10 +57,9 @@ const schema = z.object({
   founder_quote: z.string().trim().max(280).optional(),
 });
 
-function BarPreview({ name, url, desc, placement = "top", noBar = false, featured = false, mobile = false }: { name: string; url: string; desc: string; placement?: "top" | "bottom"; noBar?: boolean; featured?: boolean; mobile?: boolean }) {
+function BarPreview({ name, url, desc, placement = "top", noBar = false, mobile = false }: { name: string; url: string; desc: string; placement?: "top" | "bottom"; noBar?: boolean; mobile?: boolean }) {
   const displayName = name || "Your Startup";
   const displayDesc = desc || "Your one-liner goes here";
-  const favicon = url ? `https://www.google.com/s2/favicons?domain=${url}&sz=32` : null;
 
   // Live site preview: as soon as what's typed looks like a real domain, load
   // the actual site inside the mock window (same behaviour as the home hero).
@@ -105,29 +104,16 @@ function BarPreview({ name, url, desc, placement = "top", noBar = false, feature
     try { return new URL(previewUrl).hostname.replace(/^www\./, ""); } catch { return "somefounder.com"; }
   })();
 
-  const bar = (
-    <WidgetBarMock mobile={mobile} name={displayName} desc={displayDesc} favicon={favicon} placement={placement} featured={featured} />
-  );
+  const bar = <WidgetBarMock mobile={mobile} name={displayName} desc={displayDesc} url={url} placement={placement} />;
   return (
-    <div style={paletteStyle} className={`apply-preview-browser mock-blend relative overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_8px_40px_-12px_rgba(0,0,0,0.12)] ${mobile ? "apply-preview-mobile" : ""}`}>
-      {!mobile && <div className="flex h-8 items-center gap-1.5 border-b border-black/6 bg-black/[0.02] px-3">
-        <div className="h-2 w-2 rounded-full bg-red-400/70" />
-        <div className="h-2 w-2 rounded-full bg-yellow-400/70" />
-        <div className="h-2 w-2 rounded-full bg-green-400/70" />
-        <div className="ml-2 truncate text-[10px] text-black/25">{previewHost}</div>
-      </div>}
+    <div style={paletteStyle} className={`site-mock mock-blend ${mobile ? "is-phone" : ""}`}>
+      {mobile ? <PhoneStatus /> : <div className="site-chrome"><i /><i /><i /><span>{previewHost}</span></div>}
       {!noBar && placement === "top" && bar}
-      <div className="apply-preview-site relative h-[260px] w-full overflow-hidden">
+      <div className="site-page">
         {previewUrl ? (
           <SitePreviewSurface url={previewUrl} heightCls="h-full" viewportWidth={mobile ? 390 : 1280} />
         ) : (
-          <div className="space-y-2 px-4 py-6">
-            <div className="h-3 w-2/3 rounded-full bg-black/5" />
-            <div className="h-3 w-1/2 rounded-full bg-black/5" />
-            <div className="mt-4 h-3 w-full rounded-full bg-black/5" />
-            <div className="h-3 w-5/6 rounded-full bg-black/5" />
-            <div className="h-3 w-4/6 rounded-full bg-black/5" />
-          </div>
+          <div className="site-ghost" aria-hidden><nav><i /><span /><span /><b /></nav><h3 /><h3 /><p /><p /><em /><section><i /><i /><i /></section></div>
         )}
         {noBar && (
           <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden="true">
@@ -141,6 +127,7 @@ function BarPreview({ name, url, desc, placement = "top", noBar = false, feature
         )}
       </div>
       {!noBar && placement === "bottom" && bar}
+      {mobile && <div className="site-safari" aria-hidden><span>{previewHost}</span><i /></div>}
     </div>
   );
 }
@@ -264,17 +251,37 @@ function SupporterStory() {
 }
 
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function Field({ label, hint, htmlFor, count, children }: { label: string; hint?: string; htmlFor: string; count?: string; children: React.ReactNode }) {
   return (
-    <div>
-      <label className="block text-sm font-medium text-black">{label}</label>
-      {hint && <p className="mt-0.5 text-xs text-black/40">{hint}</p>}
-      <div className="mt-2">{children}</div>
+    <div className="ap-field">
+      <div className="ap-label"><label htmlFor={htmlFor}>{label}</label>{count && <span>{count}</span>}</div>
+      {children}
+      {hint && <p id={`${htmlFor}-hint`}>{hint}</p>}
     </div>
   );
 }
 
-const inputCls = "w-full rounded-lg border border-black/12 bg-white px-4 py-3 text-sm text-black placeholder:text-black/45 outline-none ring-0 transition focus:border-black/30 focus:ring-2 focus:ring-black/8";
+function FormStep({ title, sub, done, children }: { title: React.ReactNode; sub?: string; done: boolean; children: React.ReactNode }) {
+  return (
+    <section className="cs-step">
+      <header className="cs-step-head">
+        <span className={`cs-tick ${done ? "is-done" : ""}`} aria-hidden="true">{done && <Check size={14} strokeWidth={3} />}</span>
+        <div><h2>{title}</h2>{sub && <p>{sub}</p>}</div>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** The two-step switcher in the page head. Details is always reachable; Install opens from the form. */
+function StepPills({ step, onDetails }: { step: 1 | 2; onDetails: () => void }) {
+  return (
+    <ol className="ap-steps" aria-label="Application steps">
+      <li aria-current={step === 1 ? "step" : undefined}>{step === 2 ? <button type="button" onClick={onDetails}><Check size={14} strokeWidth={3} aria-hidden="true" />Details</button> : <span>1. Details</span>}</li>
+      <li aria-current={step === 2 ? "step" : undefined}><span>2. Install</span></li>
+    </ol>
+  );
+}
 
 function CopyableCode({ code, label = "HTML", tone = "neutral" }: { code: string; label?: string; tone?: "neutral" | "red" }) {
   const [copied, setCopied] = useState(false);
@@ -383,9 +390,10 @@ function pinnedInstallId(rawUrl: string, fallback: string, siteChanged: boolean,
   return id;
 }
 
-import { PlanOptions, OrderSummary } from "@/components/apply/PlanPicker";
+import { PlanOptions, OrderDock, OrderSummary } from "@/components/apply/PlanPicker";
 import { DeviceStage, StageRail } from "@/components/apply/DeviceStage";
 import { WidgetBarMock } from "@/components/apply/WidgetBarMock";
+import { PhoneStatus } from "@/components/apply/DeviceFrames";
 import { parsePlan, listingKind, type CheckoutPlan } from "@/lib/checkout-plans";
 import { planHasPaidAddOns } from "@/lib/checkout-order";
 import { createOrderCheckout, confirmOrderPayment } from "@/lib/checkout-order.functions";
@@ -838,6 +846,8 @@ function Apply() {
     const parsed = schema.safeParse({ name, website_url: url, description: desc, category, founder_quote: quote });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Invalid input");
+      // The category picker has no native validation, so bring the founder to it.
+      if (parsed.error.issues[0]?.path[0] === "category") document.getElementById("ap-category")?.focus();
       return;
     }
     confirmPlan();
@@ -1162,7 +1172,7 @@ function Apply() {
   const finalizing = verifyingPayment || autoSubmitPending || (loading && (hasPrepaid || paidNeedsForm));
 
   return (
-    <div className={`min-h-dvh bg-white text-black ${step === 2 ? "apply-install-shell" : ""}`}>
+    <div className="min-h-dvh bg-white text-black">
       {finalizing && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-white/92 px-6 backdrop-blur-sm">
           <div className="w-full max-w-sm text-center">
@@ -1176,22 +1186,14 @@ function Apply() {
           </div>
         </div>
       )}
-      <SiteHeader>
-        <div className="border-t border-header-ink/8 bg-header-surface">
-          <div className="mx-auto flex h-11 max-w-6xl items-center justify-center gap-6 px-5 text-xs text-header-ink/50">
-            {(() => { const cur = step === 2 ? 2 : 1; return [{ n: 1, label: 'Details' }, { n: 2, label: 'Install' }].map(s => <span key={s.n} className={`flex items-center gap-2 ${cur === s.n ? 'font-semibold text-header-ink' : ''}`}><span className={`flex h-5 w-5 items-center justify-center rounded-full transition-colors duration-500 ${cur >= s.n ? 'bg-header-ink text-header-surface' : 'bg-header-ink/8'}`}>{cur > s.n ? '✓' : s.n}</span>{s.label}</span>); })()}
-          </div>
-          <div className="h-0.5 bg-header-ink/6"><div className={`h-full bg-header-ink transition-[width] duration-500 motion-reduce:transition-none ${step === 2 ? 'w-full' : 'w-1/2'}`} /></div>
-        </div>
-      </SiteHeader>
-
+      <SiteHeader />
 
       <main>
       {(hasPrepaid || paidNeedsForm) && !resubmitId && (
-        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-          <div className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <p className="text-sm leading-relaxed text-emerald-900">
+        <div className="cs ap-paid">
+          <div>
+            <CheckCircle2 aria-hidden="true" />
+            <p>
               <span className="font-medium">Your payment went through.</span>{" "}
               Finish your listing below to use it — you won't be charged again.
             </p>
@@ -1200,94 +1202,69 @@ function Apply() {
       )}
 
       {step === 1 && (
-
-        <div className="checkout-rise mx-auto max-w-[1400px] px-4 py-8 sm:px-6 md:pb-4 md:pt-10">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-14">
-            <div className="min-w-0 lg:order-1">
-              <StageRail>
-                <DeviceStage
-                  name={name} desc={desc} url={url} placement={placement} plan={plan} focus={previewFocus}
-                  laptop={<BarPreview name={name} url={url} desc={desc} placement={placement} noBar={plan.base === "supporter"} featured={plan.base === "clicks"} />}
-                  mobile={<BarPreview mobile name={name} url={url} desc={desc} placement={placement} noBar={plan.base === "supporter"} featured={plan.base === "clicks"} />}
-                />
-              </StageRail>
+        <div className="cs ap">
+          <div className="cs-head">
+            <div>
+              <h1>List your startup</h1>
+              <p className="ap-sub">Tell us about your product. We review every application within 24 hours.</p>
             </div>
-            <div className="min-w-0 lg:order-2">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.25em] text-black/35">Step 1 of 2</span>
-              <h1 className="mt-4 text-3xl font-medium leading-tight tracking-tight sm:text-4xl md:text-5xl" style={{ fontFamily: "var(--font-display)" }}>
-                Your startup details.
-              </h1>
-              <p className="mt-4 text-[15px] leading-relaxed text-black/45">
-                Tell us about your product. We review every application within 24 hours.
-              </p>
+            <StepPills step={1} onDetails={() => setStep(1)} />
+          </div>
 
-              {authed === false && (
-                <div className="mt-6 rounded-lg border border-black/10 bg-black/[0.02] px-4 py-3 text-sm text-black/60">
-                  You'll need an account to apply.{" "}
-                  <Link to="/auth" className="font-medium text-black underline underline-offset-2">Sign in or create one →</Link>
-                </div>
-              )}
+          <div className="cs-body ap-work">
+            <div className="cs-form ap-form">
+              <form onSubmit={openPlans}>
+                <FormStep title="Your startup" done={name.trim().length >= 2 && !!url.trim() && !!category && desc.trim().length >= 10}>
+                  {authed === false && (
+                    <p className="ap-signin">You'll need an account to apply. <Link to="/auth">Sign in or create one</Link></p>
+                  )}
+                  <div className="ap-fields">
+                    <Field label="Name" htmlFor="ap-name">
+                      <input id="ap-name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your startup name" />
+                    </Field>
+                    <Field label="Website" htmlFor="ap-url">
+                      <input
+                        id="ap-url" required type="url" inputMode="url" autoCapitalize="none" value={url}
+                        onChange={(e) => setUrl(e.target.value)}
+                        onBlur={() => {
+                          const v = url.trim();
+                          if (v && !v.startsWith("http://") && !v.startsWith("https://")) setUrl("https://" + v);
+                        }}
+                        placeholder="yourstartup.com"
+                      />
+                    </Field>
+                    <Field label="Category" htmlFor="ap-category">
+                      <StartupCategorySelect id="ap-category" value={category} onChange={setCategory} />
+                    </Field>
+                    <Field label="One-liner" htmlFor="ap-desc" count={`${desc.length}/100`} hint="What your product does, in plain English.">
+                      <textarea id="ap-desc" aria-describedby="ap-desc-hint" required minLength={10} maxLength={100} rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Turn meeting notes into action items, automatically." />
+                    </Field>
+                    <Field label="Founder note (optional)" htmlFor="ap-quote" count={`${quote.length}/280`} hint="Why you're building this. It's shown on your public profile, and you can edit it later.">
+                      <textarea id="ap-quote" aria-describedby="ap-quote-hint" maxLength={280} rows={3} value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="I built this after losing an hour every day to manual meeting notes." />
+                    </Field>
+                  </div>
+                </FormStep>
 
-              <form onSubmit={openPlans} className="mt-10 space-y-7">
-                <Field label="Startup name" hint="The name shown in the bar across the network.">
-                  <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme AI" className={inputCls} />
-                </Field>
-                <Field label="Website URL" hint="Your homepage — where visitors land when they click.">
-                  <input
-                    required type="url" value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    onBlur={() => {
-                      const v = url.trim();
-                      if (v && !v.startsWith("http://") && !v.startsWith("https://")) setUrl("https://" + v);
-                    }}
-                    placeholder="acme.ai" className={inputCls}
-                  />
-                </Field>
-                <Field label="Category">
-                  <StartupCategorySelect value={category} onChange={setCategory} />
-                </Field>
-                <Field label="One-liner" hint="What your product does, in plain English. Max 100 chars.">
-                  <textarea required maxLength={100} rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Turn meeting notes into action items, automatically." className={inputCls + " resize-none"} />
-                  <div className="mt-1 text-right text-[11px] text-black/30">{desc.length} / 100</div>
-                </Field>
-                <Field label="Founder note (optional)" hint="A short line about why you're building this. Shown on your public startup profile page, next to your name and photo.">
-                  <textarea maxLength={280} rows={3} value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="I built this after losing an hour every day to manual meeting notes." className={inputCls + " resize-none"} />
-                  <div className="mt-1 flex items-center justify-between text-[11px] text-black/30">
-                    <span>You can add or edit this later from your dashboard.</span>
-                    <span>{quote.length} / 280</span>
-                  </div>
-                </Field>
-                <Field label="Bar placement" hint="Where the bar sits on your own site. You can change this anytime in your account.">
-                  <div className="grid w-full grid-cols-2 gap-1 rounded-lg border border-header-ink/12 bg-header-ink/[0.02] p-1">
-                    {(["top", "bottom"] as const).map((p) => (
-                      <Button
-                        key={p}
-                        type="button"
-                        variant="ghost"
-                        onClick={() => setPlacement(p)}
-                        aria-pressed={placement === p}
-                        className={`h-auto min-w-0 flex-col gap-1 rounded-md px-2 py-2.5 text-sm font-medium transition sm:flex-row sm:gap-2 ${placement === p ? "bg-header-surface text-header-ink shadow-sm hover:bg-header-surface" : "text-header-ink/45 hover:bg-header-ink/5 hover:text-header-ink/70"}`}
-                      >
-                        <span className="capitalize">{p}</span>
-                        <span className="rounded-full bg-header-ink/6 px-2 py-0.5 text-[10px] font-semibold leading-none text-header-ink/65">Free</span>
-                      </Button>
-                    ))}
-                  </div>
-                  <p className="mt-2 text-xs leading-relaxed text-black/40">
-                      Top placement earns you more free impressions from the network. Our reciprocity algorithm rewards the most visible bars with more visibility in return. Bottom is still supported if it fits your layout.
-                    </p>
-                </Field>
-                <section className="checkout-section-head">
-                  <h2 className="stage-title">
-                    Plan. <span className="text-muted-foreground">Choose how {name.trim() || "your startup"} grows.</span>
-                  </h2>
-                  <p className="mt-2 text-sm text-muted-foreground">Free is genuinely free. Paid options only add reach. You pay for results, never for time.</p>
-                </section>
-                <PlanOptions plan={plan} onChange={setPlan} startupName={name} onFocusPreview={focusSelectedPreview} listing={listing} guest={authed === false} />
-                <OrderSummary plan={plan} listing={listing} />
+                {plan.base !== "supporter" && (
+                  <FormStep title="Where the bar sits" sub="On your own site. You can change this anytime." done>
+                    <div className="ap-places" role="group" aria-label="Bar placement">
+                      {([["top", "Top", "Earns you more free impressions"], ["bottom", "Bottom", "If it suits your layout better"]] as const).map(([p, label, note]) => (
+                        <button key={p} type="button" onClick={() => setPlacement(p)} aria-pressed={placement === p}>
+                          <span className={`ap-page is-${p}`} aria-hidden="true"><i /><b /><b /><b /></span>
+                          <span><strong>{label}</strong><small>{note}</small></span>
+                        </button>
+                      ))}
+                    </div>
+                  </FormStep>
+                )}
+
+                <FormStep title={`Choose how ${name.trim() || "your startup"} grows`} sub="Free is genuinely free. Paid options only add reach." done>
+                  <PlanOptions plan={plan} onChange={setPlan} startupName={name} onFocusPreview={focusSelectedPreview} listing={listing} guest={authed === false} />
+                </FormStep>
+                <OrderDock plan={plan} listing={listing} />
               </form>
               {authed === false && !isSupporter && (
-                <div className="mt-6">
+                <div className="ap-handoff">
                   <EmailSnippetHandoff
                     startupId={startupId} name={name} url={url} desc={desc} category={category} placement={placement}
                     validate={() => {
@@ -1298,7 +1275,13 @@ function Apply() {
                 </div>
               )}
             </div>
-
+            <StageRail>
+              <DeviceStage
+                name={name} desc={desc} url={url} placement={placement} plan={plan} focus={previewFocus}
+                laptop={<BarPreview name={name} url={url} desc={desc} placement={placement} noBar={plan.base === "supporter"} />}
+                mobile={<BarPreview mobile name={name} url={url} desc={desc} placement={placement} noBar={plan.base === "supporter"} />}
+              />
+            </StageRail>
           </div>
         </div>
       )}
@@ -1306,59 +1289,36 @@ function Apply() {
 
       {step === 2 && (
 
-        <div className="apply-install-page checkout-rise mx-auto max-w-[1400px] px-4 py-8 sm:px-6 md:py-12">
-          <div className="install-layout">
-          <div className="install-content min-w-0" role="region" aria-label="Installation steps" tabIndex={0}>
-          <Button variant="ghost" size="sm" onClick={() => setStep(1)} className="install-back">
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to plan
-          </Button>
-
-          <section className="install-intro">
-            <span className="install-eyebrow">YOUR STARTUP · FINAL STEP</span>
-            <h1 className="install-title">
-              {isSupporter ? "Connect your analytics" : "Install StartupBar"}
-            </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              {isSupporter
-                ? <>One invisible line. It shows nothing on your site, it only unlocks your visitor map, visits and click stats. Skip it or add it later.</>
-                : <>Add StartupBar to your website. Check it’s live, then submit your startup.</>}
-            </p>
-          </section>
-
-          <div className="install-chip mt-5">
-            {url && <StartupFavicon url={url} name={name} size={22} className="rounded-md" />}
-            <div className="min-w-0">
-              <p className="font-medium text-foreground">{name}</p>
-              <p className="truncate text-xs text-muted-foreground">{url}</p>
+        <div className="cs ap">
+          <div className="cs-head">
+            <div>
+              <h1>{isSupporter ? "Connect your analytics" : "Install StartupBar"}</h1>
+              <p className="ap-sub">
+                {isSupporter
+                  ? "One invisible line. It shows nothing on your site and only unlocks your visitor map, visits and click stats. Skip it or add it later."
+                  : "Add it to your website, check it's live, then submit your startup."}
+              </p>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setStep(1)} className="ml-auto text-xs text-muted-foreground">Edit details <ArrowRight className="h-3 w-3" /></Button>
+            <StepPills step={2} onDetails={() => setStep(1)} />
           </div>
-
-          <ol className="install-progress mt-5" aria-label="Install progress">
-            {[
-              { n: 1, label: "Install", done: false },
-              { n: 2, label: "Verify live", done: verifyStatus === "live" || verifyStatus === "csp-img" },
-              { n: 3, label: payNow ? "Pay & submit" : "Submit", done: false },
-            ].map((st) => (
-              <li key={st.n} className={st.done ? "is-done" : ""}><span>{st.done ? "✓" : st.n}</span>{st.label}</li>
-            ))}
-          </ol>
+          <div className="cs-body install-layout">
+          <div className="install-content min-w-0" role="region" aria-label="Installation steps">
 
           {isSupporter && (
-            <p className="mt-5 rounded-2xl border border-border bg-muted/40 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+            <p className="ap-signin">
               <strong className="font-medium text-foreground">If you skip it:</strong> your listing, rotation, profile, badge and network stats all work exactly the same. Only your visitor map and on-site stats stay locked.
             </p>
           )}
 
-          <div className="install-workflow mt-8 grid gap-8">
+          <div className="install-workflow">
           <div className="install-step install-embed">
             <div className="install-step-heading"><span className="install-step-number">1</span><div>
-              <p className="text-xl font-semibold text-foreground">Add it to your website</p>
-              <p className="mt-1 text-sm text-muted-foreground">Choose how you’d like to install.</p>
+              <h2>Add it to your website</h2>
+              <p>Choose how you’d like to install.</p>
             </div></div>
             <div className="install-methods" role="group" aria-label="Installation method">
-              <Button variant="outline" aria-pressed={installMethod === "agent"} onClick={() => setInstallMethod("agent")}><Sparkles className="h-4 w-4" /> With an AI builder</Button>
-              <Button variant="outline" aria-pressed={installMethod === "manual"} onClick={() => setInstallMethod("manual")}><span aria-hidden="true" className="font-mono">&lt;/&gt;</span> Paste code yourself</Button>
+              <button type="button" aria-pressed={installMethod === "agent"} onClick={() => setInstallMethod("agent")}><Sparkles className="h-4 w-4" /> With an AI builder</button>
+              <button type="button" aria-pressed={installMethod === "manual"} onClick={() => setInstallMethod("manual")}><span aria-hidden="true" className="font-mono">&lt;/&gt;</span> Paste code yourself</button>
             </div>
             {installMethod === "agent" ? <AgentPromptCard prompt={agentPrompt} /> : <>
               <p className="mt-5 text-sm text-muted-foreground">Paste this code inside your website’s <code className="font-mono text-foreground">&lt;head&gt;</code>, then publish your changes.</p>
@@ -1381,22 +1341,11 @@ function Apply() {
             <div className="min-w-0">
 
             {/* Verify */}
-            <div className={`install-step install-verification mt-8 border-l-2 ${
-              verifyStatus === "live" ? "border-l-emerald-500" :
-              verifyStatus === "csp" ? "border-l-red-500" :
-              verifyStatus === "csp-frame" ? "border-l-red-500" :
-              verifyStatus === "track" ? "border-l-red-500" :
-              verifyStatus === "csp-img" ? "border-l-amber-500" :
-              verifyStatus === "not-found" ? "border-l-amber-500" :
-              verifyStatus === "error" ? "border-l-black/20" :
-              "border-l-transparent"
-            }`}>
+            <div className="install-step install-verification">
               <div className="install-verify-row">
                 <div className="install-step-heading"><span className="install-step-number">2</span><div className="min-w-0">
-                  <p className="text-xl font-semibold text-foreground">
-                    {isSupporter ? "Check your website (optional)" : "Check your website"}
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground break-all">Check the live script on <span className="font-medium text-foreground">{url}</span></p>
+                  <h2>{isSupporter ? "Check your website (optional)" : "Check your website"}</h2>
+                  <p className="break-all">We look for the live script on <strong>{url}</strong></p>
                 </div></div>
                 <Button variant="default"
                   onClick={() => checkInstallation()}
@@ -1504,8 +1453,8 @@ function Apply() {
             {/* Install guide */}
             <div className="install-step install-guide min-w-0">
               <div className="install-step-heading"><div>
-              <p className="text-base font-semibold text-foreground">Need a hand?</p>
-              <p className="mt-1 text-xs text-muted-foreground">Installation help and common questions.</p>
+              <h2>Need a hand?</h2>
+              <p>Installation help and common questions.</p>
               </div></div>
               <div className="mt-4">
                 <GuideItem title="Where to paste it">
@@ -1560,7 +1509,7 @@ function Apply() {
             </div>
           </div>
 
-          <div className="install-card mt-6">
+          <div className="install-card">
             <ApplySignupTracking value={tracking} onChange={setTracking} startupId={startupId} />
           </div>
           </div>
@@ -1583,7 +1532,13 @@ function Apply() {
               : "Script verified. We review every listing within 24 hours.";
             return (
               <div className="install-rail">
-                <OrderSummary plan={plan} listing={listing} onContinue={onClick} label={label} disabled={disabled} footnote={footnote} className="is-rail" skipDateCheck />
+                <OrderSummary plan={plan} listing={listing} onContinue={onClick} label={label} disabled={disabled} footnote={footnote}>
+                  <div className="install-chip">
+                    {url && <StartupFavicon url={url} name={name} size={40} className="rounded-[10px]" />}
+                    <div><strong>{name}</strong><span>{url.replace(/^https?:\/\//, "")}</span></div>
+                    <button type="button" onClick={() => setStep(1)}>Edit</button>
+                  </div>
+                </OrderSummary>
               </div>
             );
           })()}

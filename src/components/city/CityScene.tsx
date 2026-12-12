@@ -213,6 +213,17 @@ function layoutCity(startups: Startup[]): Layout {
 // ---------------------------------------------------------------------------
 // A startup tower
 // ---------------------------------------------------------------------------
+const _tagPos = new THREE.Vector3();
+/** Place a tower's name tag above it, but never past the top of the visible frame. */
+function tagPosition(tag: HTMLElement | null, el: THREE.Object3D, camera: THREE.Camera, size: { width: number; height: number }) {
+  _tagPos.setFromMatrixPosition(el.matrixWorld).project(camera);
+  const x = (_tagPos.x + 1) * size.width / 2;
+  const y = (1 - _tagPos.y) * size.height / 2;
+  // The frame can be shorter than the canvas: its top is trimmed (see --city-keep).
+  const frame = tag?.closest(".city-stage")?.clientHeight ?? size.height;
+  return [x, Math.max(y, size.height - frame + (tag?.offsetHeight ?? 34) / 2 + 12)];
+}
+
 const TowerMesh = memo(function TowerMesh({
   t, selected, hovered, onSelect, onHover,
 }: {
@@ -224,6 +235,7 @@ const TowerMesh = memo(function TowerMesh({
   const base = useMemo(() => pillBlock(T_LEN + 1.2, T_OUT + 0.7, 0.16, 0.06), []);
   useEffect(() => () => body.dispose(), [body]);
   const sign = useSign(t.s, selected);
+  const tag = useRef<HTMLDivElement>(null);
   const barY = t.h - 2.25;
   return (
     <group position={[t.x, 0, t.z]} rotation={[0, t.rotY, 0]}>
@@ -250,8 +262,8 @@ const TowerMesh = memo(function TowerMesh({
         </mesh>
       )}
       {(selected || hovered) && (
-        <Html position={[0, t.h + 2.6, 0]} center zIndexRange={[30, 0]}>
-          <div className={`city-tag${selected ? " city-tag--on" : ""}`}>
+        <Html position={[0, t.h + 2.6, 0]} center zIndexRange={[30, 0]} calculatePosition={(el, camera, size) => tagPosition(tag.current, el, camera, size)}>
+          <div ref={tag} className={`city-tag${selected ? " city-tag--on" : ""}`}>
             <StartupFavicon url={t.s.website_url ?? ""} logoUrl={t.s.logo_url} name={t.s.name} size={t.s.description ? 34 : 24} />
             <span className="city-tag-text">
               <strong>{t.s.name}</strong>
@@ -989,20 +1001,32 @@ function homeView(layout: Layout, widthPx: number, aspect: number, fovDeg: numbe
   return { pos: aim.clone().add(new THREE.Vector3(0, Math.sin(elev) * dist, Math.cos(elev) * dist)), target: aim };
 }
 
+/** Campaign preview: the left billboard up close, with the amphitheatre behind it. */
+function billboardView(layout: Layout, aspect: number, fovDeg: number) {
+  const b = billboardSpots(layout)[0];
+  const tanH = Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2);
+  const dist = (b.width * 1.3) / 2 / (tanH * aspect);
+  // Stand a little outside the board, so the view runs past it into the towers.
+  const dir = b.normal.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.14);
+  const target = b.center.clone().add(new THREE.Vector3(0, 1.9, 0));
+  return { pos: target.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0, dist * 0.1, 0)), target };
+}
+
 function CameraRig({
-  controls, focus, board, command, layout,
+  controls, focus, board, command, layout, view,
 }: {
   controls: React.RefObject<OrbitControlsImpl | null>;
   focus: Tower | null;
   board: BoardSpot | null;
   command: CameraCommand;
   layout: Layout;
+  view: "home" | "billboard";
 }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
   const goal = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
   const aspect = size.width / Math.max(1, size.height);
-  const home = () => homeView(layout, size.width, aspect, camera.fov);
+  const home = () => (view === "billboard" ? billboardView(layout, aspect, camera.fov) : homeView(layout, size.width, aspect, camera.fov));
 
   useEffect(() => {
     const h = home();
@@ -1084,7 +1108,7 @@ function CameraRig({
 const COARSE = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
 
 export default function CityScene({
-  startups, selectedId, onSelect, autoRotate, command, billboard, plaques = [], stats,
+  startups, selectedId, onSelect, autoRotate, command, billboard, plaques = [], stats, view = "home",
 }: {
   startups: Startup[];
   selectedId: string | null;
@@ -1094,6 +1118,8 @@ export default function CityScene({
   billboard?: CityBillboard | null;
   plaques?: CityPlaque[];
   stats?: CityStat[];
+  /** "home" is the locked Network view; "billboard" frames one ad screen for the campaign preview. */
+  view?: "home" | "billboard";
 }) {
   const layout = useMemo(() => layoutCity(startups), [startups]);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -1169,7 +1195,7 @@ export default function CityScene({
         enablePan
         screenSpacePanning={false}
       />
-      <CameraRig controls={controls} focus={focus} board={boardIdx === null ? null : spots[boardIdx] ?? null} command={command} layout={layout} />
+      <CameraRig controls={controls} focus={focus} board={boardIdx === null ? null : spots[boardIdx] ?? null} command={command} layout={layout} view={view} />
 
       {!COARSE && (
         <EffectComposer multisampling={0}>

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, Minus, Plus, RotateCcw, Rotate3D } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CityPicker } from "@/components/city/CityPicker";
 import { StartupFavicon } from "@/components/StartupFavicon";
 import type { CameraCommand, CityBillboard, CityPlaque, CityStat } from "@/components/city/CityScene";
 const cityLogoUrl = (id: string) => `/api/public/city-logo?id=${encodeURIComponent(id)}`;
@@ -127,13 +127,13 @@ export default function StartupCity({ startups: all, stats }: { startups: Startu
     <div className="city-shell">
       <div className="city-stage" role="img" aria-label={`3D city with ${startups.length} active startup towers`}>
         <Suspense fallback={<div className="city-loading" />}>
-          <CityScene startups={startups} selectedId={selectedId} onSelect={setSelectedId} autoRotate={rotate} command={command} billboard={billboard} plaques={plaques} stats={poolStats} />
+          <div className="city-view"><CityScene startups={startups} selectedId={selectedId} onSelect={setSelectedId} autoRotate={rotate} command={command} billboard={billboard} plaques={plaques} stats={poolStats} /></div>
         </Suspense>
       </div>
       <div className="city-toolbar">
-        <Select value={selectedId ?? "city"} onValueChange={(id) => { if (id === "city") { setSelectedId(null); cmd("reset"); } else setSelectedId(id); }}><SelectTrigger className="city-picker" aria-label="Find a startup shop"><SelectValue placeholder="Whole city" /></SelectTrigger><SelectContent><SelectItem value="city">Whole city</SelectItem>{startups.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>
+        <CityPicker startups={startups} selectedId={selectedId} onSelect={(id) => { setSelectedId(id); if (!id) cmd("reset"); }} />
         <div className="city-tools"><Button variant="ghost" size="icon" title="Rotate city" aria-label="Rotate city" aria-pressed={rotate} onClick={() => setRotate(!rotate)}><Rotate3D /></Button><Button variant="ghost" size="icon" title="Zoom in" aria-label="Zoom in" onClick={() => cmd("zoomIn")}><Plus /></Button><Button variant="ghost" size="icon" title="Zoom out" aria-label="Zoom out" onClick={() => cmd("zoomOut")}><Minus /></Button><Button variant="ghost" size="icon" title="Reset city view" aria-label="Reset city view" onClick={() => { setSelectedId(null); cmd("reset"); }}><RotateCcw /></Button></div>
-        <Button asChild variant="link" className="city-join"><Link to="/apply">Join the city <ArrowUpRight /></Link></Button>
+        <Button asChild variant="link" className="city-join"><Link to="/apply">Join<span className="city-join-more">the city</span> <ArrowUpRight /></Link></Button>
       </div>
     </div>
     {selected && <div className="city-selected"><StartupFavicon url={selected.website_url} logoUrl={selected.logo_url} name={selected.name} size={36} /><div><strong>{selected.name}</strong><span>{compact(selected.impressions)} impressions · {compact(selected.clicks)} clicks</span></div>{selected.slug && <Button asChild variant="outline" size="sm"><Link to="/startup/$slug" params={{ slug: selected.slug }}>View startup <ArrowUpRight /></Link></Button>}</div>}

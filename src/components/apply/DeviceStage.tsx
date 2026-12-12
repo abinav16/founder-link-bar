@@ -1,3 +1,4 @@
+import { Laptop as LaptopIcon, Smartphone } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CheckoutPlan } from "@/lib/checkout-plans";
 import { findPack } from "@/lib/checkout-plans";
@@ -5,36 +6,25 @@ import { useAudience } from "./PlanPicker";
 import { DesktopNetworkMock, MobileNetworkMock } from "./NetworkMocks";
 import { previewSlides, type PreviewFocus, type PreviewSlide } from "@/lib/apply-preview-slides";
 import { NewsletterPreview } from "./NewsletterPreview";
+import { Laptop, LaptopSlide, Phone, PhoneSlide } from "./DeviceFrames";
 import { Button } from "@/components/ui/button";
 
-/**
- * Sticky rail that never drifts: its sticky offset equals its natural position,
- * so scrolling the form never moves the stage.
- */
+/** Keeps the preview in view, just under the header, while the form scrolls. */
 export function StageRail({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState<number | null>(null);
   useLayoutEffect(() => {
-    const measure = () => {
-      const el = ref.current;
-      const parent = el?.parentElement;
-      if (!el || !parent) return;
-      const header = document.querySelector(".site-header") as HTMLElement | null;
-      const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
-      const natural = parent.getBoundingClientRect().top + window.scrollY;
-      setTop(Math.max(Math.round(natural), Math.round(headerBottom + 12)));
-    };
+    const header = document.querySelector(".site-header");
+    if (!header) return;
+    const measure = () => setTop(Math.round(Math.max(0, header.getBoundingClientRect().bottom) + 20));
     measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
     const t = window.setTimeout(measure, 800);
     window.addEventListener("resize", measure);
-    return () => { window.clearTimeout(t); window.removeEventListener("resize", measure); };
+    return () => { observer.disconnect(); window.clearTimeout(t); window.removeEventListener("resize", measure); };
   }, []);
   return (
-    <div
-      ref={ref}
-      className="apply-stage-rail"
-      style={top != null ? { top, height: `calc(100dvh - ${top + 16}px)` } : undefined}
-    >
+    <div className="apply-stage-rail" style={top != null ? { top, height: `min(640px, calc(100dvh - ${top + 20}px))` } : undefined}>
       {children}
     </div>
   );
@@ -46,7 +36,7 @@ const SLIDE_LABEL: Record<SlideId, string> = {
 };
 
 export function DeviceStage({
-  laptop, mobile, name, desc, url, plan, focus,
+  laptop, mobile, name, desc, url, placement, plan, focus,
 }: {
   laptop: ReactNode; mobile: ReactNode; name: string; desc: string; url: string; placement: "top" | "bottom"; plan: CheckoutPlan; focus?: PreviewFocus;
 }) {
@@ -89,50 +79,41 @@ export function DeviceStage({
         ? { e: "Guaranteed clicks", t: "Stand out across the network.", s: `Gold highlights on your Network and Leaderboard listings, plus priority in the bar until ${pack?.clicks.toLocaleString() ?? ""} real clicks arrive.` }
         : { e: "Network listing", t: "One bar. Every member site.", s: "Your startup rotates across the network on desktop and mobile." };
 
+  const [device, setDevice] = useState<"laptop" | "phone">("laptop");
+  // On a phone the phone preview is the one that reads well, so start there.
+  useEffect(() => { if (window.matchMedia("(max-width: 639px)").matches) setDevice("phone"); }, []);
+
   const you = { name: displayName, desc: displayDesc, url };
   const heading = active === "digest" ? "Sunday newsletter" : active === "site" ? (supporter ? "No Bar Supporter" : "Network listing") : "Guaranteed clicks";
 
   return (
     <div className="stage" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-      <h2 className="text-lg font-semibold text-foreground" aria-live="polite">{heading}</h2>
-      <div className="stage-devices">
-        <div className="stage-row">
-          <div className="stage-laptop">
-            <div className="stage-laptop-lid">
-              <span className="stage-camera" aria-hidden />
-              <div className="stage-laptop-screen">
-                <div className={`mk-slide ${active === "site" ? "is-on" : ""}`}>{laptop}</div>
+      <div className="stage-head">
+        <h2 aria-live="polite">{heading}</h2>
+        <div className="stage-switch" role="group" aria-label="Preview device">
+          <button type="button" aria-pressed={device === "laptop"} onClick={() => setDevice("laptop")}><LaptopIcon /> Desktop</button>
+          <button type="button" aria-pressed={device === "phone"} onClick={() => setDevice("phone")}><Smartphone /> Phone</button>
+        </div>
+      </div>
 
-                {featured && (["network", "list", "leaderboard"] as const).map((pg) => (
-                  <div key={pg} className={`mk-slide ${active === pg ? "is-on" : ""}`} aria-hidden={active !== pg}>
-                    <DesktopNetworkMock page={pg} you={you} />
-                  </div>
-                ))}
-
-                {newsletter && (
-                  <div className={`mk-slide mk-page ${active === "digest" ? "is-on" : ""}`} aria-hidden={active !== "digest"}>
-                    <NewsletterPreview name={name} desc={desc} url={url} date={plan.newsletterDate} />
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="stage-laptop-base" aria-hidden />
-          </div>
-
-          <div className="stage-phone" aria-hidden>
-            <div className="stage-phone-screen mock-blend">
-              <span className="stage-phone-notch" />
-              <div className="stage-phone-site">
-                <div className={`mk-slide ${active === "site" ? "is-on" : ""}`}>{mobile}</div>
-                {newsletter && <div className={`mk-slide ${active === "digest" ? "is-on" : ""}`}><NewsletterPreview mobile name={name} desc={desc} url={url} date={plan.newsletterDate} /></div>}
-                {featured && (["network", "list", "leaderboard"] as const).map((pg) => (
-                  <div key={pg} className={`mk-slide ${active === pg ? "is-on" : ""}`}>
-                    <MobileNetworkMock page={pg} you={you} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+      <div className="stage-view" data-device={device} data-end={active === "site" && placement === "bottom" && !supporter ? "bottom" : "top"}>
+        <div className="stage-scene is-laptop" aria-hidden={device !== "laptop"}>
+          <Laptop>
+            <LaptopSlide on={active === "site"} width={720}>{laptop}</LaptopSlide>
+            {featured && (["network", "list", "leaderboard"] as const).map((pg) => (
+              <LaptopSlide key={pg} on={active === pg} width={1120}><DesktopNetworkMock page={pg} you={you} /></LaptopSlide>
+            ))}
+            {newsletter && <LaptopSlide on={active === "digest"} width={800}><NewsletterPreview name={name} desc={desc} url={url} date={plan.newsletterDate} /></LaptopSlide>}
+          </Laptop>
+        </div>
+        <div className="stage-scene is-phone" aria-hidden={device !== "phone"}>
+          <Phone>
+            <PhoneSlide on={active === "site"}>{mobile}</PhoneSlide>
+            {featured && (["network", "list", "leaderboard"] as const).map((pg) => (
+              <PhoneSlide key={pg} on={active === pg}><MobileNetworkMock page={pg} you={you} /></PhoneSlide>
+            ))}
+            {newsletter && <PhoneSlide on={active === "digest"}><NewsletterPreview mobile name={name} desc={desc} url={url} date={plan.newsletterDate} /></PhoneSlide>}
+          </Phone>
         </div>
       </div>
 
@@ -146,7 +127,6 @@ export function DeviceStage({
         </div>
         <div className="stage-caption">
           <div key={caption.t} className="stage-caption-inner">
-            <p className="stage-eyebrow">{caption.e}</p>
             <p className="stage-title">{caption.t}</p>
             <p className="stage-sub">{caption.s}</p>
           </div>

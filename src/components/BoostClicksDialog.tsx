@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Zap, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -56,16 +56,17 @@ export function BoostClicksButton({ startupId, startupName }: { startupId: strin
   return (
     <span className="inline-flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
       {bought > 0 && (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium">
-          <span className="h-1.5 w-1.5 rounded-full bg-foreground" />
-          Featured · {done.toLocaleString()} / {bought.toLocaleString()} clicks
+        <span className="boost-progress">
+          <span>{done.toLocaleString()} of {bought.toLocaleString()} clicks</span>
+          <i><b style={{ width: `${Math.min(100, (done / bought) * 100)}%` }} /></i>
         </span>
       )}
-      <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5" onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
-        <Zap className="h-3.5 w-3.5" /> {bought > 0 ? "Add clicks" : "Get guaranteed clicks"}
-      </Button>
+      <button type="button" className="boost-btn" onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
+        {bought > 0 ? "Add clicks" : "Get guaranteed clicks"}
+        <span aria-hidden="true">{bought > 0 ? <Plus /> : <ArrowRight />}</span>
+      </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="rounded-3xl sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Guaranteed clicks for {startupName}</DialogTitle>
             <DialogDescription>
@@ -82,7 +83,7 @@ export function BoostClicksButton({ startupId, startupName }: { startupId: strin
                   role="radio"
                   aria-checked={sel}
                   onClick={() => setClicks(p.clicks)}
-                  className={`rounded-lg border p-3 text-left transition-colors ${sel ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/40"}`}
+                  className={`rounded-2xl border p-4 text-left transition-colors ${sel ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/40"}`}
                 >
                   <div className="text-sm font-semibold">{p.clicks.toLocaleString()} clicks</div>
                   <div className="mt-0.5 text-lg font-semibold">${p.priceUsd}</div>
@@ -91,7 +92,7 @@ export function BoostClicksButton({ startupId, startupName }: { startupId: strin
               );
             })}
           </div>
-          <Button type="button" onClick={pay} disabled={busy} className="w-full">
+          <Button type="button" onClick={pay} disabled={busy} className="h-12 w-full rounded-full text-[15px]">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : `Pay $${CLICK_PACKS.find((p) => p.clicks === clicks)?.priceUsd} once`}
           </Button>
         </DialogContent>

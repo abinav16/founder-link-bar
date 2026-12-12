@@ -1,6 +1,8 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, ChevronsRight, Globe, Menu, Star, Trophy, Zap } from "lucide-react";
-import { StartupFavicon } from "@/components/StartupFavicon";
+import type { ReactNode } from "react";
+import { ArrowRight, ArrowUpRight, ChevronDown, ChevronsRight, Globe, Menu, Minus, Plus, Rotate3D, RotateCcw, Search, Star, Trophy, Zap } from "lucide-react";
+import { StartupLogo } from "./StartupLogo";
+import cityPreview from "@/assets/startup-city-preview.webp";
+import { PhoneStatus } from "./DeviceFrames";
 
 /**
  * Faithful miniatures of the live network and leaderboard pages, rendered at
@@ -10,31 +12,6 @@ import { StartupFavicon } from "@/components/StartupFavicon";
 export type MockYou = { name: string; desc: string; url: string };
 export type MockPage = "network" | "list" | "leaderboard";
 
-
-/** Renders children at a fixed design width, scaled to the container. */
-export function Scaled({ width, children }: { width: number; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState({ s: 0, h: 0 });
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const update = () => setBox({ s: el.clientWidth / width, h: el.clientHeight });
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [width]);
-  return (
-    <div ref={ref} className="absolute inset-0 overflow-hidden">
-      <div
-        style={{ width, height: box.s ? box.h / box.s : undefined, transform: `scale(${box.s})`, transformOrigin: "0 0", visibility: box.s ? "visible" : "hidden" }}
-        className="overflow-hidden"
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
 
 /** Neutral placeholder line: other startups stay blank so yours stands out. */
 function Bar({ w, h = 8, className = "" }: { w: string | number; h?: number; className?: string }) {
@@ -57,9 +34,9 @@ function Logo({ small }: { small?: boolean }) {
 function DesktopHeader({ page }: { page: MockPage }) {
   const active = page === "leaderboard" ? "Leaderboard" : "Network";
   return (
-    <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-border bg-card px-14">
+    <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-border bg-card px-8">
       <Logo />
-      <nav className="flex items-center gap-6 text-[15px] font-medium text-muted-foreground">
+      <nav className="flex items-center gap-7 text-[15px] font-medium text-muted-foreground">
         {["Network", "Leaderboard", "StartupBid", "Advertise", "Pricing", "Apply"].map((l) => (
           <span key={l} className={l === active ? "text-foreground underline decoration-foreground/30 underline-offset-8" : ""}>{l}</span>
         ))}
@@ -69,13 +46,18 @@ function DesktopHeader({ page }: { page: MockPage }) {
   );
 }
 
-function GlobePill({ you, compact }: { you: MockYou; compact?: boolean }) {
+/** A picture of the live Startup City with blank signs. It is scrolled partly out of view so Trending leads. */
+function CityHero() {
   return (
-    <div aria-hidden className={`relative overflow-hidden rounded-full border border-border bg-foreground text-background ${compact ? "h-[110px]" : "h-[140px]"}`}>
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3"><p className="text-[18px] font-semibold">Founders helping founders</p><div className="flex gap-6 text-[12px]"><span>Startups</span><span>CTR</span><span>Impressions</span><span>Clicks</span></div></div>
-      <span className="mk-you absolute bottom-[22%] right-[16%] grid h-9 w-9 place-items-center rounded-full border-2 border-featured-gold bg-featured-surface">
-        <StartupFavicon url={you.url} name={you.name} size={22} />
-      </span>
+    <div aria-hidden>
+      <div className="relative h-[262px] overflow-hidden rounded-full border-2 border-foreground">
+        <img src={cityPreview} alt="" className="absolute inset-0 h-full w-full object-cover object-bottom" />
+      </div>
+      <div className="mx-auto mt-3.5 flex h-12 w-fit items-center gap-5 rounded-full border border-border bg-card px-5 text-[14px] shadow-md">
+        <span className="flex w-36 items-center justify-between">Whole city <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /></span>
+        <Rotate3D className="h-4 w-4" /><Plus className="h-4 w-4" /><Minus className="h-4 w-4" /><RotateCcw className="h-4 w-4" />
+        <span className="flex items-center gap-1.5 font-medium">Join the city <ArrowUpRight className="h-3.5 w-3.5" /></span>
+      </div>
     </div>
   );
 }
@@ -92,24 +74,24 @@ function SectionLabel({ children }: { children: ReactNode }) {
 function GridCard({ name, founder, cat, desc, url, you, impressions, clicks }: { name: string; founder: string; cat: string; desc: string; url: string; you?: boolean; impressions: string; clicks: number }) {
   return (
     <div className={`relative flex flex-col gap-3 overflow-hidden rounded-2xl border p-5 ${you ? "sb-featured-row mk-you text-foreground" : "border-border bg-card"}`}>
-      <div className="flex items-start gap-2">
-        <span className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border ${you ? "border-featured-text/15 bg-featured-surface" : "border-border bg-card"}`}>
-          <StartupFavicon url={url} name={name} size={30} />
-          {you && <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full border border-featured-gold/40 bg-featured-surface text-featured-gold"><Star className="h-2.5 w-2.5 fill-current" /></span>}
+      <div className="flex items-start gap-3.5">
+        <span className="relative shrink-0">
+          <StartupLogo url={url} name={name} size={42} />
+          {you && <span className="absolute -right-1.5 -top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-featured-gold text-black ring-2 ring-[oklch(0.95_0.045_85)]"><Star className="h-2.5 w-2.5 fill-current" /></span>}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-bold">{name}</p>
-          <p className={`mt-1 truncate text-[12px] ${you ? "text-featured-muted" : "text-muted-foreground"}`}>{founder}</p>
+          <p className="truncate text-[17px] font-bold">{name}</p>
+          <p className={`mt-1 truncate text-[13px] ${you ? "text-foreground/65" : "text-muted-foreground"}`}>{founder}</p>
         </div>
         <span className={`grid h-8 w-8 place-items-center rounded-full ${you ? "bg-featured-gold text-featured-surface" : "bg-foreground text-background"}`}><ArrowRight className="h-4 w-4" /></span>
       </div>
-      <span className={`self-start rounded-md border px-2 py-0.5 text-[10px] font-medium ${you ? "border-featured-text/15 text-featured-muted" : "border-border bg-muted text-muted-foreground"}`}>{cat}</span>
-      <p className={`line-clamp-2 text-[13px] leading-relaxed ${you ? "text-featured-muted" : "text-muted-foreground"}`}>{desc}</p>
-      <div className={`grid grid-cols-3 rounded-xl border text-center ${you ? "border-featured-text/15" : "border-border"}`}>
+      <span className={`self-start rounded-md border px-2 py-0.5 text-[12px] font-medium ${you ? "border-foreground/15 text-foreground/65" : "border-border bg-muted text-muted-foreground"}`}>{cat}</span>
+      <p className={`line-clamp-2 text-[15px] leading-relaxed ${you ? "text-foreground/65" : "text-muted-foreground"}`}>{desc}</p>
+      <div className={`grid grid-cols-3 rounded-xl border text-center ${you ? "border-foreground/15" : "border-border"}`}>
         {[["Joined", you ? "Today" : "4mo ago"], ["Impressions", impressions], ["Clicks", String(clicks)]].map(([l, v]) => (
           <div key={l} className="py-2">
-            <p className={`text-[8px] font-semibold uppercase tracking-[0.15em] ${you ? "text-featured-muted" : "text-muted-foreground"}`}>{l}</p>
-            <p className="text-[13px] font-medium">{v}</p>
+            <p className={`text-[9.5px] font-semibold uppercase tracking-[0.06em] ${you ? "text-foreground/65" : "text-muted-foreground"}`}>{l}</p>
+            <p className="text-[15px] font-semibold">{v}</p>
           </div>
         ))}
       </div>
@@ -153,9 +135,7 @@ function ListRow({ name, founder, cat, desc, url, you, impressions, clicks, mobi
   return (
     <div className={`relative overflow-hidden py-4 ${you ? "sb-featured-row mk-you my-1 rounded-xl border px-3" : "border-b border-border"}`}>
       <div className="relative z-10 flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-card">
-          <StartupFavicon url={url} name={name} size={28} />
-        </span>
+        <StartupLogo url={url} name={name} size={38} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate text-sm font-semibold text-foreground">{name}</span>
@@ -186,9 +166,9 @@ function Top3({ you, compact }: { you: MockYou; compact?: boolean }) {
   const nm = compact ? "text-[11px]" : "text-[14px]";
   return (
     <div className={`grid grid-cols-3 items-end ${compact ? "gap-1.5" : "gap-3"}`}>
-      <div className={`featured-glass mk-you relative flex flex-col items-center rounded-2xl border text-center text-featured-text ${pad}`}>
+      <div className={`featured-glass mk-you relative flex overflow-hidden flex-col items-center rounded-2xl border text-center text-featured-text ${pad}`}>
         <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-featured-gold">Featured</span>
-        <span className="mt-1 grid h-8 w-8 place-items-center rounded-full border border-featured-text/15"><StartupFavicon url={you.url} name={you.name} size={20} /></span>
+        <span className="mt-1.5 rounded-[10px] ring-1 ring-white/25"><StartupLogo url={you.url} name={you.name} size={34} /></span>
         <p className={`mt-1.5 w-full truncate font-semibold ${nm}`}>{you.name}</p>
         <p className={`${num} font-semibold`}>105</p>
         <p className="text-[8px] uppercase tracking-[0.15em] text-featured-muted">Impressions today</p>
@@ -207,7 +187,7 @@ function BoardRow({ rank, name, desc, url, impr, clicks, ctr, you, compact }: { 
   return (
     <div className={`relative flex items-center gap-3 overflow-hidden rounded-xl border px-4 ${compact ? "py-2.5" : "py-3.5"} ${you ? "sb-featured-row mk-you" : "border-border bg-card"}`}>
       <span className="relative z-10 w-5 text-[12px]">{rank}</span>
-      <span className="relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-card"><StartupFavicon url={url} name={name} size={22} /></span>
+      <span className="relative z-10"><StartupLogo url={url} name={name} size={36} /></span>
       <div className="relative z-10 min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-[14px] font-semibold text-foreground">{name}</span>
@@ -272,100 +252,114 @@ function ProofRows() {
   return <div className="mt-3 space-y-3">{[0, 1, 2].map((i) => <div key={i} className="flex items-center gap-2"><span className="h-7 w-7 shrink-0 rounded-md bg-muted" /><div className="flex flex-1 flex-col gap-2"><Bar w="70%" h={7} /><Bar w="45%" h={5} /></div></div>)}</div>;
 }
 
+function PanelTitle({ children, live }: { children: ReactNode; live?: boolean }) {
+  return <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.12em]"><span>{children}</span>{live && <span className="flex items-center gap-1.5 normal-case tracking-normal"><i className="h-1.5 w-1.5 rounded-full bg-current" /> Live</span>}</div>;
+}
+
 function NetworkProof({ you }: { you: MockYou }) {
-  return <aside className="space-y-5 border-l border-border pl-5">
-    <section><SectionLabel>Last 24 hours</SectionLabel><div className="mt-3 grid grid-cols-2 gap-3">{["Views", "Clicks", "Active sites", "Startups"].map((label) => <div key={label}><p className="text-[11px] text-muted-foreground">{label}</p><Bar w="60%" h={16} className="mt-2" /></div>)}</div></section>
-    <section><SectionLabel>Network milestone</SectionLabel><Bar w="75%" h={10} className="mt-3" /><div className="mt-3 h-1.5 rounded-full bg-muted"><div className="h-full w-3/4 rounded-full bg-foreground" /></div></section>
-    <section><SectionLabel>Founder milestones</SectionLabel><p className="mt-2 text-[10px] text-muted-foreground">Last 7 days · UTC</p><div className="mt-3 flex items-center gap-2"><StartupFavicon url={you.url} name={you.name} size={24} /><div className="min-w-0"><p className="truncate text-[12px] font-semibold">{you.name}</p><p className="text-[10px] text-muted-foreground">Joined the network</p></div></div><ProofRows /></section>
-    <section><SectionLabel>Recently joined</SectionLabel><ProofRows /></section>
+  return <aside className="space-y-3">
+    <section className="rounded-2xl bg-foreground p-4 text-background">
+      <PanelTitle live>Last 24 hours</PanelTitle>
+      <div className="mt-4 grid grid-cols-3 gap-3 text-[11px] opacity-80">{["clicks sent", "views", "sites active"].map((label) => <div key={label}><span className="mb-2 block h-5 w-3/4 rounded-md bg-background/25" />{label}</div>)}</div>
+    </section>
+    <section className="rounded-2xl border border-border p-4">
+      <PanelTitle>Network milestone</PanelTitle><Bar w="55%" h={16} className="mt-4" />
+      <div className="mt-4 h-1.5 rounded-full bg-muted"><div className="h-full w-1/2 rounded-full bg-foreground" /></div>
+    </section>
+    <section className="rounded-2xl border border-border p-4">
+      <PanelTitle live>Founder milestones</PanelTitle>
+      <div className="mt-4 flex items-center gap-2.5"><StartupLogo url={you.url} name={you.name} size={28} /><div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold">{you.name}</p><p className="text-[11px] text-muted-foreground">Joined the network</p></div><span className="rounded-full bg-foreground px-2 py-0.5 text-[10px] font-semibold text-background">Today</span></div>
+      <ProofRows />
+    </section>
   </aside>;
 }
 
 function ActivityPanel() {
-  return <aside className="space-y-5"><section className="rounded-lg border border-border p-4"><SectionLabel>Network activity</SectionLabel><ProofRows /></section><section className="rounded-lg border border-border p-4"><SectionLabel>Share of views</SectionLabel><div className="mx-auto my-5 h-24 w-24 rounded-full border-[14px] border-foreground border-r-muted" /><ProofRows /></section></aside>;
+  return <aside className="space-y-5"><section className="rounded-2xl border border-border p-4"><PanelTitle>Network activity</PanelTitle><div className="mt-4 grid grid-cols-2 gap-2">{[0, 1, 2, 3].map((i) => <div key={i} className={`flex h-[62px] flex-col justify-center gap-2 rounded-xl px-3 ${i > 1 ? "bg-foreground" : "bg-muted"}`}><span className={`h-3.5 w-3/4 rounded-full ${i > 1 ? "bg-background/40" : "bg-border"}`} /><span className={`h-1.5 w-1/2 rounded-full ${i > 1 ? "bg-background/20" : "bg-border"}`} /></div>)}</div></section><section className="rounded-2xl border border-border p-4"><PanelTitle>Share of views</PanelTitle><div className="mx-auto my-5 h-24 w-24 rounded-full border-[14px] border-foreground border-r-muted" /><ProofRows /></section></aside>;
 }
 
 function FounderPanel({ you }: { you: MockYou }) {
-  return <aside className="space-y-4"><section className="rounded-lg border border-border p-4"><SectionLabel>Rising fast</SectionLabel><ProofRows /></section><section className="rounded-lg border border-border p-4"><SectionLabel>Best click rate</SectionLabel><ProofRows /></section><section className="rounded-lg border border-border p-4"><SectionLabel>Your position</SectionLabel><div className="mt-3 flex items-center gap-2"><StartupFavicon url={you.url} name={you.name} size={24} /><p className="min-w-0 truncate text-[13px] font-semibold">{you.name}</p></div><p className="mt-2 text-[11px] text-muted-foreground">Your ranking appears once you go live</p></section></aside>;
+  return <aside className="space-y-4"><section className="rounded-2xl border border-border p-4"><PanelTitle>Rising fast</PanelTitle><ProofRows /></section><section className="rounded-2xl border border-border p-4"><PanelTitle>Best click rate</PanelTitle><ProofRows /></section><section className="rounded-2xl border border-border p-4"><PanelTitle>Your position</PanelTitle><div className="mt-3 flex items-center gap-2"><StartupLogo url={you.url} name={you.name} size={24} /><p className="min-w-0 truncate text-[13px] font-semibold">{you.name}</p></div><p className="mt-2 text-[11px] text-muted-foreground">Your ranking appears once you go live</p></section></aside>;
 }
 
-/** Desktop page at 1280px. */
+/** Column titles of the live startup table. */
+function TableHead() {
+  return <div className="flex items-center border-b border-border pb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground"><span className="flex-1">Startup</span><span className="text-foreground">Joined ↓</span><span className="ml-9">Impressions</span><span className="ml-6 mr-11">Clicks</span></div>;
+}
+
+/** Desktop page at 1120px, mirroring the current Network and Leaderboard pages. */
 export function DesktopNetworkMock({ page, you }: { page: MockPage; you: MockYou }) {
   const host = page === "leaderboard" ? "startupbar.co/leaderboard" : "startupbar.co/network";
   return (
-    <Scaled width={1280}>
-      <div className="flex h-full flex-col bg-background font-sans text-foreground">
-        <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border bg-muted px-4 text-[12px] text-muted-foreground">
-          <i className="h-2.5 w-2.5 rounded-full bg-foreground/15" /><i className="h-2.5 w-2.5 rounded-full bg-foreground/15" /><i className="h-2.5 w-2.5 rounded-full bg-foreground/15" />
-          <span className="ml-3 rounded-md bg-card px-3 py-0.5">{host}</span>
-        </div>
-        <DesktopHeader page={page} />
-        <div className="min-h-0 flex-1 overflow-hidden px-8 pt-5">
-          {page !== "leaderboard" ? (
-            <>
-              <div className="mx-auto mb-5 max-w-[900px]"><GlobePill you={you} /></div>
-              <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-7">
-                <main className="min-w-0 space-y-4">
-                  {page === "network" ? <>
-                    <SectionLabel>Trending · last 24h</SectionLabel>
-                    <div className="grid grid-cols-3 gap-4">
-                      <GridCard you name={you.name} founder="You" cat="Software" desc={you.desc} url={you.url} impressions="1.2K" clicks={42} />
-                      <GhostCard /><GhostCard />
-                    </div>
-                    <SectionLabel>All startups</SectionLabel>
-                    <GhostRow />
-                  </> : <>
-                    <SectionLabel>All startups</SectionLabel>
-                    <div className="flex gap-3 rounded-lg border border-border p-3 text-[12px] text-muted-foreground"><span className="flex-1">Search startups</span><span>All categories</span><span>All startups</span></div>
-                    <GhostRow />
-                    <ListRow you name={you.name} founder="You" cat="Software" desc={you.desc} url={you.url} impressions="1.2K" clicks={42} />
-                    <GhostRow /><GhostRow />
-                  </>}
-                </main>
-                <NetworkProof you={you} />
-              </div>
-            </>
-          ) : (
-            <div className="grid grid-cols-[220px_minmax(0,1fr)_240px] gap-6">
-              <ActivityPanel />
-              <main className="min-w-0"><LeaderboardBody you={you} /></main>
-              <FounderPanel you={you} />
-            </div>
-          )}
-        </div>
+    <div className="flex h-full flex-col bg-background font-sans text-foreground">
+      <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border bg-muted px-4 text-[13px] text-muted-foreground">
+        <i className="h-2.5 w-2.5 rounded-full bg-foreground/15" /><i className="h-2.5 w-2.5 rounded-full bg-foreground/15" /><i className="h-2.5 w-2.5 rounded-full bg-foreground/15" />
+        <span className="ml-3 rounded-md bg-card px-3 py-0.5">{host}</span>
       </div>
-    </Scaled>
+      <DesktopHeader page={page} />
+      <div className="min-h-0 flex-1 overflow-hidden px-8 pt-5">
+        {page === "network" && <div className="-mt-[148px] mb-5 px-4"><CityHero /></div>}
+        {page !== "leaderboard" ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-6">
+            <main className="min-w-0 space-y-4">
+              {page === "network" ? <>
+                <SectionLabel>Trending — last 24h</SectionLabel>
+                <div className="grid grid-cols-3 gap-4">
+                  <GridCard you name={you.name} founder="You" cat="Software" desc={you.desc} url={you.url} impressions="1.2K" clicks={42} />
+                  <GhostCard /><GhostCard />
+                </div>
+              </> : <>
+                <div className="flex items-center gap-4"><div className="flex-1"><SectionLabel>Startups in network</SectionLabel></div><span className="flex h-10 w-60 items-center gap-2 rounded-full border border-border px-4 text-[14px] text-muted-foreground"><Search className="h-4 w-4" /> Search startups...</span></div>
+                <div className="rounded-2xl border border-border px-5 pb-2 pt-4">
+                  <TableHead />
+                  <GhostRow />
+                  <ListRow you name={you.name} founder="You" cat="Software" desc={you.desc} url={you.url} impressions="1.2K" clicks={42} />
+                  <GhostRow /><GhostRow /><GhostRow />
+                </div>
+              </>}
+            </main>
+            <NetworkProof you={you} />
+          </div>
+        ) : (
+          <div className="grid grid-cols-[210px_minmax(0,1fr)_210px] gap-5">
+            <ActivityPanel />
+            <main className="min-w-0"><LeaderboardBody you={you} /></main>
+            <FounderPanel you={you} />
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
-/** Mobile page at 390px: native page content, without retired placement strips. */
+/** Phone page at 393px. */
 export function MobileNetworkMock({ page, you }: { page: MockPage; you: MockYou }) {
   return (
-    <Scaled width={390}>
-      <div className="flex h-full flex-col bg-background font-sans text-foreground">
-        <div className="flex h-[58px] shrink-0 items-center justify-between border-b border-border bg-card px-5">
-          <Logo small />
-          <Menu className="h-5 w-5" />
-        </div>
-        <div className="min-h-0 flex-1 overflow-hidden px-4 pt-4">
-          {page === "network" && (
-            <div className="space-y-4">
-              <GlobePill you={you} compact />
-              <SectionLabel>Trending</SectionLabel>
-              <GridCard you name={you.name} founder="You" cat="Software" desc={you.desc} url={you.url} impressions="1.2K" clicks={42} />
-              <GhostCard />
-            </div>
-          )}
-          {page === "list" && (
-            <div>
-              <GhostRow mobile />
-              <ListRow mobile you name={you.name} founder="You" cat="Software" desc={you.desc} url={you.url} impressions="" clicks={0} />
-              <GhostRow mobile /><GhostRow mobile /><GhostRow mobile />
-            </div>
-          )}
-          {page === "leaderboard" && <LeaderboardBody you={you} compact />}
-        </div>
+    <div className="flex h-full flex-col bg-background font-sans text-foreground">
+      <div className="bg-card"><PhoneStatus /></div>
+      <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-border bg-card px-4">
+        <Logo small />
+        <span className="flex items-center gap-4"><span className="rounded-full bg-foreground px-4 py-2 text-[14px] font-medium text-background">Dashboard</span><Menu className="h-5 w-5" /></span>
       </div>
-    </Scaled>
+      <div className="min-h-0 flex-1 overflow-hidden px-4 pt-4">
+        {page === "network" && (
+          <div className="space-y-5">
+            <SectionLabel>Trending — last 24h</SectionLabel>
+            <GridCard you name={you.name} founder="You" cat="Software" desc={you.desc} url={you.url} impressions="1.2K" clicks={42} />
+            <GhostCard />
+          </div>
+        )}
+        {page === "list" && (
+          <div>
+            <SectionLabel>Startups in network</SectionLabel>
+            <span className="mt-4 flex h-11 items-center gap-2 rounded-full border border-border px-4 text-[15px] text-muted-foreground"><Search className="h-4 w-4" /> Search startups...</span>
+            <GhostRow mobile />
+            <ListRow mobile you name={you.name} founder="You" cat="Software" desc={you.desc} url={you.url} impressions="" clicks={0} />
+            <GhostRow mobile /><GhostRow mobile /><GhostRow mobile /><GhostRow mobile />
+          </div>
+        )}
+        {page === "leaderboard" && <LeaderboardBody you={you} compact />}
+      </div>
+    </div>
   );
 }
