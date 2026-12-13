@@ -438,6 +438,7 @@ html:has(.sb-widget-dark) { color-scheme: dark; }
 .sb-preview-text { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
 .sb-preview-text strong { font-size: 16px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.25; overflow-wrap: anywhere; }
 .sb-preview-text > span { font-size: 13px; line-height: 1.45; color: var(--widget-muted); overflow-wrap: anywhere; }
+.sb-preview-text q { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--widget-fg); overflow-wrap: anywhere; quotes: "“" "”"; }
 .sb-preview-text em { max-width: 100%; margin-top: 3px; font-size: 13px; font-style: normal; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; } .sb-preview:hover .sb-visit-arrow { transform: translateX(2px); }
 @media (prefers-reduced-motion: reduce) { .sb-preview, .sb-preview-shot > img { transition: none !important; } }
 .sb-marquee-track { display: inline-flex; align-items: center; animation: sb-marquee 18s linear infinite; will-change: transform; }

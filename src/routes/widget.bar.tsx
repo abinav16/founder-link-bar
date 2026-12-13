@@ -50,6 +50,7 @@ interface Startup {
   website_url: string;
   description: string;
   logo_url?: string | null;
+  founder_quote?: string | null;
 }
 
 const widgetTokens = {
@@ -184,8 +185,8 @@ function WidgetBar() {
           }
           if (data?.id) {
             try {
-              const { id, name, website_url, description, logo_url } = data;
-              sessionStorage.setItem(cacheKey, JSON.stringify({ id, name, website_url, description, logo_url }));
+              const { id, name, website_url, description, logo_url, founder_quote } = data;
+              sessionStorage.setItem(cacheKey, JSON.stringify({ id, name, website_url, description, logo_url, founder_quote }));
             } catch { /* ignore */ }
             return data;
           }

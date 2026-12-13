@@ -9,7 +9,7 @@ function siteHost(url: string) {
 
 /** Card that hangs off the bar while a visitor rests the mouse on it. */
 export function BarPreviewCard({ startup, href, open, cardRef, onVisit }: {
-  startup: { name: string; description: string; website_url: string; logo_url?: string | null };
+  startup: { name: string; description: string; website_url: string; logo_url?: string | null; founder_quote?: string | null };
   href: string;
   open: boolean;
   cardRef: Ref<HTMLAnchorElement>;
@@ -25,6 +25,9 @@ export function BarPreviewCard({ startup, href, open, cardRef, onVisit }: {
     const timer = setTimeout(() => { setWaiting(false); setAttempt((n) => n + 1); }, 2500);
     return () => clearTimeout(timer);
   }, [waiting]);
+
+  // Founders often type their own quote marks; the card adds them once.
+  const quote = startup.founder_quote?.replace(/\s+/g, " ").trim().replace(/^["“”]+|["“”]+$/g, "").trim();
 
   return (
     <a ref={cardRef} className={`sb-preview ${open ? "is-open" : ""}`} href={href} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden={!open} onClick={onVisit}>
@@ -44,6 +47,7 @@ export function BarPreviewCard({ startup, href, open, cardRef, onVisit }: {
       <span className="sb-preview-text">
         <strong>{startup.name}</strong>
         <span>{startup.description}</span>
+        {quote && <q>{quote}</q>}
         <em>Visit {siteHost(startup.website_url) || "site"}<span className="sb-visit-arrow">→</span></em>
       </span>
     </a>

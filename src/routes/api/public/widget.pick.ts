@@ -45,7 +45,7 @@ export const Route = createFileRoute("/api/public/widget/pick")({
         if (!preview && !(await isApprovedHost(supabase, host))) {
           const { data: self } = await supabase
             .from("startups")
-            .select("id, name, website_url, description, logo_url")
+            .select("id, name, website_url, description, logo_url, founder_quote")
             .eq("id", STARTUPBAR_SITE_ID)
             .eq("status", "approved")
             .maybeSingle();
@@ -59,7 +59,7 @@ export const Route = createFileRoute("/api/public/widget/pick")({
 
         let query = supabase
           .from("startups")
-          .select("id, name, website_url, description, logo_url")
+          .select("id, name, website_url, description, logo_url, founder_quote")
           .eq("status", "approved");
 
         if (host) query = query.neq("id", host);
