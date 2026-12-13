@@ -190,7 +190,7 @@
     iframe.setAttribute('data-startupbar-frame', '1');
 
 
-    var iframeSrc = origin + '/widget/bar?host=' + encodeURIComponent(id) + '&theme=' + theme + '&bg=' + encodeURIComponent(palette.background) + '&fg=' + encodeURIComponent(palette.foreground) + '&domain=' + encodeURIComponent(window.location.hostname) + '&path=' + encodeURIComponent(window.location.pathname) + (isMobile ? '&mobile=1' : '');
+    var iframeSrc = origin + '/widget/bar?host=' + encodeURIComponent(id) + '&theme=' + theme + '&bg=' + encodeURIComponent(palette.background) + '&fg=' + encodeURIComponent(palette.foreground) + '&domain=' + encodeURIComponent(window.location.hostname) + '&path=' + encodeURIComponent(window.location.pathname) + (isMobile ? '&mobile=1' : '') + (s.getAttribute('data-preview') === 'off' ? '' : '&preview=1');
     try {
       var pref = document.referrer || '';
       if (pref && pref.length > 0) {
@@ -359,6 +359,17 @@
       try { sessionStorage.setItem('startupbar:dismissed', '1'); } catch (e) {}
     }
 
+    function previewClip(card, height) {
+      var l = Math.round(card && card.left), w = Math.round(card && card.width), r = 16;
+      if (!isFinite(l) || !isFinite(w) || l < 0 || w < r * 2) return '';
+      var right = l + w, full = window.innerWidth;
+      if (placement === 'bottom') {
+        var top = height - 36;
+        return "path('M0 " + top + 'H' + l + 'V' + r + 'Q' + l + ' 0 ' + (l + r) + ' 0H' + (right - r) + 'Q' + right + ' 0 ' + right + ' ' + r + 'V' + top + 'H' + full + 'V' + height + "H0Z')";
+      }
+      return "path('M0 0H" + full + 'V36H' + right + 'V' + (height - r) + 'Q' + right + ' ' + height + ' ' + (right - r) + ' ' + height + 'H' + (l + r) + 'Q' + l + ' ' + height + ' ' + l + ' ' + (height - r) + "V36H0Z')";
+    }
+
     window.addEventListener('message', function(e) {
       if (e.source !== iframe.contentWindow || e.origin !== origin) return;
       if (!e.data) return;
@@ -377,9 +388,9 @@
         if (next === 0) { teardown(); return; }
         if (dismissed) return;
         if (!isFinite(next) || next < 36 || next > window.innerHeight) return;
-        overlayClip = '';
-        // The recommendation now extends the entire bar. Its measured height
-        // limits pointer interception to the visible band, not a floating card.
+        // While the hover preview is open, cut the frame down to the bar plus
+        // the card, so the page on either side stays visible and clickable.
+        overlayClip = e.data.overlay ? previewClip(e.data.card, next) : '';
         iframe.style.clipPath = overlayClip;
         iframe.style.background = e.data.overlay ? 'transparent' : bg;
         if (next === currentHeight) return;

@@ -4,6 +4,7 @@ import { Info, X } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { resolveWidgetPalette, widgetMutedColor } from "@/lib/widget-palette";
+import { BarPreviewCard } from "@/components/widget/BarPreviewCard";
 import { StartupFavicon } from "@/components/StartupFavicon";
 
 const search = z.object({
@@ -17,7 +18,18 @@ const search = z.object({
   pref: z.string().optional(),
   sid: z.string().optional(),
   mobile: z.coerce.number().optional(),
+  /** Sent by loaders that can cut the frame down to the bar plus its preview card. */
+  preview: z.coerce.number().optional(),
 });
+
+/** How long each startup stays up, and how soon to look again while someone is reading. */
+const ROTATE_MS = 30_000;
+const HELD_RETRY_MS = 4_000;
+
+/** The preview opens only when the mouse rests on the bar, not when it passes over. */
+const PREVIEW_LOAD_MS = 120;
+const PREVIEW_OPEN_MS = 450;
+const PREVIEW_CLOSE_MS = 200;
 
 export const Route = createFileRoute("/widget/bar")({
   validateSearch: search,
@@ -43,14 +55,14 @@ interface Startup {
 const widgetTokens = {
   bg: "var(--widget-bg)", border: "var(--widget-border)",
   text: "var(--widget-fg)", textMuted: "var(--widget-muted)",
-  labelBg: "var(--widget-fg)", labelText: "var(--widget-bg)",
+  ctaBg: "var(--widget-fg)", ctaText: "var(--widget-bg)",
   iconColor: "var(--widget-muted)", infoBg: "var(--widget-info-bg)",
   infoBorder: "var(--widget-border)", infoText: "var(--widget-muted)",
   infoHeading: "var(--widget-fg)", infoLink: "var(--widget-fg)",
 };
 
 function WidgetBar() {
-  const { host, theme: urlTheme, bg, fg, domain, path, sbref, pref, sid, mobile } = useSearch({ from: "/widget/bar" });
+  const { host, theme: urlTheme, bg, fg, domain, path, sbref, pref, sid, mobile, preview: previewParam } = useSearch({ from: "/widget/bar" });
   const [activeTheme, setActiveTheme] = useState<"light" | "dark">(urlTheme ?? "light");
   const [palette, setPalette] = useState(() => resolveWidgetPalette(bg, fg));
   const tokens = widgetTokens;
@@ -78,6 +90,35 @@ function WidgetBar() {
   const startupRef = useRef<Startup | null>(null);
   const showInfoRef = useRef(false);
   const dismissedRef = useRef(false);
+  const pointerInsideRef = useRef(false);
+  const canPreview = previewParam === 1 && mobile !== 1;
+  const [preview, setPreview] = useState<"off" | "loading" | "open">("off");
+  const previewTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const cardRef = useRef<HTMLAnchorElement>(null);
+  const previewLater = (steps: Array<[number, "off" | "loading" | "open"]>) => {
+    previewTimers.current.forEach(clearTimeout);
+    previewTimers.current = steps.map(([ms, next]) => setTimeout(() => setPreview(next), ms));
+  };
+  const closePreview = () => { previewLater([]); setPreview("off"); };
+  const restOnBar = (e: React.PointerEvent) => {
+    if (!canPreview || e.pointerType !== "mouse" || !startup || showInfo) return;
+    // The info, dismiss and StartupBar controls do their own thing.
+    if ((e.target as Element).closest("[data-bar-control]")) { if (preview !== "open") closePreview(); return; }
+    if (preview === "open") previewLater([]);
+    else previewLater([[PREVIEW_LOAD_MS, "loading"], [PREVIEW_OPEN_MS, "open"]]);
+  };
+  useEffect(() => {
+    window.addEventListener("resize", onResize);
+    let width = window.innerWidth;
+    // Opening the card changes the frame's height; only a new width moves it.
+    function onResize() {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      closePreview();
+    }
+    return () => { window.removeEventListener("resize", onResize); previewTimers.current.forEach(clearTimeout); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   startupRef.current = startup;
   showInfoRef.current = showInfo;
   dismissedRef.current = dismissed;
@@ -97,6 +138,7 @@ function WidgetBar() {
           setPalette(resolveWidgetPalette(e.data.background, e.data.foreground));
         }
       }
+      if (e.data?.type === "startupbar:exit-close") closePreview();
       // Exit intent: never expand — just a glance-worthy shake + shimmer on
       // the compact bar, once per session.
       if (e.data?.type === "startupbar:exit" && !exitUsed.current && startupRef.current && !showInfoRef.current && !dismissedRef.current) {
@@ -112,6 +154,8 @@ function WidgetBar() {
 
   const [fadeIn, setFadeIn] = useState(true);
   const ctaLabel = "Try free";
+  const clickUrl = (s: Startup) =>
+    `/api/public/widget/click?id=${s.id}${host ? `&host=${host}` : ""}${domain ? `&via=${encodeURIComponent(domain)}` : ""}`;
 
   useEffect(() => {
     window.parent.postMessage({ type: "startupbar:exit-ready", ready: !!startup && !showInfo && !dismissed }, "*");
@@ -159,37 +203,56 @@ function WidgetBar() {
       setLoaded(true);
     })();
 
-    let fadeTimer: ReturnType<typeof setTimeout> | undefined;
-    const interval = setInterval(async () => {
+    // Never swap the startup under someone's cursor, keyboard focus or open
+    // info panel: they would click one startup and land on another.
+    const isHeld = () =>
+      pointerInsideRef.current ||
+      showInfoRef.current ||
+      !!wrapperRef.current?.querySelector(":focus-visible");
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Already picked (and counted as a view) but not on screen yet, so it is
+    // kept and shown later instead of picking again.
+    let pending: Startup | null = null;
+    const schedule = (ms: number) => { timer = setTimeout(rotate, ms); };
+
+    async function rotate() {
+      if (cancelled || dismissedRef.current) return;
+      if (isHeld() || document.visibilityState !== "visible") return schedule(HELD_RETRY_MS);
+      pending ??= await fetchStartup();
       if (cancelled) return;
-      if (dismissedRef.current || showInfoRef.current) return;
-      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
-      const next = await fetchStartup();
-      if (cancelled || !next) return;
-      if (next.id === startupRef.current?.id) return;
+      if (!pending || pending.id === startupRef.current?.id) {
+        pending = null;
+        return schedule(ROTATE_MS);
+      }
+      if (isHeld()) return schedule(HELD_RETRY_MS);
       setFadeIn(false);
-      fadeTimer = setTimeout(() => {
+      timer = setTimeout(() => {
         if (cancelled) return;
-        setStartup(next);
         setFadeIn(true);
+        // The cursor arrived mid-fade: bring the same startup back.
+        if (isHeld()) return schedule(HELD_RETRY_MS);
+        setStartup(pending);
+        pending = null;
+        schedule(ROTATE_MS);
       }, 400);
-    }, 13000);
+    }
+    schedule(ROTATE_MS);
 
     return () => {
       cancelled = true;
-      clearInterval(interval);
-      if (fadeTimer) clearTimeout(fadeTimer);
+      clearTimeout(timer);
     };
   }, [host]);
 
 
   const lastSentHeight = useRef<number>(-1);
   useEffect(() => {
-    const send = (h: number, overlay = false) => {
+    const send = (h: number, card?: { left: number; width: number }) => {
       const rounded = Math.round(h);
-      if (rounded === lastSentHeight.current && !overlay) return;
+      if (rounded === lastSentHeight.current && !card) return;
       lastSentHeight.current = rounded;
-      window.parent.postMessage({ type: "startupbar:resize", height: rounded, overlay }, "*");
+      window.parent.postMessage({ type: "startupbar:resize", height: rounded, overlay: !!card, card }, "*");
     };
 
     if (dismissed) {
@@ -198,7 +261,9 @@ function WidgetBar() {
     }
 
     if (!showInfo) {
-      send(36);
+      const card = preview === "open" ? cardRef.current?.getBoundingClientRect() : undefined;
+      if (card) send(36 + card.height, { left: card.left, width: card.width });
+      else send(36);
       return;
     }
 
@@ -206,7 +271,7 @@ function WidgetBar() {
       send(wrapperRef.current?.scrollHeight || 36);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [dismissed, loaded, showInfo, placement]);
+  }, [dismissed, loaded, showInfo, placement, preview]);
 
 
 
@@ -243,53 +308,55 @@ function WidgetBar() {
   };
 
   const labelStyle: React.CSSProperties = {
-    background: tokens.labelBg,
-    color: tokens.labelText,
+    color: tokens.textMuted,
     fontSize: 10,
-    fontWeight: 700,
+    fontWeight: 600,
     letterSpacing: 0,
-    padding: "3px 6px",
-    borderRadius: "999px",
+    padding: "3px 4px",
     textDecoration: "none",
     flexShrink: 0,
   };
 
   const arrowLinkBase: React.CSSProperties = {
     flexShrink: 0,
-    color: tokens.text,
+    background: tokens.ctaBg,
+    color: tokens.ctaText,
     textDecoration: "none",
-    border: `1px solid ${tokens.border}`,
-    padding: "2px 9px",
+    padding: "4px 12px",
     borderRadius: "999px",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 600,
     lineHeight: 1.4,
-    transition: "background 150ms ease, border-color 150ms ease",
+    transition: "background 150ms ease",
   };
 
   return (
-    <div ref={wrapperRef} style={palette ? {
+    <div ref={wrapperRef}
+      onPointerEnter={(e) => { if (e.pointerType !== "touch") pointerInsideRef.current = true; }}
+      onPointerLeave={() => { pointerInsideRef.current = false; previewLater([[PREVIEW_CLOSE_MS, "off"]]); }}
+      style={palette ? {
       "--widget-bg": palette.background,
       "--widget-fg": palette.foreground,
       "--widget-muted": widgetMutedColor(palette),
-    } as React.CSSProperties : undefined} className={`sb-widget-shell ${activeTheme === "dark" ? "sb-widget-dark" : ""} ${placement === "bottom" ? "sb-widget-bottom" : ""}`}>
+    } as React.CSSProperties : undefined} className={`sb-widget-shell ${activeTheme === "dark" ? "sb-widget-dark" : ""} ${placement === "bottom" ? "sb-widget-bottom" : ""} ${preview !== "off" ? "has-preview" : ""}`}>
       <div
         className={`sb-widget-compact ${exitAttention ? "sb-exit-attention" : ""}`}
         style={{ ...barStyle, cursor: startup ? "pointer" : undefined }}
+        onPointerOver={restOnBar}
         onClick={() => {
           if (!startup) return;
-          const url = `/api/public/widget/click?id=${startup.id}${host ? `&host=${host}` : ""}${domain ? `&via=${encodeURIComponent(domain)}` : ""}`;
-          window.open(url, "_blank", "noopener,noreferrer");
+          closePreview();
+          window.open(clickUrl(startup), "_blank", "noopener,noreferrer");
         }}
       >
         {/* Info button — always visible */}
-        <Button variant="ghost" size="icon" className="sb-widget-icon" onClick={(e) => { e.stopPropagation(); setShowInfo(v => !v); }} aria-label="About StartupBar" aria-expanded={showInfo} title="About StartupBar" style={iconBtnStyle}>
+        <Button variant="ghost" size="icon" className="sb-widget-icon" data-bar-control onClick={(e) => { e.stopPropagation(); closePreview(); setShowInfo(v => !v); }} aria-label="About StartupBar" aria-expanded={showInfo} title="About StartupBar" style={iconBtnStyle}>
           <Info size={12} />
         </Button>
 
         {/* STARTUPBAR badge — hidden on mobile to save space */}
         {!isMobile && (
-          <a onClick={(e) => e.stopPropagation()} href={`/api/public/widget/click?source=badge${host ? `&host=${host}` : ""}${domain ? `&via=${encodeURIComponent(domain)}` : ""}`} target="_blank" rel="noopener noreferrer" style={labelStyle}>
+          <a data-bar-control onClick={(e) => e.stopPropagation()} href={`/api/public/widget/click?source=badge${host ? `&host=${host}` : ""}${domain ? `&via=${encodeURIComponent(domain)}` : ""}`} target="_blank" rel="noopener noreferrer" style={labelStyle}>
             STARTUPBAR
           </a>
         )}
@@ -359,12 +426,12 @@ function WidgetBar() {
         {/* CTA pill — sits after the centered content group so it stays on the right */}
         {startup && (
           <a
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); closePreview(); }}
             className="sb-visit-cta"
-            href={`/api/public/widget/click?id=${startup.id}${host ? `&host=${host}` : ""}${domain ? `&via=${encodeURIComponent(domain)}` : ""}`}
+            href={clickUrl(startup)}
             target="_blank"
             rel="noopener noreferrer"
-            style={{ ...arrowLinkBase, fontWeight: 600, fontSize: isMobile ? 12 : 11 }}
+            style={arrowLinkBase}
           >
             {ctaLabel}<span className="sb-visit-arrow">→</span>
           </a>
@@ -372,7 +439,7 @@ function WidgetBar() {
 
         {/* X button — desktop only */}
         {!isMobile && (
-          <Button variant="ghost" size="icon" className="sb-widget-icon" onClick={(e) => {
+          <Button variant="ghost" size="icon" className="sb-widget-icon" data-bar-control onClick={(e) => {
             e.stopPropagation();
             window.parent.postMessage({ type: "startupbar:resize", height: 0 }, "*");
             setDismissed(true);
@@ -381,6 +448,9 @@ function WidgetBar() {
           </Button>
         )}
       </div>
+      {startup && preview !== "off" && !showInfo && (
+        <BarPreviewCard key={startup.id} startup={startup} href={clickUrl(startup)} open={preview === "open"} cardRef={cardRef} onVisit={closePreview} />
+      )}
       {showInfo && <InfoPanel tokens={tokens} />}
     </div>
   );

@@ -56,3 +56,20 @@ test('transparent host roots use the detected theme fallback', () => {
   const s = setup({ background: 'rgba(0, 0, 0, 0)' });
   assert.equal(new URL(s.frame.src).searchParams.get('bg'), '#18181b');
 });
+test('preview cuts the frame to the bar and card, then restores it', () => {
+  const s = setup();
+  assert.equal(new URL(s.frame.src).searchParams.get('preview'), '1');
+  s.message({ type: 'startupbar:resize', height: 190, overlay: true, card: { left: 400, width: 480 } });
+  assert.equal(s.style.height, '190px');
+  assert.equal(s.style.clipPath, "path('M0 0H1280V36H880V174Q880 190 864 190H416Q400 190 400 174V36H0Z')");
+  assert.equal(s.style.background, 'transparent');
+  s.message({ type: 'startupbar:resize', height: 36, overlay: false });
+  assert.equal(s.style.height, '36px');
+  assert.equal(s.style.clipPath, '');
+  assert.equal(s.style.background, '#e8f7ef');
+});
+test('preview ignores card positions that are not numbers', () => {
+  const s = setup();
+  s.message({ type: 'startupbar:resize', height: 190, overlay: true, card: { left: "0')", width: 480 } });
+  assert.equal(s.style.clipPath, '');
+});
