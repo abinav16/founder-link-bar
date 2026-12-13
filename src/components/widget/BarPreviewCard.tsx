@@ -3,26 +3,19 @@ import { ArrowUpRight } from "lucide-react";
 import { StartupFavicon } from "@/components/StartupFavicon";
 
 const MAX_TRIES = 4;
-const MAX_QUOTE = 66;
 
 function siteHost(url: string) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
 }
 
-/** One sentence is all anyone reads on a hover, so use the founder's first. */
-export function shortQuote(text?: string | null) {
-  // Founders often type their own quote marks; the card adds them once.
-  const quote = (text ?? "").replace(/\s+/g, " ").trim().replace(/^["“”]+|["“”]+$/g, "").trim();
-  const first = quote.match(/^.{20,}?[.!?](?=\s)/)?.[0];
-  const line = first ?? quote;
-  if (line.length <= MAX_QUOTE) return line;
-  // Two lines at most, ending on a whole word.
-  return `${line.slice(0, MAX_QUOTE).replace(/\s+\S*$/, "").replace(/[\s,;:.–—-]+$/, "")}…`;
+/** Founders often type their own quote marks; the card adds them once. */
+export function cleanQuote(text?: string | null) {
+  return (text ?? "").replace(/\s+/g, " ").trim().replace(/^["“”]+|["“”]+$/g, "").trim();
 }
 
 /** Card that hangs off the bar while a visitor rests the mouse on it. */
 export function BarPreviewCard({ startup, href, open, cardRef, onVisit }: {
-  startup: { name: string; description: string; website_url: string; logo_url?: string | null; founder_quote?: string | null };
+  startup: { name: string; description: string; website_url: string; logo_url?: string | null; founder_quote?: string | null; founder_name?: string | null; founder_avatar_url?: string | null };
   href: string;
   open: boolean;
   cardRef: Ref<HTMLAnchorElement>;
@@ -31,6 +24,7 @@ export function BarPreviewCard({ startup, href, open, cardRef, onVisit }: {
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const [noPhoto, setNoPhoto] = useState(false);
 
   // mShots answers with a small placeholder until it has taken the screenshot.
   useEffect(() => {
@@ -39,8 +33,10 @@ export function BarPreviewCard({ startup, href, open, cardRef, onVisit }: {
     return () => clearTimeout(timer);
   }, [waiting]);
 
-  const quote = shortQuote(startup.founder_quote);
-  const host = siteHost(startup.website_url) || startup.name;
+  const quote = cleanQuote(startup.founder_quote);
+  // The founder signs their own words; without any, the startup speaks for itself.
+  const founder = quote ? startup.founder_name?.trim() : "";
+  const host = siteHost(startup.website_url);
   const loading = !ready && attempt < MAX_TRIES;
 
   return (
@@ -61,8 +57,21 @@ export function BarPreviewCard({ startup, href, open, cardRef, onVisit }: {
           />
         )}
       </span>
+      {quote ? <q className="sb-preview-quote">{quote}</q> : startup.description && <span className="sb-preview-quote">{startup.description}</span>}
       <span className="sb-preview-foot">
-        {quote ? <q>{quote}</q> : <strong>{host}</strong>}
+        {founder ? (
+          <span className="sb-preview-face" aria-hidden="true">
+            {startup.founder_avatar_url && !noPhoto
+              ? <img src={startup.founder_avatar_url} alt="" referrerPolicy="no-referrer" onError={() => setNoPhoto(true)} />
+              : founder.charAt(0).toUpperCase()}
+          </span>
+        ) : (
+          <StartupFavicon url={startup.website_url} name={startup.name} logoUrl={startup.logo_url} size={36} alt="" className="sb-preview-mark" />
+        )}
+        <span className="sb-preview-who">
+          <strong>{founder || startup.name}</strong>
+          <span>{!founder ? host : founder.toLowerCase() === startup.name.trim().toLowerCase() ? "Founder" : `Founder of ${startup.name}`}</span>
+        </span>
         <span className="sb-preview-go" aria-hidden="true"><ArrowUpRight /></span>
       </span>
     </a>

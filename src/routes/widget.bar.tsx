@@ -51,6 +51,8 @@ interface Startup {
   description: string;
   logo_url?: string | null;
   founder_quote?: string | null;
+  founder_name?: string | null;
+  founder_avatar_url?: string | null;
 }
 
 const widgetTokens = {
@@ -185,8 +187,8 @@ function WidgetBar() {
           }
           if (data?.id) {
             try {
-              const { id, name, website_url, description, logo_url, founder_quote } = data;
-              sessionStorage.setItem(cacheKey, JSON.stringify({ id, name, website_url, description, logo_url, founder_quote }));
+              const { id, name, website_url, description, logo_url, founder_quote, founder_name, founder_avatar_url } = data;
+              sessionStorage.setItem(cacheKey, JSON.stringify({ id, name, website_url, description, logo_url, founder_quote, founder_name, founder_avatar_url }));
             } catch { /* ignore */ }
             return data;
           }
@@ -309,11 +311,13 @@ function WidgetBar() {
   };
 
   const labelStyle: React.CSSProperties = {
-    color: tokens.textMuted,
+    background: tokens.ctaBg,
+    color: tokens.ctaText,
     fontSize: 10,
-    fontWeight: 600,
+    fontWeight: 700,
     letterSpacing: 0,
-    padding: "3px 4px",
+    padding: "3px 8px",
+    borderRadius: "999px",
     textDecoration: "none",
     flexShrink: 0,
   };

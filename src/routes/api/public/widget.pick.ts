@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { parseUA, extractCountry, extractIp, lookupCountry } from "@/lib/ua";
 import { getPickWeights, weightedPick } from "@/lib/pick-weights";
@@ -8,6 +8,17 @@ import { isBotRequest, isOverHostCap } from "@/lib/bot-filter";
 
 const STARTUPBAR_SITE_ID = "0d2db708-f4e9-4b77-bd83-c446826c76b1";
 
+
+/** Adds the founder's public name and photo, and keeps their account id private. */
+async function withFounder<T extends { user_id: string | null }>(supabase: SupabaseClient<Database>, startup: T) {
+  const { user_id, ...rest } = startup;
+  let founder: { full_name: string | null; avatar_url: string | null } | undefined;
+  if (user_id) {
+    // Only decorates the hover card, so a failure must never cost the bar.
+    try { founder = (await supabase.rpc("public_founder_info", { _user_id: user_id })).data?.[0]; } catch { /* ignore */ }
+  }
+  return { ...rest, founder_name: founder?.full_name ?? null, founder_avatar_url: founder?.avatar_url ?? null };
+}
 
 export const Route = createFileRoute("/api/public/widget/pick")({
   server: {
@@ -45,11 +56,11 @@ export const Route = createFileRoute("/api/public/widget/pick")({
         if (!preview && !(await isApprovedHost(supabase, host))) {
           const { data: self } = await supabase
             .from("startups")
-            .select("id, name, website_url, description, logo_url, founder_quote")
+            .select("id, name, website_url, description, logo_url, founder_quote, user_id")
             .eq("id", STARTUPBAR_SITE_ID)
             .eq("status", "approved")
             .maybeSingle();
-          return Response.json(self ? { ...self, placement } : null, {
+          return Response.json(self ? { ...(await withFounder(supabase, self)), placement } : null, {
             headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" },
           });
         }
@@ -59,7 +70,7 @@ export const Route = createFileRoute("/api/public/widget/pick")({
 
         let query = supabase
           .from("startups")
-          .select("id, name, website_url, description, logo_url, founder_quote")
+          .select("id, name, website_url, description, logo_url, founder_quote, user_id")
           .eq("status", "approved");
 
         if (host) query = query.neq("id", host);
@@ -86,6 +97,7 @@ export const Route = createFileRoute("/api/public/widget/pick")({
         // while small/new startups keep a guaranteed 1x baseline.
         const weights = await getPickWeights(supabase);
         const pick = weightedPick(filtered, weights);
+        const shown = withFounder(supabase, pick);
 
         // Bots and floods still get the bar, they just never get counted.
         const countable =
@@ -145,7 +157,7 @@ export const Route = createFileRoute("/api/public/widget/pick")({
           }
         }
 
-        return Response.json({ ...pick, placement }, {
+        return Response.json({ ...(await shown), placement }, {
           headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" },
         });
       },
