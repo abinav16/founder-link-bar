@@ -82,6 +82,21 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Screenshot tools and some locked-down browsers have no WebSocket, and
+            the database client throws without one, taking the whole page down.
+            This stand-in just stays closed, so only live updates are lost. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              if (!window.WebSocket) {
+                window.WebSocket = function () {
+                  var s = this; s.readyState = 3; s.close = s.send = function () {};
+                  setTimeout(function () { if (s.onclose) s.onclose({ code: 1006, reason: '', wasClean: false }); }, 0);
+                };
+              }
+            `,
+          }}
+        />
         <HeadContent />
         <script
           async
