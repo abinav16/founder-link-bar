@@ -4,6 +4,7 @@ import { Building2, Loader2, Mail, Monitor, Smartphone } from "lucide-react";
 import { BannerCreative } from "@/components/BannerAd";
 import type { CameraCommand, CityBillboard } from "@/components/city/CityScene";
 import { StartupFavicon } from "@/components/StartupFavicon";
+import { NoWebGLBoundary } from "@/components/city/NoWebGLBoundary";
 import { BANNER_WEEKLY_CENTS } from "@/lib/banner-ads";
 import { getLeaderboard } from "@/lib/leaderboard.functions";
 import { getNetworkDashboard } from "@/lib/network-dashboard.functions";
@@ -101,7 +102,7 @@ function CityPreview({ banner }: { banner: StageBanner }) {
   const waiting = <div className="cs-city-wait">{isError ? "The city didn't load. Your banner will still run there." : <><Loader2 className="animate-spin" /> Opening the city…</>}</div>;
   return (
     <div className="cs-city" role="img" aria-label={`Startup City billboard showing ${banner.name || "your ad"}`}>
-      {startups.length ? <Suspense fallback={waiting}><RealCity startups={startups} selectedId={null} onSelect={noop} autoRotate={false} command={STILL} billboard={billboard} view="billboard" /></Suspense> : waiting}
+      {startups.length ? <NoWebGLBoundary fallback={waiting}><Suspense fallback={waiting}><RealCity startups={startups} selectedId={null} onSelect={noop} autoRotate={false} command={STILL} billboard={billboard} view="billboard" /></Suspense></NoWebGLBoundary> : waiting}
     </div>
   );
 }

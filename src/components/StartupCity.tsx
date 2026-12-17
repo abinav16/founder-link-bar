@@ -4,6 +4,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, Minus, Plus, RotateCcw, Rotate3D } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CityPicker } from "@/components/city/CityPicker";
+import { NoWebGLBoundary } from "@/components/city/NoWebGLBoundary";
 import { StartupFavicon } from "@/components/StartupFavicon";
 import type { CameraCommand, CityBillboard, CityPlaque, CityStat } from "@/components/city/CityScene";
 const cityLogoUrl = (id: string) => `/api/public/city-logo?id=${encodeURIComponent(id)}`;
@@ -126,9 +127,9 @@ export default function StartupCity({ startups: all, stats }: { startups: Startu
     <ul className="sr-only">{poolStats.map((st) => <li key={st.label}>{st.value} {st.label}</li>)}</ul>
     <div className="city-shell">
       <div className="city-stage" role="img" aria-label={`3D city with ${startups.length} active startup towers`}>
-        <Suspense fallback={<div className="city-loading" />}>
+        <NoWebGLBoundary><Suspense fallback={<div className="city-loading" />}>
           <div className="city-view"><CityScene startups={startups} selectedId={selectedId} onSelect={setSelectedId} autoRotate={rotate} command={command} billboard={billboard} plaques={plaques} stats={poolStats} /></div>
-        </Suspense>
+        </Suspense></NoWebGLBoundary>
       </div>
       <div className="city-toolbar">
         <CityPicker startups={startups} selectedId={selectedId} onSelect={(id) => { setSelectedId(id); if (!id) cmd("reset"); }} />

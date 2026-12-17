@@ -154,7 +154,7 @@ function PricingPage() {
           <div className="pr-clicks-copy">
             <p className="adx-eyebrow">Guaranteed clicks</p>
             <h2>Want more visitors? Buy clicks, once.</h2>
-            <p className="adx-lead">Your startup gets a gold highlight on the Network and Leaderboard pages and priority in the bar until every real, bot filtered click is delivered.</p>
+            <p className="adx-lead">Your startup is highlighted on the Network and Leaderboard and goes first in the bar, until every real click is delivered.</p>
             <div className="pr-packs" role="radiogroup">{CLICK_PACKS.map((c, i) => (
               <Button variant="ghost" key={c.clicks} role="radio" aria-checked={pack === i} onClick={() => setPack(i)} className="pr-pack">
                 <strong>{c.clicks.toLocaleString()}</strong><small>clicks</small><em>${c.priceUsd}</em>
@@ -166,17 +166,26 @@ function PricingPage() {
               <Link to="/dashboard" className="text-sm underline underline-offset-4">Already listed? Buy from your dashboard</Link>
             </div>
           </div>
-          <div className="pr-chart" aria-label="Price per click by pack">
-            <p className="pr-chart-title">Price per click</p>
-            <div className="pr-bars">{CLICK_PACKS.map((c, i) => {
-              const max = perClick(CLICK_PACKS[0]);
-              return <Button variant="ghost" aria-label={`${c.clicks} clicks, $${perClick(c).toFixed(2)} per click`} aria-pressed={pack === i} key={c.clicks} onClick={() => setPack(i)} className={`pr-bar ${pack === i ? "is-on" : ""}`}>
-                <span className="pr-bar-val">${perClick(c).toFixed(2)}</span>
-                <i style={{ height: `${(perClick(c) / max) * 100}%`, animationDelay: `${i * 120}ms` }} />
-                <small>{c.clicks.toLocaleString()}</small>
-              </Button>;
-            })}</div>
-            <div className="pr-chart-foot"><span>Delivered</span><div className="adx-meter-track"><i style={{ width: "100%" }} className="pr-fill" /></div><strong>{sel.clicks.toLocaleString()} / {sel.clicks.toLocaleString()}</strong></div>
+          <div className="pr-order" aria-live="polite">
+            <div className="pr-order-head">
+              <div><p className="pr-order-label">Your pack</p><p className="pr-order-clicks">{sel.clicks.toLocaleString()} <span>clicks</span></p></div>
+              <div className="pr-order-price"><strong>${sel.priceUsd}</strong><span>one time</span></div>
+            </div>
+            <p className="pr-order-rate">${perClick(sel).toFixed(2)} per click{packSavingsPct(sel) > 0 ? ` · ${packSavingsPct(sel)}% less than 100` : ""}</p>
+            <div className="pr-rates" aria-label="Price per click by pack">{CLICK_PACKS.map((c, i) => (
+              <button type="button" key={c.clicks} aria-pressed={pack === i} onClick={() => setPack(i)} className="pr-rate">
+                <span>{c.clicks.toLocaleString()}</span>
+                <i><b style={{ width: `${(perClick(c) / perClick(CLICK_PACKS[0])) * 100}%`, animationDelay: `${i * 90}ms` }} /></i>
+                <em>${perClick(c).toFixed(2)}</em>
+              </button>
+            ))}</div>
+            <ul className="pr-order-list">{[
+              "Highlighted on the Network and Leaderboard",
+              "First in line in the bar",
+              "Only real clicks, bots filtered out",
+              "Pay once, never renews",
+            ].map((t) => <li key={t}><Check className="size-4" />{t}</li>)}</ul>
+            <p className="pr-order-foot">Delivery starts once your startup is approved.</p>
           </div>
         </section>
 

@@ -91,6 +91,9 @@ export function LiveVisitorMap({ scopeStartupId, title = "Live network activity"
   const [recentCount, setRecentCount] = useState(0);
   const [simulating, setSimulating] = useState(false);
   const [mapReady, setMapReady] = useState(false);
+  // Browsers without WebGL (screenshot tools, some locked-down machines) cannot
+  // draw the globe. The map must not take the page down with it.
+  const [noGlobe, setNoGlobe] = useState(false);
   const [feed, setFeed] = useState<FeedEvent[]>([]);
   const [referrerCounts, setReferrerCounts] = useState<Map<string, number>>(new Map());
   const [countryCounts, setCountryCounts] = useState<Map<string, number>>(new Map());
@@ -398,15 +401,22 @@ export function LiveVisitorMap({ scopeStartupId, title = "Live network activity"
     if (!MAPBOX_TOKEN || !containerRef.current) return;
 
     mapboxgl.accessToken = MAPBOX_TOKEN;
-    const map = new mapboxgl.Map({
-      container: containerRef.current,
-      style: "mapbox://styles/mapbox/dark-v11",
-      center: [10, 25],
-      zoom: 1.2,
-      projection: "globe",
-      attributionControl: false,
-      interactive: true,
-    });
+    let map: mapboxgl.Map;
+    try {
+      map = new mapboxgl.Map({
+        container: containerRef.current,
+        style: "mapbox://styles/mapbox/dark-v11",
+        center: [10, 25],
+        zoom: 1.2,
+        projection: "globe",
+        attributionControl: false,
+        interactive: true,
+      });
+    } catch {
+      setNoGlobe(true);
+      return;
+    }
+    map.on("error", (e) => { if (/webgl/i.test(String(e?.error?.message ?? ""))) setNoGlobe(true); });
     mapRef.current = map;
 
     map.on("load", () => {
@@ -825,7 +835,8 @@ export function LiveVisitorMap({ scopeStartupId, title = "Live network activity"
       <div className="lvm-stage">
         <div ref={containerRef} className="lvm-map" />
         <div className="lvm-shade" aria-hidden="true" />
-        <div className="lvm-loading" data-done={mapReady}><i /><span>Loading globe…</span></div>
+        <div className="lvm-loading" data-done={mapReady || noGlobe}><i /><span>Loading globe…</span></div>
+        {noGlobe && <p className="lvm-noglobe">The globe can't be shown in this browser. Live visits still appear here.</p>}
         {startupName && <div className="lvm-brand">{startupLogoUrl && <img src={startupLogoUrl} width={22} height={22} alt="" />}{startupName}</div>}
         <MapKey />
         <MapControls
