@@ -146,6 +146,7 @@ export function WelcomeFooter() {
         <div><Link to="/" className="wl-footer-brand"><i />StartupBar</Link><p>Built for founders, by founders.</p></div>
         <nav aria-label="Discover"><strong>Discover</strong><Link to="/network">Network</Link><Link to="/leaderboard">Leaderboard</Link><Link to="/startupbid">StartupBid</Link></nav>
         <nav aria-label="Get started"><strong>Get started</strong><Link to="/apply">Add your startup</Link><Link to="/pricing">Pricing</Link><Link to="/advertise">Advertise</Link></nav>
+        <nav aria-label="Claude"><strong>Claude</strong><a href={CLAUDE_CONNECTOR_URL} target="_blank" rel="noopener noreferrer" className="wl-footer-claude"><ClaudeIcon size={16} />Add to Claude <ArrowUpRight aria-hidden="true" /></a><Link to="/docs/mcp">Setup guide</Link></nav>
         <nav aria-label="Help"><strong>Help</strong><Link to="/faq">FAQ</Link><a href="mailto:hello@startupbar.co">Contact</a><a href="https://x.com/danielabinav16" target="_blank" rel="noopener noreferrer">Follow on X</a></nav>
       </div>
       <p><span>© {new Date().getFullYear()} StartupBar</span><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link></p>

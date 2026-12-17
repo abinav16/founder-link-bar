@@ -43,8 +43,7 @@ export function McpAnnouncement() {
       <div className="mcp-announcement-inner mcp-slide" data-on={on(0)} aria-hidden={!on(0)} inert={!on(0) || undefined}>
         <span className="mcp-announcement-icon" aria-hidden="true"><ClaudeIcon size={20} className="mcp-announcement-logo" /></span>
         {ticker(message)}
-        <Button asChild variant="ghost" className="mcp-announcement-link"><a href={CLAUDE_CONNECTOR_URL} target="_blank" rel="noopener noreferrer">Add to Claude <ArrowUpRight size={16} /></a></Button>
-        <Button asChild variant="ghost" className="mcp-announcement-guide"><Link to="/docs/mcp">Setup guide</Link></Button>
+        <Button asChild variant="ghost" className="mcp-announcement-link"><Link to="/docs/mcp">Setup guide <ArrowUpRight size={16} /></Link></Button>
       </div>
       {showOffer && (
         <div className="mcp-announcement-inner mcp-slide" data-on={on(1)} aria-hidden={!on(1)} inert={!on(1) || undefined}>

@@ -2596,3 +2596,9 @@ a.lb-side-row:hover span:nth-child(2) { text-decoration: underline; text-underli
 .bcd-note svg { width: 14px; height: 14px; flex: none; }
 @media (max-width: 479px) { .bcd .bcd-head { padding: 24px 20px 16px; } .bcd .bcd-title { font-size: 22px; } .bcd-xmas { margin: 0 20px 14px; } .bcd-packs { padding: 0 20px; } .bcd-pack { gap: 12px; padding: 13px 14px; } .bcd-foot { padding: 18px 20px 20px; } }
 @media (prefers-reduced-motion: reduce) { .bcd-pack, .bcd-radio, .bcd-pay-arrow { transition: none; } }
+
+/* Homepage footer: a fifth column for the Claude connector. */
+@media (min-width: 1024px) { .wl-footer > div { grid-template-columns: 2fr 1fr 1fr 1fr 1fr; } }
+@media (min-width: 641px) and (max-width: 1023px) { .wl-footer > div { grid-template-columns: repeat(4, minmax(0, 1fr)); } .wl-footer > div > div:first-child { grid-column: 1 / -1; } }
+.wl-footer nav .wl-footer-claude { display: inline-flex; align-items: center; gap: 7px; }
+.wl-footer-claude svg { width: 15px; height: 15px; }
