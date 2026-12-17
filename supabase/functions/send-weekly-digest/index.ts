@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { escapeHtml, shell, section } from "./template.ts";
 import { FROM, appEmailCc } from "./delivery.ts";
 import { checkLatestSnippet, needsSnippetReminder } from "./snippet.ts";
@@ -21,7 +21,7 @@ const cors = {
 };
 
 async function getOrCreateUnsubToken(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient,
   email: string,
 ): Promise<string> {
   const normalized = email.trim().toLowerCase();
