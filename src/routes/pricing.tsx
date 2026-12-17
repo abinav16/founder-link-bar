@@ -6,7 +6,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CLICK_PACKS, clickOfferActive, packPriceUsd, packSavingsPct, perClick, supporterAfterTrial, usd, XMAS_OFFER } from "@/lib/checkout-plans";
-import { ClickPrice, OfferPrice } from "@/components/ClickPrice";
+import { ClickPrice, OfferPrice, XmasTag } from "@/components/ClickPrice";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -144,6 +144,7 @@ function PricingPage() {
               <span className="adx-plan-badge">{p.tag}</span>
               <div className="adx-plan-icon"><p.icon className="size-5" /></div>
               <h3>{p.name}</h3>
+              {p.name !== "First listing" && <XmasTag className="mt-2" />}
               <p className="adx-plan-price">{p.price}</p><p className="adx-plan-unit">{p.unit}</p>
               <ul>{p.items.map((t) => <li key={t}><Check className="size-4" />{t}</li>)}</ul>
               <div className="mt-auto">{p.cta ?? <span className="pr-btn pr-btn-ghost is-disabled">Loading…</span>}</div>

@@ -2560,3 +2560,39 @@ a.lb-side-row:hover span:nth-child(2) { text-decoration: underline; text-underli
 .mcp-announcement-tree { font-size: 18px; line-height: 1; }
 .mcp-announcement .mcp-announcement-code { display: inline-flex; align-items: center; height: 32px; padding: 0 8px; font-size: 14px; font-weight: 550; color: oklch(0.42 0.008 260); }
 @media (max-width: 479px) { .mcp-announcement .mcp-announcement-code { display: none; } }
+
+/* "Christmas special" label beside offer prices. */
+.xmas-tag { display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 3px 10px 3px 8px; border-radius: 99px; background: oklch(0.965 0.022 25); color: oklch(0.45 0.15 25); font-size: 11.5px; font-weight: 600; line-height: 1.35; letter-spacing: .005em; white-space: nowrap; vertical-align: middle; }
+.xmas-tag > span { font-size: 12px; line-height: 1; }
+.placement-xmas { margin: 22px 0 -12px; }
+
+/* Guaranteed clicks popup on the dashboard. */
+.bcd { background: #fff; }
+.bcd .bcd-head { gap: 0; padding: 28px 28px 18px; }
+.bcd-eyebrow { display: inline-flex; align-items: center; gap: 7px; color: oklch(0.45 0 0); font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+.bcd-eyebrow svg { width: 15px; height: 15px; }
+.bcd .bcd-title { margin-top: 10px; padding-right: 28px; font-size: 25px; font-weight: 650; line-height: 1.15; letter-spacing: -0.028em; }
+.bcd .bcd-sub { margin-top: 8px; color: oklch(0.47 0 0); font-size: 14.5px; line-height: 1.5; }
+.bcd-xmas { display: flex; gap: 9px; margin: 0 28px 16px; padding: 11px 14px; border-radius: 16px; background: oklch(0.97 0.018 25); color: oklch(0.38 0.11 25); font-size: 13.5px; line-height: 1.45; }
+.bcd-xmas b { font-weight: 650; }
+.bcd-packs { display: grid; gap: 8px; padding: 0 28px; }
+.bcd-pack { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid oklch(0.91 0 0); border-radius: 18px; background: #fff; text-align: left; transition: border-color .15s, background-color .15s, box-shadow .15s; }
+.bcd-pack:hover { border-color: oklch(0.72 0 0); }
+.bcd-pack[aria-checked="true"] { border-color: oklch(0.15 0 0); background: oklch(0.985 0 0); box-shadow: 0 0 0 1px oklch(0.15 0 0); }
+.bcd-pack:focus-visible { outline: 2px solid oklch(0.15 0 0); outline-offset: 3px; }
+.bcd-radio { width: 20px; height: 20px; border: 1.5px solid oklch(0.78 0 0); border-radius: 50%; transition: all .15s; }
+.bcd-pack[aria-checked="true"] .bcd-radio { border-color: oklch(0.15 0 0); background: oklch(0.15 0 0); box-shadow: inset 0 0 0 4px #fff; }
+.bcd-pack-main strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: oklch(0.15 0 0); font-size: 15.5px; font-weight: 620; letter-spacing: -0.01em; }
+.bcd-pack-main small { display: block; margin-top: 2px; color: oklch(0.52 0 0); font-size: 12.5px; }
+.bcd-flag { padding: 2px 8px; border-radius: 99px; background: oklch(0.15 0 0); color: #fff; font-size: 10.5px; font-style: normal; font-weight: 600; letter-spacing: .02em; }
+.bcd-pack-price { color: oklch(0.15 0 0); font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.bcd-pack-price .xmas-was { display: block; margin: 0; font-size: 12.5px; font-weight: 450; }
+.bcd-foot { padding: 20px 28px 24px; }
+.bcd .bcd-pay { display: flex; justify-content: space-between; width: 100%; height: 54px; padding: 0 7px 0 24px; border-radius: 99px; background: oklch(0.15 0 0); font-size: 15.5px; font-weight: 600; }
+.bcd .bcd-pay:hover { background: oklch(0.28 0 0); }
+.bcd-pay-arrow { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: oklch(0.15 0 0); transition: transform .2s; }
+.bcd .bcd-pay:hover .bcd-pay-arrow { transform: translateX(2px); }
+.bcd-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; color: oklch(0.52 0 0); font-size: 12.5px; }
+.bcd-note svg { width: 14px; height: 14px; flex: none; }
+@media (max-width: 479px) { .bcd .bcd-head { padding: 24px 20px 16px; } .bcd .bcd-title { font-size: 22px; } .bcd-xmas { margin: 0 20px 14px; } .bcd-packs { padding: 0 20px; } .bcd-pack { gap: 12px; padding: 13px 14px; } .bcd-foot { padding: 18px 20px 20px; } }
+@media (prefers-reduced-motion: reduce) { .bcd-pack, .bcd-radio, .bcd-pay-arrow { transition: none; } }

@@ -1,5 +1,5 @@
 import { StartupCategorySelect } from "@/components/StartupCategorySelect";
-import { OfferPrice } from "@/components/ClickPrice";
+import { OfferPrice, XmasTag } from "@/components/ClickPrice";
 import { supporterAfterTrial } from "@/lib/checkout-plans";
 import { isStartupCategory } from "@/lib/startup-categories";
 import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
@@ -126,6 +126,7 @@ function MembershipSection({ startup, onUpdate }: {
             <span className="shrink-0 rounded-full border border-amber-200 bg-amber-100/70 px-2.5 py-1 text-[10px] font-medium text-amber-800">
               <OfferPrice full={SUPPORTER_PRICE_USD} /> / year
             </span>
+            <XmasTag className="shrink-0" />
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button type="button" disabled={busy} onClick={goBarFree}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ClickPrice, OfferPrice } from "@/components/ClickPrice";
+import { ClickPrice, OfferPrice, XmasTag } from "@/components/ClickPrice";
 import type React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -134,7 +134,7 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
           <PlanCard
             delay={0} selected={plan.base === "free"} onSelect={() => { onFocusPreview?.("site"); onChange({ ...plan, base: "free" }); }}
             icon={<Sparkles className="h-4 w-4" />} title={L.title} tagline="Show the bar, get shown back."
-            price={listing === "additional" ? <>{L.price}<span className="block text-[11px] font-normal text-muted-foreground">one-time</span></> : L.price}
+            price={listing === "additional" ? <>{L.price}<span className="block text-[11px] font-normal text-muted-foreground">one-time</span><XmasTag className="mt-1" /></> : L.price}
           >
             <ul className="space-y-2">
               {listing !== "first" ? <Bullet><span className="font-medium text-foreground">{L.note}</span></Bullet> : guest ? <Bullet>First startup is free. Extra startups are ${ADDITIONAL_LISTING_PRICE_USD} each, confirmed after sign-in.</Bullet> : null}
@@ -148,7 +148,7 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
             delay={70} gold selected={plan.base === "clicks"}
             onSelect={() => { onFocusPreview?.("clicks"); onChange({ ...plan, base: "clicks", clicks: plan.clicks ?? 500 }); }}
             icon={<MousePointerClick className="h-4 w-4" />} title="Guaranteed clicks" tagline="Gold highlight until every click is delivered."
-            price={<><RollingNumber value={packPriceUsd(pack)} decimals={Number.isInteger(packPriceUsd(pack)) ? 0 : 2} /><span className="block text-[11px] font-normal text-muted-foreground">one-time</span></>}
+            price={<><RollingNumber value={packPriceUsd(pack)} decimals={Number.isInteger(packPriceUsd(pack)) ? 0 : 2} /><span className="block text-[11px] font-normal text-muted-foreground">one-time</span><XmasTag className="mt-1" /></>}
           >
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" onClick={(e) => e.stopPropagation()}>
               {CLICK_PACKS.map((p) => {
@@ -217,7 +217,7 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
           <PlanCard
             delay={210} selected={isSupporter} onSelect={() => { onFocusPreview?.("site"); onChange({ base: "supporter" }); }}
             icon={<EyeOff className="h-4 w-4" />} title="No Bar Supporter" tagline="Get listed without showing anything on your site."
-            price={<><OfferPrice full={SUPPORTER_PRICE_USD} /><span className="block text-[11px] font-normal text-muted-foreground">per year</span></>}
+            price={<><OfferPrice full={SUPPORTER_PRICE_USD} /><span className="block text-[11px] font-normal text-muted-foreground">per year</span><XmasTag className="mt-1" /></>}
           >
             <ul className="space-y-2">
               <Bullet>{SUPPORTER_TRIAL_DAYS} days free, then {supporterAfterTrial(SUPPORTER_PRICE_USD)}. Cancel anytime.</Bullet>

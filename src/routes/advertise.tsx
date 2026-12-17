@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { OfferPrice, XmasTag } from "@/components/ClickPrice";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, Image as ImageIcon, Mail, MousePointerClick, Sparkles, X, BarChart3, Zap, Rocket, Globe } from "lucide-react";
@@ -177,13 +178,14 @@ function AdvertisePage() {
                 ["The only sponsor that Sunday", "Pick any free Sunday", "Your logo, one line and link", "Lands in every founder's inbox"],
               ][idx].map((t) => [t, true] as [string, boolean]),
             ];
-            const price = [usd(offerUsd(49)), `${usd(packPriceUsd(CLICK_PACKS[0]))} to ${usd(packPriceUsd(CLICK_PACKS[CLICK_PACKS.length - 1]))}`, perFounderLabel()][idx];
+            const price = [<OfferPrice key="b" full={49} />, `${usd(packPriceUsd(CLICK_PACKS[0]))} to ${usd(packPriceUsd(CLICK_PACKS[CLICK_PACKS.length - 1]))}`, perFounderLabel()][idx];
             const unit = ["per week, 1 to 52 weeks", "per click pack", "per founder on the list"][idx];
             return (
               <article key={p.id} className={`adx-plan ${idx === 1 ? "is-feature" : ""}`} style={{ animationDelay: `${idx * 120}ms` }}>
                 <span className="adx-plan-badge">{["Open to any company", "Guaranteed clicks", "Every founder's inbox"][idx]}</span>
                 <div className="adx-plan-icon"><p.icon className="size-5" /></div>
                 <h3>{p.name}</h3><p className="adx-plan-who">{p.who}</p>
+                <XmasTag className="mt-2" />
                 <p className="adx-plan-price">{price}</p><p className="adx-plan-unit">{unit}</p>
                 <ul>{rows.map(([l, v]) => <li key={l} className={v === false ? "is-off" : ""}>{typeof v === "string" ? <><span>{l}</span><b>{v}</b></> : <>{v ? <Check className="size-4" /> : <X className="size-4" />}<span>{l}</span></>}</li>)}</ul>
                 <Button asChild className="mt-auto w-full rounded-full"><Link to="/advertise/new">Choose {p.name.toLowerCase()} <ArrowRight /></Link></Button>

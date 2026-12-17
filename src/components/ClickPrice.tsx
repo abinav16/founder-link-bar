@@ -10,3 +10,9 @@ export function OfferPrice({ full }: { full: number }) {
 export function ClickPrice({ pack }: { pack: ClickPack }) {
   return <OfferPrice full={pack.priceUsd} />;
 }
+
+/** Small label that says a price is the Christmas special. Renders nothing outside the offer. */
+export function XmasTag({ className = "" }: { className?: string }) {
+  if (!clickOfferActive()) return null;
+  return <span className={`xmas-tag ${className}`}><span aria-hidden="true">🎄</span>Christmas special</span>;
+}
