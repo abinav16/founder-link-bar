@@ -9,4 +9,6 @@ describe("Supporter newsletter unlock", () => {
   it("rejects a failed charge", () => expect(isPaidSupporterCharge({ ...paid, status: "failed" }, "sub_1")).toBe(false));
   it("rejects another subscription", () => expect(isPaidSupporterCharge(paid, "sub_2")).toBe(false));
   it("requires USD", () => expect(isPaidSupporterCharge({ ...paid, currency: "EUR" }, "sub_1")).toBe(false));
+  it("unlocks after the half price XMAS26 first year", () => expect(isPaidSupporterCharge({ ...paid, total_amount: 49950 }, "sub_1")).toBe(true));
+  it("stays locked below the half price", () => expect(isPaidSupporterCharge({ ...paid, total_amount: 49900 }, "sub_1")).toBe(false));
 });

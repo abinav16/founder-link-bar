@@ -2537,3 +2537,26 @@ a.lb-side-row:hover span:nth-child(2) { text-decoration: underline; text-underli
 .pr-order-foot { margin: 18px 0 0; font-size: 12px; color: color-mix(in oklab, var(--background) 50%, transparent); }
 @media (prefers-reduced-motion: reduce) { .pr-rate b { animation: none; } }
 @media (max-width: 640px) { .pr-order { border-radius: 8px; } }
+
+/* Christmas (switches itself off after 1 January, see ChristmasTouch.tsx) */
+.xmas-snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
+.is-xmas .sh-logo { position: relative; }
+.is-xmas .sh-logo::before { content: ""; position: absolute; left: -9px; top: -15px; width: 34px; height: 29px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E%3Cpath d='M4 26 C8 12 18 3 30 4 C35 5 37 10 36 16 C33 12 29 11 27 13 C30 18 31 22 31 26 Z' fill='%23d62b2b'/%3E%3Crect x='1' y='24' width='33' height='8' rx='4' fill='%23fff' stroke='%23e6e6e6'/%3E%3Ccircle cx='36' cy='17' r='4' fill='%23fff' stroke='%23e6e6e6'/%3E%3C/svg%3E") no-repeat center / contain; transform: rotate(-16deg); pointer-events: none; }
+.is-xmas .site-header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 15px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='22' viewBox='0 0 120 22'%3E%3Cpath d='M0 3 Q15 11 30 3 T60 3 T90 3 T120 3' fill='none' stroke='%233a3a3a' stroke-width='1.2'/%3E%3Crect x='12.4' y='6' width='3.2' height='3' rx='0.8' fill='%23555'/%3E%3Cellipse cx='14' cy='13' rx='3.6' ry='5' fill='%23e63946'%3E%3Canimate attributeName='opacity' values='1%3B0.35%3B1' dur='2.4s' begin='0s' repeatCount='indefinite'/%3E%3C/ellipse%3E%3Crect x='42.4' y='6' width='3.2' height='3' rx='0.8' fill='%23555'/%3E%3Cellipse cx='44' cy='13' rx='3.6' ry='5' fill='%232a9d5c'%3E%3Canimate attributeName='opacity' values='1%3B0.35%3B1' dur='2.4s' begin='0.6s' repeatCount='indefinite'/%3E%3C/ellipse%3E%3Crect x='72.4' y='6' width='3.2' height='3' rx='0.8' fill='%23555'/%3E%3Cellipse cx='74' cy='13' rx='3.6' ry='5' fill='%23f2c14e'%3E%3Canimate attributeName='opacity' values='1%3B0.35%3B1' dur='2.4s' begin='1.2s' repeatCount='indefinite'/%3E%3C/ellipse%3E%3Crect x='102.4' y='6' width='3.2' height='3' rx='0.8' fill='%23555'/%3E%3Cellipse cx='104' cy='13' rx='3.6' ry='5' fill='%233a86ff'%3E%3Canimate attributeName='opacity' values='1%3B0.35%3B1' dur='2.4s' begin='1.8s' repeatCount='indefinite'/%3E%3C/ellipse%3E%3C/svg%3E") repeat-x 0 0 / 84px 15px; pointer-events: none; }
+.xmas-hero { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px; padding: 6px 14px; border-radius: 999px; background: #fff; border: 1px solid oklch(0.9 0 0); font-size: 14px; font-weight: 600; color: var(--foreground); box-shadow: 0 6px 18px -12px rgba(0,0,0,.25); }
+.xmas-hero span { font-size: 16px; line-height: 1; }
+@media (max-width: 639px) { .is-xmas .sh-logo::before { left: -8px; top: -13px; width: 29px; height: 25px; } }
+
+/* Christmas offer (ends with the season) */
+.xmas-was { margin-right: 2px; font-weight: 400; opacity: .5; text-decoration-thickness: 1.5px; }
+.xmas-offer { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 0; padding: 10px 14px; border-radius: 14px; background: #fff; border: 1px solid oklch(0.9 0 0); font-size: 14px; line-height: 1.45; color: var(--foreground); }
+.pr-order-price s { opacity: .6; }
+
+/* Announcement strip: slides stacked in one cell, crossfading with a small lift. */
+.mcp-slides { display: grid; }
+.mcp-slide { grid-area: 1 / 1; transition: opacity .55s ease, transform .55s cubic-bezier(.2,.8,.2,1), visibility 0s linear .55s; }
+.mcp-slide[data-on="false"] { opacity: 0; transform: translateY(-8px); visibility: hidden; pointer-events: none; }
+.mcp-slide[data-on="true"] { opacity: 1; transform: none; visibility: visible; transition-delay: .12s, .12s, 0s; }
+.mcp-announcement-tree { font-size: 18px; line-height: 1; }
+.mcp-announcement .mcp-announcement-code { display: inline-flex; align-items: center; height: 32px; padding: 0 8px; font-size: 14px; font-weight: 550; color: oklch(0.42 0.008 260); }
+@media (max-width: 479px) { .mcp-announcement .mcp-announcement-code { display: none; } }

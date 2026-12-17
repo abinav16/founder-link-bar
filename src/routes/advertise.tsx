@@ -5,7 +5,7 @@ import { ArrowRight, Check, Image as ImageIcon, Mail, MousePointerClick, Sparkle
 import { Button } from "@/components/ui/button";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { supabase } from "@/integrations/supabase/client";
-import { CLICK_PACKS, NEWSLETTER_PRICE_PER_FOUNDER_USD } from "@/lib/checkout-plans";
+import { CLICK_PACKS, NEWSLETTER_PRICE_PER_FOUNDER_USD, offerUsd, packPriceUsd, perFounderLabel, usd } from "@/lib/checkout-plans";
 
 export const Route = createFileRoute("/advertise")({
   head: () => ({
@@ -44,9 +44,9 @@ function Row({ i }: { i: number }) {
 }
 
 const PRODUCTS = [
-  { id: "banner", icon: ImageIcon, name: "Banner ad", who: "Any company", price: "$49", unit: "per week", line: "Your image inside the Network, Leaderboard and startup pages.", facts: ["Upload a desktop and a mobile image", "Run 1 to 52 weeks, pay once", "Starts only after we approve it"] },
-  { id: "gold", icon: MousePointerClick, name: "Gold highlight", who: "Listed startups", price: `$${CLICK_PACKS[0].priceUsd}`, unit: `for ${CLICK_PACKS[0].clicks} clicks`, line: "Your listing is highlighted in gold on the Network and Leaderboard pages and shown first until your clicks are delivered.", facts: ["Gold highlight on Network & Leaderboard", "Real clicks guaranteed", `Packs of ${CLICK_PACKS.map((p) => p.clicks).join(" / ")} clicks`, "Track delivery in your dashboard"] },
-  { id: "newsletter", icon: Mail, name: "Newsletter spot", who: "Listed startups", price: `$${NEWSLETTER_PRICE_PER_FOUNDER_USD.toFixed(2)}`, unit: "per founder", line: "The single sponsor slot in our Sunday email to every founder.", facts: ["One sponsor per Sunday", "Pick any free Sunday", "Sent to the whole founder list"] },
+  { id: "banner", icon: ImageIcon, name: "Banner ad", who: "Any company", price: usd(offerUsd(49)), unit: "per week", line: "Your image inside the Network, Leaderboard and startup pages.", facts: ["Upload a desktop and a mobile image", "Run 1 to 52 weeks, pay once", "Starts only after we approve it"] },
+  { id: "gold", icon: MousePointerClick, name: "Gold highlight", who: "Listed startups", price: usd(packPriceUsd(CLICK_PACKS[0])), unit: `for ${CLICK_PACKS[0].clicks} clicks`, line: "Your listing is highlighted in gold on the Network and Leaderboard pages and shown first until your clicks are delivered.", facts: ["Gold highlight on Network & Leaderboard", "Real clicks guaranteed", `Packs of ${CLICK_PACKS.map((p) => p.clicks).join(" / ")} clicks`, "Track delivery in your dashboard"] },
+  { id: "newsletter", icon: Mail, name: "Newsletter spot", who: "Listed startups", price: perFounderLabel(), unit: "per founder", line: "The single sponsor slot in our Sunday email to every founder.", facts: ["One sponsor per Sunday", "Pick any free Sunday", "Sent to the whole founder list"] },
 ] as const;
 type PId = (typeof PRODUCTS)[number]["id"];
 
@@ -177,7 +177,7 @@ function AdvertisePage() {
                 ["The only sponsor that Sunday", "Pick any free Sunday", "Your logo, one line and link", "Lands in every founder's inbox"],
               ][idx].map((t) => [t, true] as [string, boolean]),
             ];
-            const price = ["$49", `$${CLICK_PACKS[0].priceUsd} to $${CLICK_PACKS[CLICK_PACKS.length - 1].priceUsd}`, `$${NEWSLETTER_PRICE_PER_FOUNDER_USD.toFixed(2)}`][idx];
+            const price = [usd(offerUsd(49)), `${usd(packPriceUsd(CLICK_PACKS[0]))} to ${usd(packPriceUsd(CLICK_PACKS[CLICK_PACKS.length - 1]))}`, perFounderLabel()][idx];
             const unit = ["per week, 1 to 52 weeks", "per click pack", "per founder on the list"][idx];
             return (
               <article key={p.id} className={`adx-plan ${idx === 1 ? "is-feature" : ""}`} style={{ animationDelay: `${idx * 120}ms` }}>

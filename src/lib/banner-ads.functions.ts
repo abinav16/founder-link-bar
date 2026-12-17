@@ -86,13 +86,10 @@ export const createBannerCheckout = createServerFn({ method: "POST" })
         metadata: { kind: "banner", campaign_id: row.id, user_id: context.userId, weeks: String(data.weeks) },
     };
     const requestCheckout = async (flexible: boolean) => {
-      const res = await fetch("https://live.dodopayments.com/payments", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ ...checkoutBody, product_cart: flexible
-          ? [{ product_id: productId, quantity: 1, amount: bannerTotalCents(data.weeks) }]
-          : [{ product_id: productId, quantity: data.weeks }] }),
-      });
+      const { createDodoPayment } = await import("./dodo-payment.server");
+      const res = await createDodoPayment(apiKey, { ...checkoutBody, product_cart: flexible
+        ? [{ product_id: productId, quantity: 1, amount: bannerTotalCents(data.weeks) }]
+        : [{ product_id: productId, quantity: data.weeks }] }, { offer: true });
       const j = await res.json().catch(() => null) as { payment_link?: string; payment_id?: string; code?: string } | null;
       return { res, j };
     };

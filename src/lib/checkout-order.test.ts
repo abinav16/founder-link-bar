@@ -1,5 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { afterAll, beforeAll, describe, it, expect, vi } from "vitest";
 import { buildOrderLines, planHasPaidAddOns } from "./checkout-order";
+
+// Regular prices: pin the clock outside the Christmas offer.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2027, 1, 1)); });
+afterAll(() => { vi.useRealTimers(); });
+
 
 const sunday = "2099-01-04"; // a Sunday
 describe("combined order pricing", () => {

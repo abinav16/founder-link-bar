@@ -1,5 +1,6 @@
 // Pricing rules for the /apply plan picker. Pure and browser-safe.
 import { parseNewsletterDate } from "./newsletter-slots";
+import { isChristmasSeason } from "./season";
 
 export type ClickPack = { clicks: number; priceUsd: number; popular?: boolean };
 
@@ -22,8 +23,49 @@ export type CheckoutPlan = {
 
 export const DEFAULT_PLAN: CheckoutPlan = { base: "free" };
 
+/**
+ * Christmas offer: half price on every click pack until 1 January.
+ * Dodo charges its own product prices, so the XMAS26 code (50% off, limited
+ * to the click products) must exist in the Dodo dashboard; checkout applies it.
+ */
+export const XMAS_OFFER = { code: "XMAS26", pct: 50 } as const;
+export function clickOfferActive(d = new Date()) {
+  return isChristmasSeason(d);
+}
+
+/** Any full price in USD, after the running offer (rounded to the cent). */
+export function offerUsd(full: number, d = new Date()): number {
+  return clickOfferActive(d) ? Math.round(full * (100 - XMAS_OFFER.pct)) / 100 : full;
+}
+/** Per-founder newsletter price as text, exact (half of $0.25 is $0.125). */
+export function perFounderLabel(d = new Date()): string {
+  const v = clickOfferActive(d) ? (NEWSLETTER_PRICE_PER_FOUNDER_USD * (100 - XMAS_OFFER.pct)) / 100 : NEWSLETTER_PRICE_PER_FOUNDER_USD;
+  return `$${v.toFixed(Math.round(v * 1000) % 10 ? 3 : 2)}`;
+}
+
+/** The same for an amount in cents. */
+export function offerCents(full: number, d = new Date()): number {
+  return clickOfferActive(d) ? Math.round((full * (100 - XMAS_OFFER.pct)) / 100) : full;
+}
+
+/** What a pack costs today, after any running offer. */
+export function packPriceUsd(pack: ClickPack, d = new Date()): number {
+  return offerUsd(pack.priceUsd, d);
+}
+
+/** Supporter after the trial: the first year carries the offer, renewals never do. */
+export function supporterAfterTrial(fullYearUsd: number, d = new Date()): string {
+  const first = offerUsd(fullYearUsd, d);
+  return first === fullYearUsd ? `${usd(fullYearUsd)}/year` : `${usd(first)} for your first year, then ${usd(fullYearUsd)}/year`;
+}
+
+/** $49 or $24.50: whole dollars stay whole. */
+export function usd(n: number): string {
+  return `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+}
+
 export function perClick(pack: ClickPack): number {
-  return Math.round((pack.priceUsd / pack.clicks) * 100) / 100;
+  return Math.round((packPriceUsd(pack) / pack.clicks) * 100) / 100;
 }
 
 /** Percent saved per click vs. the smallest pack, rounded down. */
@@ -58,9 +100,9 @@ export function listingFeeUsd(plan: CheckoutPlan, kind: ListingKind): number {
 
 /** Total due today (Supporter starts with a free trial, so $0 today). */
 export function planTotalUsd(plan: CheckoutPlan, recipients: number, kind: ListingKind = "first"): number {
-  let t = listingFeeUsd(plan, kind);
-  if (plan.base === "clicks") t += findPack(plan.clicks)?.priceUsd ?? 0;
-  if (plan.newsletter && plan.base !== "supporter") t += newsletterPriceUsd(recipients);
+  let t = offerUsd(listingFeeUsd(plan, kind));
+  if (plan.base === "clicks") { const p = findPack(plan.clicks); t += p ? packPriceUsd(p) : 0; }
+  if (plan.newsletter && plan.base !== "supporter") t += offerUsd(newsletterPriceUsd(recipients));
   return Math.round(t * 100) / 100;
 }
 

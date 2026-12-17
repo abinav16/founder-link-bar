@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { CLICK_PACKS, newsletterPriceUsd, packSavingsPct, parsePlan, perClick, planTotalUsd } from "./checkout-plans";
 
 describe("checkout plans", () => {
@@ -31,6 +31,11 @@ describe("checkout plans", () => {
 
 import { listingKind as _lk, planTotalUsd as _pt } from "./checkout-plans";
 import { describe as _d, it as _i, expect as _e } from "vitest";
+
+// Regular prices: pin the clock outside the Christmas offer.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2027, 1, 1)); });
+afterAll(() => { vi.useRealTimers(); });
+
 _d("additional listing fee", () => {
   _i("first startup is free", () => _e(_pt({ base: "free" }, 0, _lk({ existingCount: 0, hasPrepaid: false, resubmit: false }))).toBe(0));
   _i("second startup costs $9.99", () => _e(_pt({ base: "free" }, 0, _lk({ existingCount: 1, hasPrepaid: false, resubmit: false }))).toBe(9.99));

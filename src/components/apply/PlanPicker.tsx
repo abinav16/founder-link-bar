@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ClickPrice, OfferPrice } from "@/components/ClickPrice";
 import type React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -6,7 +7,7 @@ import { getNewsletterBookedDates } from "@/lib/newsletter-availability.function
 import { ArrowRight, Check, Mail, MousePointerClick, ShieldCheck, Sparkles, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  CLICK_PACKS, findPack, newsletterPriceUsd, NEWSLETTER_PRICE_PER_FOUNDER_USD, packSavingsPct, perClick, planTotalUsd, listingFeeUsd, ADDITIONAL_LISTING_PRICE_USD, type ListingKind,
+  CLICK_PACKS, offerUsd, packPriceUsd, supporterAfterTrial, usd, findPack, newsletterPriceUsd, perFounderLabel, NEWSLETTER_PRICE_PER_FOUNDER_USD, packSavingsPct, perClick, planTotalUsd, listingFeeUsd, ADDITIONAL_LISTING_PRICE_USD, type ListingKind,
   type CheckoutPlan,
 } from "@/lib/checkout-plans";
 import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
@@ -104,7 +105,7 @@ function PlanCard({ selected, onSelect, icon, title, price, tagline, children, g
 
 const LISTING_LABEL: Record<ListingKind, { title: string; price: string; note: string }> = {
   first: { title: "Network listing", price: "Free", note: "Your first startup is free." },
-  additional: { title: "Additional listing", price: `$${ADDITIONAL_LISTING_PRICE_USD}`, note: "One-time fee for each extra startup you list." },
+  additional: { title: "Additional listing", price: usd(offerUsd(ADDITIONAL_LISTING_PRICE_USD)), note: "One-time fee for each extra startup you list." },
   prepaid: { title: "Additional listing", price: "Prepaid", note: "Uses a listing credit you already paid for." },
   resubmit: { title: "Resubmission", price: "Free", note: "Resubmitting a listing is always free." },
 };
@@ -112,7 +113,7 @@ const LISTING_LABEL: Record<ListingKind, { title: string; price: string; note: s
 export function usePlanPricing(plan: CheckoutPlan, kind: ListingKind = "first") {
   const { data: audience = 0 } = useAudience();
   const pack = findPack(plan.clicks) ?? CLICK_PACKS[2];
-  return { audience, pack, nlPrice: newsletterPriceUsd(audience), total: planTotalUsd(plan, audience, kind), listingFee: listingFeeUsd(plan, kind), isSupporter: plan.base === "supporter" };
+  return { audience, pack, nlPrice: offerUsd(newsletterPriceUsd(audience)), total: planTotalUsd(plan, audience, kind), listingFee: offerUsd(listingFeeUsd(plan, kind)), isSupporter: plan.base === "supporter" };
 }
 
 export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listing = "first", guest = false }: { plan: CheckoutPlan; onChange: (p: CheckoutPlan) => void; startupName: string; onFocusPreview?: (f: PreviewFocus) => void; listing?: ListingKind; guest?: boolean }) {
@@ -147,7 +148,7 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
             delay={70} gold selected={plan.base === "clicks"}
             onSelect={() => { onFocusPreview?.("clicks"); onChange({ ...plan, base: "clicks", clicks: plan.clicks ?? 500 }); }}
             icon={<MousePointerClick className="h-4 w-4" />} title="Guaranteed clicks" tagline="Gold highlight until every click is delivered."
-            price={<><RollingNumber value={pack.priceUsd} /><span className="block text-[11px] font-normal text-muted-foreground">one-time</span></>}
+            price={<><RollingNumber value={packPriceUsd(pack)} decimals={Number.isInteger(packPriceUsd(pack)) ? 0 : 2} /><span className="block text-[11px] font-normal text-muted-foreground">one-time</span></>}
           >
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" onClick={(e) => e.stopPropagation()}>
               {CLICK_PACKS.map((p) => {
@@ -162,7 +163,7 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
                     {p.popular && <span className="checkout-pack-flag">Most chosen</span>}
                     <span className="text-lg font-semibold tabular-nums text-foreground">{p.clicks.toLocaleString()}</span>
                     <span className="text-[11px] text-muted-foreground">clicks</span>
-                    <span className="mt-2 text-sm font-medium text-foreground">${p.priceUsd}</span>
+                    <span className="mt-2 text-sm font-medium text-foreground"><ClickPrice pack={p} /></span>
                     <span className="text-[11px] text-muted-foreground">${perClick(p).toFixed(2)}/click{save > 0 ? ` · save ${save}%` : ""}</span>
                   </button>
                 );
@@ -206,7 +207,7 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
               </>}
             </div>
             <ul className="mt-4 space-y-2">
-              {isSupporter ? <Bullet>One complimentary sponsorship after your first ${SUPPORTER_PRICE_USD} annual payment.</Bullet> : <><Bullet>${NEWSLETTER_PRICE_PER_FOUNDER_USD.toFixed(2)} per founder · {audience ? `${audience.toLocaleString()} founders on the list today` : "priced from the live list"}.</Bullet>
+              {isSupporter ? <Bullet>One complimentary sponsorship after your first ${SUPPORTER_PRICE_USD} annual payment.</Bullet> : <><Bullet>{perFounderLabel()} per founder · {audience ? `${audience.toLocaleString()} founders on the list today` : "priced from the live list"}.</Bullet>
               <Bullet>Price locks in at checkout. Works with Free or Guaranteed clicks.</Bullet></>}
             </ul>
           </PlanCard>
@@ -216,10 +217,10 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
           <PlanCard
             delay={210} selected={isSupporter} onSelect={() => { onFocusPreview?.("site"); onChange({ base: "supporter" }); }}
             icon={<EyeOff className="h-4 w-4" />} title="No Bar Supporter" tagline="Get listed without showing anything on your site."
-            price={<>${SUPPORTER_PRICE_USD}<span className="block text-[11px] font-normal text-muted-foreground">per year</span></>}
+            price={<><OfferPrice full={SUPPORTER_PRICE_USD} /><span className="block text-[11px] font-normal text-muted-foreground">per year</span></>}
           >
             <ul className="space-y-2">
-              <Bullet>{SUPPORTER_TRIAL_DAYS} days free, then ${SUPPORTER_PRICE_USD}/year. Cancel anytime.</Bullet>
+              <Bullet>{SUPPORTER_TRIAL_DAYS} days free, then {supporterAfterTrial(SUPPORTER_PRICE_USD)}. Cancel anytime.</Bullet>
               <Bullet>Shown across the network at an average member's share.</Bullet>
               <Bullet>Gold highlight on the network page and leaderboard.</Bullet>
               <Bullet>One complimentary Sunday newsletter sponsorship, unlocked after your first annual payment clears.</Bullet>
@@ -238,7 +239,7 @@ export function OrderSummary({ plan, onContinue, label, listing = "first", disab
           <h2 className="text-lg font-semibold tracking-tight text-foreground">Your order</h2>
           <ul className="mt-4 space-y-3 text-sm">
             <li className="flex justify-between gap-3"><span className="text-foreground">{isSupporter ? "No Bar Supporter" : L.title}</span><span className={listingFee ? "text-foreground" : "text-muted-foreground"}>{isSupporter ? `${SUPPORTER_TRIAL_DAYS}-day trial` : listingFee ? `$${listingFee.toFixed(2)}` : L.price}</span></li>
-            {plan.base === "clicks" && <li className="checkout-line flex justify-between gap-3"><span className="text-foreground">{pack.clicks.toLocaleString()} guaranteed clicks</span><span className="text-foreground">${pack.priceUsd}</span></li>}
+            {plan.base === "clicks" && <li className="checkout-line flex justify-between gap-3"><span className="text-foreground">{pack.clicks.toLocaleString()} guaranteed clicks</span><span className="text-foreground">{usd(packPriceUsd(pack))}</span></li>}
             {plan.newsletter && !isSupporter && <li className="checkout-line flex justify-between gap-3"><span className="text-foreground">Newsletter spot<span className="block text-xs text-muted-foreground">{newsletterDateLabel(plan.newsletterDate)}</span></span><span className="text-foreground">${nlPrice.toFixed(2)}</span></li>}
             {isSupporter && <li className="checkout-line flex justify-between gap-3"><span className="text-foreground">Sunday newsletter spot<span className="block text-xs text-muted-foreground">Unlocks after first annual payment</span></span><span className="text-muted-foreground">Complimentary</span></li>}
           </ul>
@@ -264,7 +265,7 @@ export function OrderDock({ plan, listing = "first" }: { plan: CheckoutPlan; lis
   const blocked = !!plan.newsletter && !isSupporter && (!availability.isSuccess || availability.isError || !plan.newsletterDate || !isNewsletterDateAvailable(parseISO(plan.newsletterDate), availability.data ?? []));
   const extras = [plan.base === "clicks" && `${pack.clicks.toLocaleString()} clicks`, plan.newsletter && !isSupporter && "newsletter"].filter(Boolean).join(" + ");
   const note = isSupporter
-    ? `${SUPPORTER_TRIAL_DAYS} days free, then $${SUPPORTER_PRICE_USD}/year. A card is required. Your newsletter spot unlocks after payment, not during the trial.`
+    ? `${SUPPORTER_TRIAL_DAYS} days free, then ${supporterAfterTrial(SUPPORTER_PRICE_USD)}. A card is required. Your newsletter spot unlocks after payment, not during the trial.`
     : total > 0 ? "Nothing is charged yet. You pay after your install is verified, and boosts start when we approve your listing."
     : "No card needed. We review every listing within 24 hours.";
   return (

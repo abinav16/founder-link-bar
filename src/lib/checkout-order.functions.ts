@@ -65,18 +65,15 @@ export const createOrderCheckout = createServerFn({ method: "POST" })
     }
 
     const sep = data.returnUrl.includes("?") ? "&" : "?";
-    const res = await fetch("https://live.dodopayments.com/payments", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        billing: { city: "", country: "US", state: "", street: "", zipcode: "" },
-        customer: { email, name: email },
-        payment_link: true,
-        product_cart: cart,
-        return_url: `${data.returnUrl}${sep}payment_id={payment_id}`,
-        metadata: { kind: "order", order_id: order.id, user_id: uid, startup_id: data.startupId, listing: needsListing ? "1" : "0" },
-      }),
-    });
+    const { createDodoPayment } = await import("./dodo-payment.server");
+    const res = await createDodoPayment(apiKey, {
+      billing: { city: "", country: "US", state: "", street: "", zipcode: "" },
+      customer: { email, name: email },
+      payment_link: true,
+      product_cart: cart,
+      return_url: `${data.returnUrl}${sep}payment_id={payment_id}`,
+      metadata: { kind: "order", order_id: order.id, user_id: uid, startup_id: data.startupId, listing: needsListing ? "1" : "0" },
+    }, { offer: true });
     const out = (await res.json().catch(() => null)) as { payment_link?: string; payment_id?: string } | null;
     if (!res.ok || !out?.payment_link) {
       console.error("[order] dodo", res.status, out);

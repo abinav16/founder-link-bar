@@ -4,7 +4,7 @@ import { LiveVisitorMap } from "@/components/LiveVisitorMap";
 import { CLAUDE_CONNECTOR_URL, ClaudeIcon } from "@/components/McpAnnouncement";
 import { StartupLogo } from "@/components/apply/StartupLogo";
 import { formatUsd, useBidBoard } from "@/lib/bid";
-import { CLICK_PACKS } from "@/lib/checkout-plans";
+import { CLICK_PACKS, packPriceUsd, usd } from "@/lib/checkout-plans";
 import { SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
 import { LogoOrbit, type WelcomeStartup } from "./LogoOrbit";
 
@@ -79,7 +79,7 @@ export function Extras({ startup }: { startup?: WelcomeStartup }) {
           </div>
           <h3>Guaranteed clicks</h3>
           <p>A gold spot across the network until every click you bought has arrived.</p>
-          <span className="wl-more">From ${cheapest.priceUsd} for {cheapest.clicks} clicks <ArrowRight /></span>
+          <span className="wl-more">From {usd(packPriceUsd(cheapest))} for {cheapest.clicks} clicks <ArrowRight /></span>
         </Link>
         <Link to="/startupbid" className="wl-extra is-board">
           <ol aria-label="StartupBid top startups">

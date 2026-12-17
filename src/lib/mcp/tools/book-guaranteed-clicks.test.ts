@@ -1,9 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ToolContext } from "@lovable.dev/mcp-js";
 const { checkout, client } = vi.hoisted(() => ({ checkout: vi.fn(), client: {} }));
 vi.mock("@/lib/boost-checkout.server", () => ({ boostCheckout: checkout }));
 vi.mock("../supabase", () => ({ supabaseForUser: () => client }));
 import tool from "./book-guaranteed-clicks";
+
+// Regular prices: pin the clock outside the Christmas offer.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2027, 1, 1)); });
+afterAll(() => { vi.useRealTimers(); });
+
 const startup_id = "00000000-0000-4000-8000-000000000001";
 const ctx = { getUserId: () => "owner", getUserEmail: () => "founder@example.test" } as ToolContext;
 beforeEach(() => vi.clearAllMocks());

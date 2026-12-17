@@ -32,17 +32,14 @@ export async function boostCheckout(
   if (error || !order) return { ok: false, reason: "error" };
   try {
     const sep = data.returnUrl.includes("?") ? "&" : "?";
-    const res = await fetch("https://live.dodopayments.com/payments", {
-      method: "POST", signal: AbortSignal.timeout(20000),
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        billing: { city: "", country: "US", state: "", street: "", zipcode: "" },
-        customer: { email: caller.email, name: caller.email }, payment_link: true,
-        product_cart: [{ product_id: productId, quantity: 1 }],
-        return_url: `${data.returnUrl}${sep}payment_id={payment_id}`,
-        metadata: { kind: "order", order_id: order.id, user_id: caller.userId, startup_id: data.startupId, listing: "0" },
-      }),
-    });
+    const { createDodoPayment } = await import("./dodo-payment.server");
+    const res = await createDodoPayment(apiKey, {
+      billing: { city: "", country: "US", state: "", street: "", zipcode: "" },
+      customer: { email: caller.email, name: caller.email }, payment_link: true,
+      product_cart: [{ product_id: productId, quantity: 1 }],
+      return_url: `${data.returnUrl}${sep}payment_id={payment_id}`,
+      metadata: { kind: "order", order_id: order.id, user_id: caller.userId, startup_id: data.startupId, listing: "0" },
+    }, { offer: true, signal: AbortSignal.timeout(20000) });
     const out = await res.json().catch(() => null) as { payment_link?: string; payment_id?: string } | null;
     if (!res.ok || !out?.payment_link || !out.payment_link.startsWith("https://")) throw new Error("Checkout unavailable");
     if (out.payment_id) await supabaseAdmin.from("checkout_orders").update({ dodo_payment_id: out.payment_id }).eq("id", order.id);

@@ -1,4 +1,6 @@
 import { StartupCategorySelect } from "@/components/StartupCategorySelect";
+import { OfferPrice } from "@/components/ClickPrice";
+import { supporterAfterTrial } from "@/lib/checkout-plans";
 import { isStartupCategory } from "@/lib/startup-categories";
 import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -122,7 +124,7 @@ function MembershipSection({ startup, onUpdate }: {
               </p>
             </div>
             <span className="shrink-0 rounded-full border border-amber-200 bg-amber-100/70 px-2.5 py-1 text-[10px] font-medium text-amber-800">
-              ${SUPPORTER_PRICE_USD} / year
+              <OfferPrice full={SUPPORTER_PRICE_USD} /> / year
             </span>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -134,7 +136,7 @@ function MembershipSection({ startup, onUpdate }: {
               How it works
             </a>
           </div>
-          <p className="mt-2 text-[11px] text-black/35">{SUPPORTER_TRIAL_DAYS} days free, then ${SUPPORTER_PRICE_USD}/year including tax. Card required. Cancel before the trial ends to avoid the first charge.</p>
+          <p className="mt-2 text-[11px] text-black/35">{SUPPORTER_TRIAL_DAYS} days free, then {supporterAfterTrial(SUPPORTER_PRICE_USD)} including tax. Card required. Cancel before the trial ends to avoid the first charge.</p>
         </div>
       </div>
     );

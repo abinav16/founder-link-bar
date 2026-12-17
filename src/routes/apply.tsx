@@ -1,4 +1,5 @@
 import { SiteHeader } from "@/components/SiteHeader";
+import { supporterAfterTrial } from "@/lib/checkout-plans";
 import { Button } from "@/components/ui/button";
 import { StartupCategorySelect } from "@/components/StartupCategorySelect";
 import { STARTUP_CATEGORIES, isStartupCategory } from "@/lib/startup-categories";
@@ -1526,7 +1527,7 @@ function Apply() {
               : payNow ? "Pay & submit"
               : "Submit application";
             const footnote = isSupporter
-              ? `${SUPPORTER_TRIAL_DAYS} days free, then $${SUPPORTER_PRICE_USD}/year including tax. Card required. Cancel before the trial ends to avoid a charge.`
+              ? `${SUPPORTER_TRIAL_DAYS} days free, then ${supporterAfterTrial(SUPPORTER_PRICE_USD)} including tax. Card required. Cancel before the trial ends to avoid a charge.`
               : !verified ? "Verify your install to continue. You only pay once the script is live."
               : payNow ? "Secure checkout by Dodo Payments. Boosts start when we approve your listing."
               : "Script verified. We review every listing within 24 hours.";

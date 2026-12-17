@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ClickPrice } from "@/components/ClickPrice";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -17,13 +18,13 @@ import {
   bannerTotalCents, fitsBannerSize, isValidWeeks, normalizeDestination,
 } from "@/lib/banner-ads";
 import { confirmBannerPayment, createBannerCheckout, getMyBannerCampaigns } from "@/lib/banner-ads.functions";
-import { CLICK_PACKS, NEWSLETTER_PRICE_PER_FOUNDER_USD, newsletterPriceUsd, perClick } from "@/lib/checkout-plans";
+import { CLICK_PACKS, NEWSLETTER_PRICE_PER_FOUNDER_USD, newsletterPriceUsd, perFounderLabel, offerCents, offerUsd, packPriceUsd, perClick, usd as usdAmount } from "@/lib/checkout-plans";
 
 export type Section = "banner" | "gold" | "newsletter" | "campaigns";
 
 const FORMATS: { id: Section; label: string; detail: string }[] = [
-  { id: "banner", label: "Banner ad", detail: `$${BANNER_WEEKLY_CENTS / 100} a week` },
-  { id: "gold", label: "Gold highlight", detail: `From $${CLICK_PACKS[0].priceUsd}` },
+  { id: "banner", label: "Banner ad", detail: `${usdAmount(offerUsd(BANNER_WEEKLY_CENTS / 100))} a week` },
+  { id: "gold", label: "Gold highlight", detail: `From ${usdAmount(packPriceUsd(CLICK_PACKS[0]))}` },
   { id: "newsletter", label: "Sunday newsletter", detail: "One sponsor" },
   { id: "campaigns", label: "My campaigns", detail: "Status and results" },
 ];
@@ -345,7 +346,7 @@ function BannerSection() {
         </section>
 
         <div className="cs-dock" role="region" aria-label="Order summary">
-          <div className="cs-dock-price"><strong>{usd(bannerTotalCents(weeks))}</strong><span>{weeksLabel(weeks)}<small>Paid once, plus any tax</small></span></div>
+          <div className="cs-dock-price"><strong>{usd(offerCents(bannerTotalCents(weeks)))}</strong><span>{weeksLabel(weeks)}<small>Paid once, plus any tax</small></span></div>
           <div className="cs-dock-progress" aria-label={`${doneCount} of ${todo.length} details added`} role="img">{todo.map((t) => <i key={t.id} className={t.ok ? "is-done" : ""} />)}</div>
           <button type="button" className="cs-dock-go" onClick={pay} disabled={paying || busy}>
             {paying ? <><Loader2 className="animate-spin" />Opening checkout…</> : busy ? <><Loader2 className="animate-spin" />Uploading…</> : next ? <>{next.label}<ArrowRight /></> : <>Continue to payment<ArrowRight /></>}
@@ -381,7 +382,7 @@ function GoldSection() {
         <section className="cs-step cs-intro"><h2>Stand out in gold</h2><p>Your listing turns gold on the Network and Leaderboard, and gets priority in the bar across member sites, until every click you bought arrives.</p></section>
         <section className="cs-step">
           <h3>Click packs</h3>
-          <ul className="cs-packs">{CLICK_PACKS.map((p) => <li key={p.clicks}><strong>{p.clicks.toLocaleString()} clicks</strong><span>${perClick(p).toFixed(2)} each</span><em>${p.priceUsd}</em></li>)}</ul>
+          <ul className="cs-packs">{CLICK_PACKS.map((p) => <li key={p.clicks}><strong>{p.clicks.toLocaleString()} clicks</strong><span>${perClick(p).toFixed(2)} each</span><em><ClickPrice pack={p} /></em></li>)}</ul>
           <p className="cs-note">Paid once. Bots are filtered out, so only real clicks count.</p>
         </section>
         <section className="cs-step">
@@ -410,8 +411,8 @@ function NewsletterSection() {
         <section className="cs-step">
           <h3>What it costs</h3>
           <ul className="cs-packs">
-            <li><strong>Per founder</strong><span>on the mailing list</span><em>${NEWSLETTER_PRICE_PER_FOUNDER_USD.toFixed(2)}</em></li>
-            {founders ? <li><strong>One Sunday today</strong><span>{founders.toLocaleString()} founders</span><em>${newsletterPriceUsd(founders).toFixed(2)}</em></li> : null}
+            <li><strong>Per founder</strong><span>on the mailing list</span><em>{perFounderLabel()}</em></li>
+            {founders ? <li><strong>One Sunday today</strong><span>{founders.toLocaleString()} founders</span><em>${offerUsd(newsletterPriceUsd(founders)).toFixed(2)}</em></li> : null}
           </ul>
           <p className="cs-note">The final price uses the list size at checkout. Opens and clicks aren't guaranteed.</p>
         </section>

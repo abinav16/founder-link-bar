@@ -1,6 +1,6 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { ADDITIONAL_LISTING_PRICE_USD, DEFAULT_PLAN } from "@/lib/checkout-plans";
+import { ADDITIONAL_LISTING_PRICE_USD, DEFAULT_PLAN, offerUsd, usd } from "@/lib/checkout-plans";
 import { installationAccepted, startupInput } from "../startup-rules";
 import { supabaseForUser } from "../supabase";
 
@@ -45,7 +45,7 @@ export default defineTool({
     const paymentRequired = (count ?? 0) > 0 && !credits?.length;
     if (!submit || paymentRequired) {
       const status = paymentRequired ? "payment_required" : "installation_required";
-      return { content: [{ type: "text", text: paymentRequired ? `Application saved. This additional listing requires $${ADDITIONAL_LISTING_PRICE_USD}. Install the snippet, then finish verification and payment at ${continue_url}. No charge was made.\n${snippet}` : `Application saved, not submitted. Install this snippet on your published website, then call submit_startup with startup_id=${id} and submit=true. First listing is free; approval is still required.\n${snippet}\nContinue in the app: ${continue_url}` }], structuredContent: { startup_id: id, status, snippet, continue_url, listing_fee_usd: paymentRequired ? ADDITIONAL_LISTING_PRICE_USD : 0 } };
+      return { content: [{ type: "text", text: paymentRequired ? `Application saved. This additional listing requires ${usd(offerUsd(ADDITIONAL_LISTING_PRICE_USD))}. Install the snippet, then finish verification and payment at ${continue_url}. No charge was made.\n${snippet}` : `Application saved, not submitted. Install this snippet on your published website, then call submit_startup with startup_id=${id} and submit=true. First listing is free; approval is still required.\n${snippet}\nContinue in the app: ${continue_url}` }], structuredContent: { startup_id: id, status, snippet, continue_url, listing_fee_usd: paymentRequired ? ADDITIONAL_LISTING_PRICE_USD : 0 } };
     }
     const token = ctx.getToken();
     if (!token) throw new ToolError("Reconnect your account before submitting.");

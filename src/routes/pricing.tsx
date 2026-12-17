@@ -5,7 +5,8 @@ import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { CLICK_PACKS, packSavingsPct, perClick } from "@/lib/checkout-plans";
+import { CLICK_PACKS, clickOfferActive, packPriceUsd, packSavingsPct, perClick, supporterAfterTrial, usd, XMAS_OFFER } from "@/lib/checkout-plans";
+import { ClickPrice, OfferPrice } from "@/components/ClickPrice";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/pricing")({
               "@type": "Offer",
               name: `${pack.clicks} Guaranteed Clicks`,
               description: "One-time click pack with Gold listing highlights; bot-filtered delivery after startup approval.",
-              price: String(pack.priceUsd),
+              price: String(packPriceUsd(pack)),
               priceCurrency: "USD",
               url: "https://startupbar.co/pricing",
               availability: "https://schema.org/InStock",
@@ -117,8 +118,8 @@ function PricingPage() {
 
   const plans = [
     { tag: "Start here", name: "First listing", price: "$0", unit: "forever", icon: Rocket, cta: freeCta, items: ["One startup in the network", "Your bar shown on every member site", "Public startup profile", "Impressions and clicks dashboard", "Leaderboard and network listing"] },
-    { tag: "More startups", name: "Extra listing", price: "$9.99", unit: "one time, per listing", icon: Layers, cta: extraCta, items: ["Everything in the first listing", "Another startup on the same account", "Paid once, no subscription", "Reviewed before it goes live"] },
-    { tag: "No bar needed", name: "Supporter", price: `$${SUPPORTER_PRICE_USD}`, unit: `per year after ${SUPPORTER_TRIAL_DAYS} days free`, icon: Crown, gold: true, cta: <Link to="/apply" className="pr-btn">Start free trial <ArrowRight className="size-4" /></Link>, items: ["Nothing shown on your site", "Full listing, profile and dashboard", "Gold highlight with a Supporter tag", "Average member's share of the network", "Cancel during the trial for free"] },
+    { tag: "More startups", name: "Extra listing", price: <OfferPrice full={9.99} />, unit: "one time, per listing", icon: Layers, cta: extraCta, items: ["Everything in the first listing", "Another startup on the same account", "Paid once, no subscription", "Reviewed before it goes live"] },
+    { tag: "No bar needed", name: "Supporter", price: <OfferPrice full={SUPPORTER_PRICE_USD} />, unit: clickOfferActive() ? `first year after ${SUPPORTER_TRIAL_DAYS} days free, then $${SUPPORTER_PRICE_USD}/year` : `per year after ${SUPPORTER_TRIAL_DAYS} days free`, icon: Crown, gold: true, cta: <Link to="/apply" className="pr-btn">Start free trial <ArrowRight className="size-4" /></Link>, items: ["Nothing shown on your site", "Full listing, profile and dashboard", "Gold highlight with a Supporter tag", "Average member's share of the network", "Cancel during the trial for free"] },
   ];
 
   return (
@@ -154,22 +155,23 @@ function PricingPage() {
           <div className="pr-clicks-copy">
             <p className="adx-eyebrow">Guaranteed clicks</p>
             <h2>Want more visitors? Buy clicks, once.</h2>
+            {clickOfferActive() && <p className="xmas-offer"><span aria-hidden="true">🎄</span>Christmas gift: everything is half price until 1 January. Code {XMAS_OFFER.code} is applied for you at checkout.</p>}
             <p className="adx-lead">Your startup is highlighted on the Network and Leaderboard and goes first in the bar, until every real click is delivered.</p>
             <div className="pr-packs" role="radiogroup">{CLICK_PACKS.map((c, i) => (
               <Button variant="ghost" key={c.clicks} role="radio" aria-checked={pack === i} onClick={() => setPack(i)} className="pr-pack">
-                <strong>{c.clicks.toLocaleString()}</strong><small>clicks</small><em>${c.priceUsd}</em>
+                <strong>{c.clicks.toLocaleString()}</strong><small>clicks</small><em><ClickPrice pack={c} /></em>
                 {packSavingsPct(c) > 0 && <span>Save {packSavingsPct(c)}%</span>}
               </Button>
             ))}</div>
             <div className="flex flex-wrap items-center gap-4 mt-6">
-              <Link to="/apply" className="pr-btn">Get {sel.clicks.toLocaleString()} clicks for ${sel.priceUsd} <ArrowRight className="size-4" /></Link>
+              <Link to="/apply" className="pr-btn">Get {sel.clicks.toLocaleString()} clicks for {usd(packPriceUsd(sel))} <ArrowRight className="size-4" /></Link>
               <Link to="/dashboard" className="text-sm underline underline-offset-4">Already listed? Buy from your dashboard</Link>
             </div>
           </div>
           <div className="pr-order" aria-live="polite">
             <div className="pr-order-head">
               <div><p className="pr-order-label">Your pack</p><p className="pr-order-clicks">{sel.clicks.toLocaleString()} <span>clicks</span></p></div>
-              <div className="pr-order-price"><strong>${sel.priceUsd}</strong><span>one time</span></div>
+              <div className="pr-order-price"><strong>{usd(packPriceUsd(sel))}</strong>{clickOfferActive() ? <span><s>{usd(sel.priceUsd)}</s> one time</span> : <span>one time</span>}</div>
             </div>
             <p className="pr-order-rate">${perClick(sel).toFixed(2)} per click{packSavingsPct(sel) > 0 ? ` · ${packSavingsPct(sel)}% less than 100` : ""}</p>
             <div className="pr-rates" aria-label="Price per click by pack">{CLICK_PACKS.map((c, i) => (
@@ -194,7 +196,7 @@ function PricingPage() {
           <div className="pr-facts">{[
             [ShieldCheck, "Secure checkout", "Payments run through Dodo Payments. We never see your card."],
             [Receipt, "One time payments", "Listings and click packs never renew."],
-            [Clock, `${SUPPORTER_TRIAL_DAYS} day free trial`, `Supporter is free for ${SUPPORTER_TRIAL_DAYS} days, then $${SUPPORTER_PRICE_USD} a year. Cancel anytime.`],
+            [Clock, `${SUPPORTER_TRIAL_DAYS} day free trial`, `Supporter is free for ${SUPPORTER_TRIAL_DAYS} days, then ${supporterAfterTrial(SUPPORTER_PRICE_USD)}. Cancel anytime.`],
             [DollarSign, "Prices in USD", "Taxes are calculated and shown at checkout."],
           ].map(([I, t, b]) => { const Icon = I as typeof ShieldCheck; return <div key={t as string} className="pr-fact"><Icon className="size-5" /><strong>{t as string}</strong><p>{b as string}</p></div>; })}</div>
         </section>

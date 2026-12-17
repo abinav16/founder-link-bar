@@ -541,14 +541,23 @@ serve(async (req) => {
           metadata,
         };
 
-    const res = await fetch(`${baseUrl}${endpoint}`, {
+    const send = (body: Record<string, unknown>) => fetch(`${baseUrl}${endpoint}`, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(body),
     });
+    // Christmas offer (1 December through 1 January): XMAS26 takes 50% off.
+    // If Dodo refuses the code, check out at full price rather than fail.
+    const now = new Date();
+    const xmas = now.getUTCMonth() === 11 || (now.getUTCMonth() === 0 && now.getUTCDate() === 1);
+    let res = xmas ? await send({ ...payload, discount_codes: ["XMAS26"] }) : await send(payload);
+    if (xmas && !res.ok) {
+      console.warn("Dodo refused XMAS26, retrying at full price", res.status);
+      res = await send(payload);
+    }
 
     // Dodo can reply with an empty or non-JSON body (e.g. 401/5xx from the
     // gateway). Parsing that directly threw "Unexpected end of JSON input".

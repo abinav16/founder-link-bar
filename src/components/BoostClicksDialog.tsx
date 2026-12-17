@@ -4,7 +4,8 @@ import { ArrowRight, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { CLICK_PACKS, perClick } from "@/lib/checkout-plans";
+import { CLICK_PACKS, packPriceUsd, perClick, usd } from "@/lib/checkout-plans";
+import { ClickPrice } from "@/components/ClickPrice";
 import { confirmOrderPayment, createBoostCheckout, getMyClickBoosts } from "@/lib/checkout-order.functions";
 
 const BOOSTS_KEY = ["my-click-boosts"];
@@ -86,14 +87,14 @@ export function BoostClicksButton({ startupId, startupName }: { startupId: strin
                   className={`rounded-2xl border p-4 text-left transition-colors ${sel ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/40"}`}
                 >
                   <div className="text-sm font-semibold">{p.clicks.toLocaleString()} clicks</div>
-                  <div className="mt-0.5 text-lg font-semibold">${p.priceUsd}</div>
+                  <div className="mt-0.5 text-lg font-semibold"><ClickPrice pack={p} /></div>
                   <div className="text-xs text-muted-foreground">${perClick(p).toFixed(2)} per click{p.popular ? " · Most chosen" : ""}</div>
                 </button>
               );
             })}
           </div>
           <Button type="button" onClick={pay} disabled={busy} className="h-12 w-full rounded-full text-[15px]">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : `Pay $${CLICK_PACKS.find((p) => p.clicks === clicks)?.priceUsd} once`}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : `Pay ${usd(packPriceUsd(CLICK_PACKS.find((p) => p.clicks === clicks) ?? CLICK_PACKS[0]))} once`}
           </Button>
         </DialogContent>
       </Dialog>

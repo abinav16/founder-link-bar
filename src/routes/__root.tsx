@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ChristmasTouch } from "@/components/ChristmasTouch";
 import {
   Outlet,
   Link,
@@ -212,6 +213,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
+      <ChristmasTouch />
       <BackToTop />
       <GoogleOneTap />
       <Toaster />

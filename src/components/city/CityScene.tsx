@@ -6,6 +6,7 @@ import { EffectComposer, N8AO, SMAA } from "@react-three/postprocessing";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { StartupFavicon } from "@/components/StartupFavicon";
+import { isChristmasSeason } from "@/components/ChristmasTouch";
 
 /** The fields the scene needs from a StartupBAR startup. */
 export type CityStartup = {
@@ -23,9 +24,11 @@ type Startup = CityStartup;
 // pill tower wearing a black StartupBar bar with its name, standing in a
 // curved amphitheatre around a pill-shaped reflecting pool.
 // ---------------------------------------------------------------------------
-const HAZE = "#f3f2ef";
-const GROUND = "#eceae5";
-const PATH = "#e2dfd8";
+// December turns the city wintry: snowy ground, pines, lights and a tree.
+const XMAS = isChristmasSeason();
+const HAZE = XMAS ? "#eef2f6" : "#f3f2ef";
+const GROUND = XMAS ? "#f9fbfd" : "#eceae5";
+const PATH = XMAS ? "#e9eef4" : "#e2dfd8";
 const CLAY = ["#f6f5f2", "#efede8", "#e9e6e0", "#f2efe9", "#e4e1da"];
 const TINTS = ["#dfe3d8", "#e8e0d3", "#dde2e4"];
 
@@ -404,6 +407,7 @@ function ClayTown({ layout }: { layout: Layout }) {
       const R = Math.hypot(dx, dz);
       const a = Math.atan2(dx, -dz);
       if (R < R0 - 3 + pad) return true; // plaza + pool
+      if (XMAS && XMAS_TREES(layout).some((t) => Math.hypot(x - t.x, z - t.z) < 7 + pad)) return true;
       for (const b of boards) {
         // Clearing around each billboard, in the board's own frame.
         const lx = (x - b.x) * Math.cos(b.rotY) - (z - b.z) * Math.sin(b.rotY);
@@ -414,8 +418,9 @@ function ClayTown({ layout }: { layout: Layout }) {
     };
     const tree = (x: number, z: number, s: number) => {
       trunks.push(new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s)));
-      crowns.push(new THREE.Matrix4().compose(new THREE.Vector3(x, 1.9 * s, z), new THREE.Quaternion(), new THREE.Vector3(s, s * 1.1, s)));
-      crownC.push(new THREE.Color(rand() < 0.7 ? "#d6ded0" : "#f1f0ec"));
+      crowns.push(new THREE.Matrix4().compose(new THREE.Vector3(x, (XMAS ? 2.45 : 1.9) * s, z), new THREE.Quaternion(), new THREE.Vector3(s, s * 1.1, s)));
+      const c = rand();
+      crownC.push(new THREE.Color(XMAS ? (c < 0.18 ? "#eef3f2" : c < 0.55 ? "#2f5e47" : c < 0.85 ? "#3b6c52" : "#264f3d") : c < 0.7 ? "#d6ded0" : "#f1f0ec"));
     };
     const CELL = 6.2;
     const behind = focal.z - outerR - 10;
@@ -472,7 +477,7 @@ function ClayTown({ layout }: { layout: Layout }) {
         <meshStandardMaterial color="#d6d1c8" roughness={0.95} />
       </instancedMesh>
       <instancedMesh ref={crown} args={[undefined, undefined, data.crowns.length]} castShadow receiveShadow>
-        <sphereGeometry args={[1, 18, 14]} />
+        {XMAS ? <coneGeometry args={[1.05, 2.7, 12]} /> : <sphereGeometry args={[1, 18, 14]} />}
         <meshStandardMaterial roughness={0.95} />
       </instancedMesh>
     </group>
@@ -1102,6 +1107,164 @@ function CameraRig({
   return null;
 }
 
+
+// ---------------------------------------------------------------------------
+// Christmas (only in season; see isChristmasSeason)
+// ---------------------------------------------------------------------------
+/** Just behind each ad board, so the trees peek over them and hide no tower. */
+const XMAS_TREES = (layout: Layout) => billboardSpots(layout).map((b) => ({ x: b.x - b.normal.x * 5, z: b.z - b.normal.z * 5 }));
+const BULB_COLORS = ["#ff3b3b", "#ffd27a", "#3fd17a", "#ffffff"];
+
+/** A ring of fairy lights round the top of every tower, twinkling softly. */
+function TowerLights({ layout }: { layout: Layout }) {
+  const sets = useMemo(() => {
+    const per: THREE.Matrix4[][] = BULB_COLORS.map(() => []);
+    const up = new THREE.Vector3(0, 1, 0);
+    const straight = T_LEN;
+    const R = T_OUT + 0.08;
+    const perim = 2 * straight + 2 * Math.PI * R;
+    const N = 26;
+    for (const t of layout.towers) for (const y of [t.h - 0.42, t.h * 0.42]) {
+      for (let k = 0; k < N; k++) {
+        let d = (k / N) * perim, lx: number, lz: number;
+        if (d < straight) { lx = -straight / 2 + d; lz = R; }
+        else if ((d -= straight) < Math.PI * R) { const a = Math.PI / 2 - d / R; lx = straight / 2 + Math.cos(a) * R; lz = Math.sin(a) * R; }
+        else if ((d -= Math.PI * R) < straight) { lx = straight / 2 - d; lz = -R; }
+        else { d -= straight; const a = -Math.PI / 2 - d / R; lx = -straight / 2 + Math.cos(a) * R; lz = Math.sin(a) * R; }
+        const v = new THREE.Vector3(lx, y, lz).applyAxisAngle(up, t.rotY);
+        per[k % BULB_COLORS.length].push(new THREE.Matrix4().makeTranslation(t.x + v.x, v.y, t.z + v.z));
+      }
+    }
+    return per;
+  }, [layout]);
+  const refs = [useRef<THREE.InstancedMesh>(null), useRef<THREE.InstancedMesh>(null), useRef<THREE.InstancedMesh>(null), useRef<THREE.InstancedMesh>(null)];
+  useInstances(refs[0], sets[0]); useInstances(refs[1], sets[1]); useInstances(refs[2], sets[2]); useInstances(refs[3], sets[3]);
+  const mats = useMemo(() => BULB_COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, transparent: true })), []);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    mats.forEach((m, i) => { m.opacity = 0.55 + 0.45 * Math.max(0, Math.sin(t * 1.6 + i * 1.7)); });
+  });
+  return (
+    <group>
+      {sets.map((set, i) => (
+        <instancedMesh key={i} ref={refs[i]} args={[undefined, mats[i], set.length]}>
+          <sphereGeometry args={[0.19, 8, 6]} />
+        </instancedMesh>
+      ))}
+    </group>
+  );
+}
+
+/** The town's Christmas tree, with a star and baubles. */
+function ChristmasTree({ x, z }: { x: number; z: number }) {
+  const tiers = [
+    { y: 4.2, r: 4.3, h: 5.6 },
+    { y: 7.4, r: 3.4, h: 5 },
+    { y: 10.2, r: 2.5, h: 4.3 },
+    { y: 12.7, r: 1.6, h: 3.4 },
+  ];
+  const baubles = useMemo(() => {
+    const rand = rng(1225);
+    const per: THREE.Matrix4[][] = BULB_COLORS.map(() => []);
+    for (const tier of tiers) {
+      for (let k = 0; k < 14; k++) {
+        const f = rand();
+        const y = tier.y - tier.h / 2 + f * tier.h * 0.8;
+        const rr = tier.r * (1 - (y - (tier.y - tier.h / 2)) / tier.h) + 0.15;
+        const a = rand() * Math.PI * 2;
+        per[k % BULB_COLORS.length].push(new THREE.Matrix4().makeTranslation(x + Math.cos(a) * rr, y, z + Math.sin(a) * rr));
+      }
+    }
+    return per;
+  }, [x, z]);
+  const refs = [useRef<THREE.InstancedMesh>(null), useRef<THREE.InstancedMesh>(null), useRef<THREE.InstancedMesh>(null), useRef<THREE.InstancedMesh>(null)];
+  useInstances(refs[0], baubles[0]); useInstances(refs[1], baubles[1]); useInstances(refs[2], baubles[2]); useInstances(refs[3], baubles[3]);
+  const star = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => { if (star.current) star.current.rotation.y = clock.elapsedTime * 0.6; });
+  return (
+    <group>
+      <mesh position={[x, 0.8, z]} castShadow>
+        <cylinderGeometry args={[0.55, 0.7, 1.6, 12]} />
+        <meshStandardMaterial color="#6b4a33" roughness={0.9} />
+      </mesh>
+      {tiers.map((t, i) => (
+        <group key={i}>
+          <mesh position={[x, t.y, z]} castShadow receiveShadow>
+            <coneGeometry args={[t.r, t.h, 24]} />
+            <meshStandardMaterial color={i % 2 ? "#2c5a43" : "#24503b"} roughness={0.85} />
+          </mesh>
+          {/* A dusting of snow on each tier */}
+          <mesh position={[x, t.y + t.h * 0.18, z]}>
+            <coneGeometry args={[t.r * 0.64, t.h * 0.64, 24]} />
+            <meshStandardMaterial color="#f4f8fb" roughness={1} transparent opacity={0.55} />
+          </mesh>
+        </group>
+      ))}
+      {baubles.map((set, i) => (
+        <instancedMesh key={i} ref={refs[i]} args={[undefined, undefined, set.length]}>
+          <sphereGeometry args={[0.26, 12, 10]} />
+          <meshBasicMaterial color={BULB_COLORS[i]} toneMapped={false} />
+        </instancedMesh>
+      ))}
+      <mesh ref={star} position={[x, 15, z]}>
+        <octahedronGeometry args={[0.8, 0]} />
+        <meshBasicMaterial color="#fff3c4" toneMapped={false} />
+      </mesh>
+      <pointLight position={[x, 15, z]} color="#ffe6a8" intensity={18} distance={18} />
+    </group>
+  );
+}
+
+/** Snow drifting down over the whole city. */
+function CitySnow({ layout }: { layout: Layout }) {
+  const COUNT = COARSE ? 900 : 2200;
+  const W = layout.outerR * 2 + 120;
+  const H = 70;
+  const { geo, speed } = useMemo(() => {
+    const rand = rng(77);
+    const pos = new Float32Array(COUNT * 3);
+    const speed = new Float32Array(COUNT);
+    for (let i = 0; i < COUNT; i++) {
+      pos[i * 3] = layout.focal.x + (rand() - 0.5) * W;
+      pos[i * 3 + 1] = rand() * H;
+      pos[i * 3 + 2] = layout.focal.z + (rand() - 0.6) * W;
+      speed[i] = 1.2 + rand() * 1.6;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    return { geo, speed };
+  }, [layout, COUNT, W]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const dot = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g = c.getContext("2d")!;
+    const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(0.5, "rgba(255,255,255,0.8)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 32, 32);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  useFrame(({ clock }, dt) => {
+    const a = geo.attributes.position as THREE.BufferAttribute;
+    const p = a.array as Float32Array;
+    const t = clock.elapsedTime;
+    const step = Math.min(dt, 0.05);
+    for (let i = 0; i < COUNT; i++) {
+      p[i * 3 + 1] -= speed[i] * step;
+      p[i * 3] += Math.sin(t * 0.7 + i) * 0.4 * step;
+      if (p[i * 3 + 1] < 0) p[i * 3 + 1] += H;
+    }
+    a.needsUpdate = true;
+  });
+  return (
+    <points geometry={geo} frustumCulled={false}>
+      <pointsMaterial map={dot} size={0.45} sizeAttenuation transparent depthWrite={false} color="#ffffff" opacity={0.95} />
+    </points>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Scene
 // ---------------------------------------------------------------------------
@@ -1166,6 +1329,7 @@ export default function CityScene({
       </mesh>
       <Plaza layout={layout} stats={stats} onPoolClick={() => { onSelect(null); setBoardIdx(poolIdx); }} />
       <ClayTown layout={layout} />
+      {XMAS && view === "home" && <><TowerLights layout={layout} />{XMAS_TREES(layout).map((t, i) => <ChristmasTree key={i} x={t.x} z={t.z} />)}<CitySnow layout={layout} /></>}
       <Pods layout={layout} />
       {plaques.map((pl, i) => (
         <Plaque key={i} spot={spots[2 + i]} plaque={pl} focused={boardIdx === 2 + i} onFocus={() => { onSelect(null); setBoardIdx(2 + i); }} />

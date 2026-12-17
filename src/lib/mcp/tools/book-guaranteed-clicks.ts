@@ -1,6 +1,6 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { findPack } from "@/lib/checkout-plans";
+import { findPack, packPriceUsd, usd } from "@/lib/checkout-plans";
 import { supabaseForUser } from "../supabase";
 
 export default defineTool({
@@ -24,8 +24,8 @@ export default defineTool({
       ? "Choose an approved, non-banned startup in your account. No charge was made."
       : "Checkout is unavailable. Retry or choose Guaranteed Clicks from your dashboard. No charge was made.");
     return {
-      content: [{ type: "text", text: `${clicks} Guaranteed Clicks — $${pack.priceUsd} USD once. Open this secure link to review and pay: ${result.paymentLink}\nNo charge has been made. Delivery starts only after verified payment. Clicks do not guarantee signups or revenue. Use get_campaign_status to check progress after payment.` }],
-      structuredContent: { startup_id, clicks, price_cents: pack.priceUsd * 100, currency: "USD", status: "awaiting_payment", payment_url: result.paymentLink },
+      content: [{ type: "text", text: `${clicks} Guaranteed Clicks — ${usd(packPriceUsd(pack))} USD once. Open this secure link to review and pay: ${result.paymentLink}\nNo charge has been made. Delivery starts only after verified payment. Clicks do not guarantee signups or revenue. Use get_campaign_status to check progress after payment.` }],
+      structuredContent: { startup_id, clicks, price_cents: Math.round(packPriceUsd(pack) * 100), currency: "USD", status: "awaiting_payment", payment_url: result.paymentLink },
     };
   },
 });

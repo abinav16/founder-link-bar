@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { isChristmasSeason } from "@/components/ChristmasTouch";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -109,6 +110,7 @@ function Landing() {
         <section className="wl-hero">
           <LogoOrbit startups={startups} variant="rings" />
           <div className="wl-hero-copy">
+            {isChristmasSeason() && <div className="xmas-hero"><span aria-hidden="true">🎄</span>Merry Christmas from StartupBar</div>}
             <h1>Founders helping founders get their first traffic.</h1>
             <p>Put a small bar on your site. Your startup appears on theirs.</p>
             <form onSubmit={(e) => { e.preventDefault(); void goApply(); }}>

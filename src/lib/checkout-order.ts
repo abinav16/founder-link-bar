@@ -1,6 +1,7 @@
 // Pure order pricing for the combined /apply checkout (browser and server safe).
 import { ADDITIONAL_LISTING_PRICE_USD, findPack, NEWSLETTER_PRICE_PER_FOUNDER_USD } from "./checkout-plans";
 import { parseNewsletterDate } from "./newsletter-slots";
+import { packPriceUsd } from "./checkout-plans";
 
 export type OrderPlanInput = { base?: string; clicks?: number; newsletter?: boolean; newsletterDate?: string };
 
@@ -22,7 +23,7 @@ export function buildOrderLines(plan: OrderPlanInput, o: { needsListing: boolean
     const pack = findPack(Number(plan.clicks));
     if (!pack) return null;
     clicks = pack.clicks;
-    items.push({ kind: "clicks", cents: pack.priceUsd * 100, productEnv: CLICK_ENV[pack.clicks] });
+    items.push({ kind: "clicks", cents: Math.round(packPriceUsd(pack) * 100), productEnv: CLICK_ENV[pack.clicks] });
   }
   if (plan.newsletter === true) {
     newsletterDate = parseNewsletterDate(plan.newsletterDate) ?? null;

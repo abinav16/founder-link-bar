@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo } from "react";
+import { offerUsd, usd } from "@/lib/checkout-plans";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, Loader2, Mail, Monitor, Smartphone } from "lucide-react";
 import { BannerCreative } from "@/components/BannerAd";
@@ -98,7 +99,7 @@ function CityPreview({ banner }: { banner: StageBanner }) {
   const { data, isError } = useQuery({ queryKey: ["city-preview"], queryFn: () => getNetworkDashboard({}), staleTime: 300_000 });
   const startups = useMemo(() => (data?.recentStartups ?? []).filter((s) => (s.impressions_24h ?? 0) > 0), [data]);
   const image = useMemo(() => banner.desktop || namePlate(banner.name), [banner.desktop, banner.name]);
-  const billboard = useMemo<CityBillboard>(() => ({ id: "preview", image, label: banner.name || "Your ad here", price: `$${BANNER_WEEKLY_CENTS / 100}`, sponsored: Boolean(image), onClick: noop }), [image, banner.name]);
+  const billboard = useMemo<CityBillboard>(() => ({ id: "preview", image, label: banner.name || "Your ad here", price: usd(offerUsd(BANNER_WEEKLY_CENTS / 100)), sponsored: Boolean(image), onClick: noop }), [image, banner.name]);
   const waiting = <div className="cs-city-wait">{isError ? "The city didn't load. Your banner will still run there." : <><Loader2 className="animate-spin" /> Opening the city…</>}</div>;
   return (
     <div className="cs-city" role="img" aria-label={`Startup City billboard showing ${banner.name || "your ad"}`}>

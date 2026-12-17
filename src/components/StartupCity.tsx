@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { offerUsd, usd } from "@/lib/checkout-plans";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, Minus, Plus, RotateCcw, Rotate3D } from "lucide-react";
@@ -60,7 +61,7 @@ export default function StartupCity({ startups: all, stats }: { startups: Startu
         id: "house",
         image: null,
         label: "Your ad here",
-        price: `$${BANNER_WEEKLY_CENTS / 100}`,
+        price: usd(offerUsd(BANNER_WEEKLY_CENTS / 100)),
         sponsored: false,
         onClick: () => navigate({ to: "/advertise/new", search: { type: "banner" } }),
       }, [ad, navigate]);
