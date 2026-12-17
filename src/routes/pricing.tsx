@@ -5,7 +5,7 @@ import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { CLICK_PACKS, clickOfferActive, packPriceUsd, packSavingsPct, perClick, supporterAfterTrial, usd, XMAS_OFFER } from "@/lib/checkout-plans";
+import { CLICK_PACKS, clickOfferActive, offerUsd, packPriceUsd, packSavingsPct, perClick, supporterAfterTrial, usd, XMAS_OFFER } from "@/lib/checkout-plans";
 import { ClickPrice, OfferPrice, XmasTag } from "@/components/ClickPrice";
 
 export const Route = createFileRoute("/pricing")({
@@ -203,7 +203,7 @@ function PricingPage() {
         </section>
 
         <section className="adx-wrap adx-faq"><h2>Questions</h2><div>{[
-          ["How do I pay for an extra listing?", "Sign in, open Apply and add your startup. If you already have a listing, you pay $9.99 at a secure Dodo checkout and it is submitted for review automatically."],
+          ["How do I pay for an extra listing?", `Sign in, open Apply and add your startup. If you already have a listing, you pay ${usd(offerUsd(9.99))} at a secure Dodo checkout and it is submitted for review automatically.`],
           ["When do guaranteed clicks start?", "Delivery starts when your startup is approved. Your gold highlight stays on until the full pack is delivered."],
           ["What does Supporter include?", "You are listed without showing the bar on your site. You get an average member's share of the network and a gold highlight, not extra reach or leaderboard position."],
           ["Can I get a refund?", "Payments are final. If something you paid for did not appear, email hello@startupbar.co with your receipt and we will fix it at no extra cost."],

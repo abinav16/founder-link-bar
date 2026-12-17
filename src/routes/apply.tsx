@@ -528,7 +528,7 @@ function Apply() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         if (performance.now() < previewClickUntil.current) return;
-        const header = document.querySelector(".site-header");
+        const header = document.querySelector(".site-top") ?? document.querySelector(".site-header");
         const boundary = (header?.getBoundingClientRect().bottom ?? 140) + 180;
         let focus: PreviewFocus = "site";
         document.querySelectorAll<HTMLElement>('[data-preview-section][data-preview-selected="true"]').forEach((section) => {

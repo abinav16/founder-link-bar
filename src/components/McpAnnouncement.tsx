@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import type React from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,43 +15,17 @@ export function ClaudeIcon({ size, className }: { size: number; className?: stri
   return missing ? null : <img ref={ref} src={claudeIcon.url} alt="" width={size} height={size} className={className} onError={() => setMissing(true)} />;
 }
 
-const message = <span className="mcp-ticker-text"><strong>StartupBar is an official Claude connector.</strong> <span className="mcp-ticker-sub">Your startups. Your stats. Inside your AI assistant.</span></span>;
 const offer = <span className="mcp-ticker-text"><strong>Christmas gift: 50% off everything.</strong> <span className="mcp-ticker-sub">Clicks, listings, Supporter and ads, until 1 January.</span></span>;
 
-const SLIDE_MS = 6000;
-
-// On phones the message scrolls like a station sign; the second copy makes the loop seamless.
-const ticker = (m: React.ReactNode) => <p><span className="mcp-ticker">{m}<span className="mcp-ticker-copy" aria-hidden="true">{m}</span></span></p>;
-
-/** The strip under the header. During the Christmas offer it takes turns between the Claude connector and the offer. */
+/** The strip under the header: the Christmas offer while it runs, nothing otherwise. On phones the message scrolls; the second copy makes the loop seamless. */
 export function McpAnnouncement() {
-  const showOffer = clickOfferActive();
-  const [slide, setSlide] = useState(0);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    if (!showOffer || paused) return;
-    const t = window.setInterval(() => setSlide((n) => (n + 1) % 2), SLIDE_MS);
-    return () => window.clearInterval(t);
-  }, [showOffer, paused]);
-  const on = (i: number) => !showOffer || slide === i;
-
-  return <aside className="mcp-announcement" aria-label="Announcements"
-    onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-    onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-    <div className="mcp-slides">
-      <div className="mcp-announcement-inner mcp-slide" data-on={on(0)} aria-hidden={!on(0)} inert={!on(0) || undefined}>
-        <span className="mcp-announcement-icon" aria-hidden="true"><ClaudeIcon size={20} className="mcp-announcement-logo" /></span>
-        {ticker(message)}
-        <Button asChild variant="ghost" className="mcp-announcement-link"><Link to="/docs/mcp">Setup guide <ArrowUpRight size={16} /></Link></Button>
-      </div>
-      {showOffer && (
-        <div className="mcp-announcement-inner mcp-slide" data-on={on(1)} aria-hidden={!on(1)} inert={!on(1) || undefined}>
-          <span className="mcp-announcement-icon mcp-announcement-tree" aria-hidden="true">🎄</span>
-          {ticker(offer)}
-          <Button asChild variant="ghost" className="mcp-announcement-link"><Link to="/pricing">See prices <ArrowUpRight size={16} /></Link></Button>
-          <span className="mcp-announcement-guide mcp-announcement-code">Code {XMAS_OFFER.code} applied for you</span>
-        </div>
-      )}
+  if (!clickOfferActive()) return null;
+  return <aside className="mcp-announcement" aria-label="Christmas offer">
+    <div className="mcp-announcement-inner">
+      <span className="mcp-announcement-icon mcp-announcement-tree" aria-hidden="true">🎄</span>
+      <p><span className="mcp-ticker">{offer}<span className="mcp-ticker-copy" aria-hidden="true">{offer}</span></span></p>
+      <Button asChild variant="ghost" className="mcp-announcement-link"><Link to="/pricing">See prices <ArrowUpRight size={16} /></Link></Button>
+      <span className="mcp-announcement-guide mcp-announcement-code">Code {XMAS_OFFER.code} applied for you</span>
     </div>
   </aside>;
 }

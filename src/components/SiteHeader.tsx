@@ -100,7 +100,7 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
   const closeAll = () => { setAdvertiseOpen(false); setMenuOpen(false); };
 
   return (
-    <>
+    <div className="site-top">
       <header className={cn("site-header", (scrolled || menuOpen) && "is-raised")} suppressHydrationWarning>
         <div className="sh-row">
           <Link to="/" className="sh-logo"><i aria-hidden="true" />StartupBar</Link>
@@ -179,6 +179,6 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
         {children}
       </header>
       <McpAnnouncement />
-    </>
+    </div>
   );
 }

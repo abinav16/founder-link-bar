@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { CLAUDE_CONNECTOR_URL } from "@/components/McpAnnouncement";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -44,6 +45,8 @@ export function SiteFooter() {
             <Link to="/apply" className="hover:text-black transition-colors">Apply</Link>
             <Link to="/pricing" className="hover:text-black transition-colors">Pricing</Link>
             <Link to="/faq" className="hover:text-black transition-colors">FAQ</Link>
+            <a href={CLAUDE_CONNECTOR_URL} target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors">Add to Claude</a>
+            <Link to="/docs/mcp" className="hover:text-black transition-colors">Claude setup guide</Link>
             <Link to="/startupbid" className="hover:text-black transition-colors">StartupBid</Link>
 
             <Link to="/privacy" className="hover:text-black transition-colors">Privacy</Link>

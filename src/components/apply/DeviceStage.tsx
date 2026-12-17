@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 export function StageRail({ children }: { children: ReactNode }) {
   const [top, setTop] = useState<number | null>(null);
   useLayoutEffect(() => {
-    const header = document.querySelector(".site-header");
+    const header = document.querySelector(".site-top") ?? document.querySelector(".site-header");
     if (!header) return;
     const measure = () => setTop(Math.round(Math.max(0, header.getBoundingClientRect().bottom) + 20));
     measure();
