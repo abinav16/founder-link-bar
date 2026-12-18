@@ -16,6 +16,7 @@ import { getLeaderboard, type LeaderboardRow } from "@/lib/leaderboard.functions
 import { BANNER_WEEKLY_CENTS } from "@/lib/banner-ads";
 
 import type { StartupCard, NetworkStats } from "@/lib/network-dashboard.functions";
+import { cityStartups } from "@/lib/city-startups";
 
 // The 3D high street: a pill-shaped island where every startup is a small shop.
 const CityScene = lazy(() => import("@/components/city/CityScene"));
@@ -23,8 +24,8 @@ const CityScene = lazy(() => import("@/components/city/CityScene"));
 const compact = (n: number) => Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
 export default function StartupCity({ startups: all, stats }: { startups: StartupCard[]; stats: NetworkStats }) {
-  // Only live startups get a tower: same rule as "sites active" (bar served in the last 24h).
-  const startups = useMemo(() => all.filter((s) => (s.impressions_24h ?? 0) > 0), [all]);
+  // Every approved listing belongs in the city, even before its first view.
+  const startups = useMemo(() => cityStartups(all), [all]);
   const [rotate, setRotate] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [command, setCommand] = useState<CameraCommand>({ kind: "reset", nonce: 0 });
@@ -118,7 +119,7 @@ export default function StartupCity({ startups: all, stats }: { startups: Startu
   const plaques = useMemo(() => (bidBoard.isLoading ? [] : [seenPlaque, topBid, givenPlaque]), [bidBoard.isLoading, seenPlaque, topBid, givenPlaque]);
 
   const poolStats = useMemo<CityStat[]>(() => [
-    { value: String(startups.length), label: "Active startups" },
+    { value: String(startups.length), label: "Approved startups" },
     { value: compact(stats.totalImpressions), label: "Impressions" },
     { value: compact(stats.totalClicks), label: "Clicks" },
   ], [startups.length, stats.totalImpressions, stats.totalClicks]);
@@ -127,7 +128,7 @@ export default function StartupCity({ startups: all, stats }: { startups: Startu
     <h2 className="sr-only">Startup City</h2>
     <ul className="sr-only">{poolStats.map((st) => <li key={st.label}>{st.value} {st.label}</li>)}</ul>
     <div className="city-shell">
-      <div className="city-stage" role="img" aria-label={`3D city with ${startups.length} active startup towers`}>
+      <div className="city-stage" role="img" aria-label={`3D city with ${startups.length} approved startup towers`}>
         <NoWebGLBoundary><Suspense fallback={<div className="city-loading" />}>
           <div className="city-view"><CityScene startups={startups} selectedId={selectedId} onSelect={setSelectedId} autoRotate={rotate} command={command} billboard={billboard} plaques={plaques} stats={poolStats} /></div>
         </Suspense></NoWebGLBoundary>
