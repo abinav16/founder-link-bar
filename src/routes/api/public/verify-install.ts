@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { collectScriptUrls, hasNativeWidgetFrame, isSameSite } from "@/lib/widget-install-evidence";
+import { collectScriptUrls, hasNativeWidgetFrame, isSameSite, stripHtmlComments } from "@/lib/widget-install-evidence";
 
 const PRIVATE_IP_RE = /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|127\.|0\.|169\.254\.|::1$|fc|fd)/i;
 
@@ -74,7 +74,8 @@ export const Route = createFileRoute("/api/public/verify-install")({
           let installedId: string | null = null;
           let idMismatch = false;
 
-          let html = await res.text();
+          const rawHtml = await res.text();
+          let html = stripHtmlComments(rawHtml);
 
           // Some sites (Vite/React/Next/Remix SPAs) don't put the snippet in
           // the served HTML at all — the app bundle injects the loader at
@@ -117,7 +118,7 @@ export const Route = createFileRoute("/api/public/verify-install")({
               try {
                 const fbRes = await fetchPage(fb.href);
                 if (fbRes.ok) {
-                  const fbHtml = await fbRes.text();
+                  const fbHtml = stripHtmlComments(await fbRes.text());
                   if (markerRe.test(fbHtml)) {
                     res = fbRes;
                     html = fbHtml;
@@ -141,6 +142,9 @@ export const Route = createFileRoute("/api/public/verify-install")({
             html.includes("startupbar.co/widget") ||
             html.includes("widget/loader.js") ||
             html.includes("data-startup-id");
+
+          // The code is on the page but switched off inside a comment.
+          const commentedOut = !installed && markerRe.test(rawHtml);
 
           // Defense-in-depth: only flag "Hidden (CSS)" when CSS actually
           // targets our widget. The previous heuristic scanned the 400 chars
@@ -350,6 +354,7 @@ export const Route = createFileRoute("/api/public/verify-install")({
           return Response.json(
             {
               installed,
+              commentedOut,
               trackMode,
               suspicious,
               cspBlocked,

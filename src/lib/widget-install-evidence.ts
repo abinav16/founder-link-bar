@@ -4,6 +4,14 @@ export function hasNativeWidgetFrame(html: string): boolean {
 }
 
 /**
+ * Browsers never run code inside an HTML comment, so it proves nothing.
+ * Scripts are matched first: a "<!--" inside a script is not a comment.
+ */
+export function stripHtmlComments(html: string): string {
+  return html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>|<!--[\s\S]*?-->/gi, (part) => (part.startsWith("<!--") ? "" : part));
+}
+
+/**
  * A heartbeat is sent by the running widget itself, so a recent one proves
  * the bar is installed even when a static page scan cannot see it (bundled
  * SPA loaders, modulepreload chunks, installs only on inner pages).

@@ -41,6 +41,47 @@ export function safeSnippetUrl(raw: string): URL | null {
   } catch { return null; }
 }
 
+export class PageError extends Error {
+  constructor(message: string, readonly status: number | null = null) { super(message); }
+}
+
+/** Reads one text file safely: checked redirects, a size cap and the final URL. */
+export async function fetchText(start: URL, type: RegExp, fetcher: typeof fetch = fetch): Promise<{ text: string; url: URL }> {
+  let url = start;
+  for (let redirect = 0; redirect <= 3; redirect++) {
+    const response = await fetcher(url.href, {
+      redirect: 'manual',
+      headers: { 'User-Agent': 'StartupBar-Verifier/1.0 (+https://startupbar.co)', Accept: 'text/html,*/*;q=0.5' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      const next = location ? safeSnippetUrl(new URL(location, url).href) : null;
+      if (!next || redirect === 3) throw new PageError('Unsafe or excessive redirect');
+      url = next;
+      continue;
+    }
+    if (!response.ok || !type.test(response.headers.get('content-type') ?? '')) throw new PageError('Page unavailable', response.status);
+    // Limit response reading, rather than buffering an arbitrary-size site.
+    const reader = response.body?.getReader();
+    if (!reader) throw new PageError('Empty response');
+    const decoder = new TextDecoder();
+    let text = '', bytes = 0;
+    try {
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        bytes += chunk.value.byteLength;
+        if (bytes > 2_000_000) throw new PageError('Page too large');
+        text += decoder.decode(chunk.value, { stream: true });
+      }
+      text += decoder.decode();
+    } finally { await reader.cancel(); }
+    return { text, url };
+  }
+  throw new PageError('Unsafe or excessive redirect');
+}
+
 export async function checkLatestSnippet(
   startupId: string,
   websiteUrl: string,
@@ -56,39 +97,8 @@ export async function checkLatestSnippet(
   let complete = true;
   for (const start of urls) {
     try {
-      let url = start;
-      for (let redirect = 0; redirect <= 3; redirect++) {
-        const response = await fetcher(url.href, {
-          redirect: 'manual',
-          headers: { 'User-Agent': 'StartupBar-Verifier/1.0 (+https://startupbar.co)', Accept: 'text/html' },
-          signal: AbortSignal.timeout(5000),
-        });
-        if (response.status >= 300 && response.status < 400) {
-          const location = response.headers.get('location');
-          const next = location ? safeSnippetUrl(new URL(location, url).href) : null;
-          if (!next || redirect === 3) throw new Error('Unsafe or excessive redirect');
-          url = next;
-          continue;
-        }
-        if (!response.ok || !(response.headers.get('content-type') ?? '').includes('text/html')) throw new Error('Page unavailable');
-        // Limit response reading, rather than buffering an arbitrary-size site.
-        const reader = response.body?.getReader();
-        if (!reader) throw new Error('Empty response');
-        const decoder = new TextDecoder();
-        let html = '', bytes = 0;
-        try {
-          while (true) {
-            const chunk = await reader.read();
-            if (chunk.done) break;
-            bytes += chunk.value.byteLength;
-            if (bytes > 2_000_000) throw new Error('Page too large');
-            html += decoder.decode(chunk.value, { stream: true });
-          }
-          html += decoder.decode();
-        } finally { await reader.cancel(); }
-        if (hasLatestSnippet(html, startupId)) return { detected: true, complete: true, sourceUrl: url.href };
-        break;
-      }
+      const { text, url } = await fetchText(start, /text\/html/i, fetcher);
+      if (hasLatestSnippet(text, startupId)) return { detected: true, complete: true, sourceUrl: url.href };
     } catch { complete = false; }
   }
   return { detected: false, complete, sourceUrl: null };

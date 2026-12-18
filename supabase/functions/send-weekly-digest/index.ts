@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
 import { escapeHtml, shell, section } from "./template.ts";
 import { FROM, appEmailCc } from "./delivery.ts";
 import { checkLatestSnippet, needsSnippetReminder } from "./snippet.ts";
+import { pauseMissingBars } from "./pause.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -106,6 +107,13 @@ serve(async (req) => {
 
   try {
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+    // Separate from the digest: a failure here must never stop the weekly emails.
+    let pause: unknown = null;
+    if (!testEmail) {
+      try { pause = await pauseMissingBars(admin, RESEND_API_KEY); }
+      catch (e) { console.error("Pausing missing bars failed", e); pause = { error: String(e) }; }
+    }
 
     const { data: startups, error: sErr } = await admin
       .from("startups")
@@ -351,7 +359,7 @@ serve(async (req) => {
       await new Promise((r) => setTimeout(r, 600));
     }
 
-    return new Response(JSON.stringify({ ok: true, sent, skipped, skipReasons, remaining, errors }), {
+    return new Response(JSON.stringify({ ok: true, sent, skipped, skipReasons, remaining, errors, pause }), {
       headers: { ...cors, "Content-Type": "application/json" },
     });
   } catch (err) {

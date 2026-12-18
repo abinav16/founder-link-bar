@@ -1058,7 +1058,9 @@ function Apply() {
         setVerifyMsg(json.error);
       } else {
         setVerifyStatus("not-found");
-        setVerifyMsg("Not found yet — paste the snippet in your <head> and try again.");
+        setVerifyMsg(json.commentedOut
+          ? "Your code is there, but it's switched off inside a comment. Remove the <!-- and --> around it, publish, and check again."
+          : "Not found yet — paste the snippet in your <head> and try again.");
       }
     } catch {
       setVerifyStatus("error");

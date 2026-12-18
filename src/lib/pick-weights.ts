@@ -5,7 +5,9 @@
  * that supplies a third of all network traffic still only receives 1/N of it
  * back. These helpers weight the pick by how much traffic each startup has
  * contributed over the last 7 days, capped so nobody can dominate and floored
- * at 1x so small and brand-new startups are never starved.
+ * at 1x so small and brand-new startups are never starved. The one exception is
+ * 0: the startup's bar has been gone for 20 days, so it is paused until the bar
+ * is seen again (see widget_pauses).
  */
 
 type WeightMap = Record<string, number>;
@@ -25,7 +27,7 @@ export async function getPickWeights(supabase: any): Promise<WeightMap> {
     const weights: WeightMap = {};
     for (const row of data as Array<{ startup_id: string; weight: number }>) {
       if (row?.startup_id && Number.isFinite(row.weight)) {
-        weights[row.startup_id] = Math.max(1, Math.min(4, row.weight));
+        weights[row.startup_id] = row.weight === 0 ? 0 : Math.max(1, Math.min(4, row.weight));
       }
     }
     cache = { at: now, weights };
