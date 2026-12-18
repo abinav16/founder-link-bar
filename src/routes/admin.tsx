@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdminBannerReview } from "@/components/AdminBannerReview";
 import { checkIsAdmin } from "@/lib/admin-auth.functions";
 import { toast } from "sonner";
+import { barSeenRecently } from "@/lib/bar-seen";
 import { heartbeatProvesInstall } from "@/lib/widget-install-evidence";
 import { Check, X, ExternalLink, LogOut, Clock, RefreshCw, Radio, CircleSlash, Loader2, Eye, EyeOff, ShieldOff, Ban, Send, Users, Mail } from "lucide-react";
 
@@ -61,6 +62,7 @@ interface Startup {
   strike_count: number;
   rejection_reason: string | null;
   banned: boolean;
+  membership_mode?: string;
   pending_name?: string | null;
   pending_description?: string | null;
   edit_status?: string;
@@ -132,8 +134,9 @@ type EmbedState =
   | { state: "error" };
 
 
-const STATUS_TABS = ["all", "pending", "edits", "approved", "warned", "rejected"] as const;
+const STATUS_TABS = ["all", "ready", "waiting", "edits", "approved", "warned", "rejected"] as const;
 type Tab = typeof STATUS_TABS[number];
+const TAB_LABEL: Partial<Record<Tab, string>> = { ready: "Ready to review", waiting: "Waiting for bar" };
 
 const STATUS_STYLES = {
   pending:  "bg-amber-50  text-amber-700  border-amber-200",
@@ -153,7 +156,7 @@ function AdminPage() {
   const navigate = useNavigate();
   const [startups, setStartups] = useState<Startup[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<Tab>("pending");
+  const [tab, setTab] = useState<Tab>("ready");
   const [updating, setUpdating] = useState<string | null>(null);
   const [embed, setEmbed] = useState<Record<string, EmbedState>>({});
   const [now, setNow] = useState<number>(() => Date.now());
@@ -313,14 +316,27 @@ function AdminPage() {
 
   const isWarned = (s: Startup) => s.status === "approved" && !!s.warn_expires_at;
   const hasEdit = (s: Startup) => s.edit_status === "pending";
+  // Applicants can submit before adding the bar. They are ready once it was seen,
+  // by our own check or by the running bar itself.
+  const barFound = (s: Startup) => {
+    const e = embed[s.id];
+    return s.membership_mode === "supporter"
+      || (e?.state === "installed" && !e.idMismatch && !e.trackMode && !e.cspBlocked)
+      || barSeenRecently(s.widget_last_heartbeat_at, now);
+  };
+  const isReady = (s: Startup) => s.status === "pending" && barFound(s);
+  const isWaiting = (s: Startup) => s.status === "pending" && !barFound(s);
   const filtered =
+    tab === "ready" ? startups.filter(isReady) :
+    tab === "waiting" ? startups.filter(isWaiting) :
     tab === "all" ? startups :
     tab === "warned" ? startups.filter(isWarned) :
     tab === "edits" ? startups.filter(hasEdit) :
     startups.filter((s) => s.status === tab);
   const counts: Record<Tab, number> = {
     all: startups.length,
-    pending: startups.filter((s) => s.status === "pending").length,
+    ready: startups.filter(isReady).length,
+    waiting: startups.filter(isWaiting).length,
     edits: startups.filter(hasEdit).length,
     approved: startups.filter((s) => s.status === "approved").length,
     warned: startups.filter(isWarned).length,
@@ -355,10 +371,10 @@ function AdminPage() {
             <p className="mt-0.5 text-sm text-black/40">Review and manage startup applications.</p>
           </div>
           <div className="flex items-center gap-2">
-            {counts.pending > 0 && (
+            {counts.ready > 0 && (
               <span className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">
                 <Clock className="h-3 w-3" />
-                {counts.pending} pending
+                {counts.ready} to review
               </span>
             )}
           </div>
@@ -369,11 +385,11 @@ function AdminPage() {
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`relative shrink-0 whitespace-nowrap px-3 py-2.5 text-sm font-medium capitalize transition-colors sm:px-4 ${
+              className={`relative shrink-0 whitespace-nowrap px-3 py-2.5 text-sm font-medium first-letter:uppercase transition-colors sm:px-4 ${
                 tab === t ? "text-black" : "text-black/40 hover:text-black/70"
               }`}
             >
-              {t}
+              {TAB_LABEL[t] ?? t}
               <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
                 tab === t ? "bg-black text-white" : "bg-black/8 text-black/40"
               }`}>
@@ -388,7 +404,7 @@ function AdminPage() {
           <div className="flex items-center justify-center py-32 text-sm text-black/30">Loading…</div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-center">
-            <p className="text-sm text-black/40">No {tab === "all" ? "" : tab} applications yet.</p>
+            <p className="text-sm text-black/40">{tab === "ready" ? "Nothing to review right now." : tab === "waiting" ? "Nobody is waiting for their bar." : `No ${tab === "all" ? "" : tab} applications yet.`}</p>
           </div>
         ) : (
           <div className="mt-4 overflow-hidden rounded-xl border border-black/8 bg-white">
@@ -698,7 +714,7 @@ function AdminPage() {
                             </button>
                           )}
                           {s.status !== "approved" && (
-                            <button onClick={() => setStatus(s.id, "approved")} disabled={updating === s.id}
+                            <button onClick={() => { if (!isWaiting(s) || confirm(`We haven't seen the bar on ${s.name} yet. Approve it anyway?`)) void setStatus(s.id, "approved"); }} disabled={updating === s.id}
                               className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100 transition-colors disabled:opacity-50 sm:gap-1.5 sm:px-3">
                               <Check className="h-3.5 w-3.5" />
                               <span className="hidden sm:inline">Approve</span>

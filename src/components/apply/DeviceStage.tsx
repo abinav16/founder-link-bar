@@ -96,7 +96,7 @@ export function DeviceStage({
         </div>
       </div>
 
-      <div className="stage-view" data-device={device} data-end={active === "site" && placement === "bottom" && !supporter ? "bottom" : "top"}>
+      <div className="stage-view" data-device={device} data-end={active === "site" && placement === "bottom" ? "bottom" : "top"}>
         <div className="stage-scene is-laptop" aria-hidden={device !== "laptop"}>
           <Laptop>
             <LaptopSlide on={active === "site"} width={720}>{laptop}</LaptopSlide>

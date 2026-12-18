@@ -174,7 +174,7 @@ const FAQS: Faq[] = [
     id: "no-refunds",
     cat: "Billing",
     q: "Do you offer refunds?",
-    a: "No. All payments are final and non-refundable once a listing has been submitted. This includes cases where a listing is later rejected or removed for breaking the network rules, so please read the eligibility rules before paying.",
+    a: "No. All payments are final and non-refundable once a listing has been submitted. This includes cases where a listing is later rejected or removed for breaking the network rules, so please read the eligibility rules before paying. There is one exception: if you paid to list an extra startup and it has not gone live within 30 days, email hello@startupbar.co and we will refund that listing fee in full.",
   },
   {
     id: "paid-no-listing",

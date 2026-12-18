@@ -18,7 +18,7 @@ export function ScriptCard({ snippet, status, approved, supporter, copied, onCop
     ? (supporter ? "Analytics is live on your site" : "The bar is live on your site")
     : (supporter ? "Analytics script (optional)" : "Embed script");
   const hint = !approved
-    ? "Your script is ready to copy once you are approved."
+    ? "Fix the issue above and resubmit to use your script."
     : status === "checking" ? "Checking your site…"
     : status === "live" ? "Nothing to do here. Copy the script again if you move or rebuild your site."
     : supporter ? "Paste it once in the head of your site to unlock your visitor map. Your visitors see nothing."

@@ -266,7 +266,7 @@ export function OrderDock({ plan, listing = "first" }: { plan: CheckoutPlan; lis
   const extras = [plan.base === "clicks" && `${pack.clicks.toLocaleString()} clicks`, plan.newsletter && !isSupporter && "newsletter"].filter(Boolean).join(" + ");
   const note = isSupporter
     ? `${SUPPORTER_TRIAL_DAYS} days free, then ${supporterAfterTrial(SUPPORTER_PRICE_USD)}. A card is required. Your newsletter spot unlocks after payment, not during the trial.`
-    : total > 0 ? "Nothing is charged yet. You pay after your install is verified, and boosts start when we approve your listing."
+    : total > 0 ? "Nothing is charged yet. You pay when you submit, and boosts start when we approve your listing."
     : "No card needed. We review every listing within 24 hours.";
   return (
     <>
@@ -274,9 +274,9 @@ export function OrderDock({ plan, listing = "first" }: { plan: CheckoutPlan; lis
       <div className="cs-dock" role="region" aria-label="Order summary">
         <div className="cs-dock-price">
           <strong>{total > 0 ? <RollingNumber value={total} decimals={total % 1 ? 2 : 0} /> : isSupporter ? "$0" : "Free"}</strong>
-          <span>{isSupporter ? "Supporter trial" : LISTING_LABEL[listing].title}<small>{extras ? `+ ${extras}` : total > 0 ? "Paid once, after install" : "Nothing due today"}</small></span>
+          <span>{isSupporter ? "Supporter trial" : LISTING_LABEL[listing].title}<small>{extras ? `+ ${extras}` : total > 0 ? "Paid once, when you submit" : "Nothing due today"}</small></span>
         </div>
-        <button type="submit" className="cs-dock-go" disabled={blocked}>Continue to install<ArrowRight /></button>
+        <button type="submit" className="cs-dock-go" disabled={blocked}>Continue<ArrowRight /></button>
       </div>
     </>
   );

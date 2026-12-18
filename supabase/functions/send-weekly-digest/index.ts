@@ -4,6 +4,7 @@ import { escapeHtml, shell, section } from "./template.ts";
 import { FROM, appEmailCc } from "./delivery.ts";
 import { checkLatestSnippet, needsSnippetReminder } from "./snippet.ts";
 import { pauseMissingBars } from "./pause.ts";
+import { remindWaitingFounders } from "./reminder.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -110,9 +111,12 @@ serve(async (req) => {
 
     // Separate from the digest: a failure here must never stop the weekly emails.
     let pause: unknown = null;
+    let reminders: unknown = null;
     if (!testEmail) {
       try { pause = await pauseMissingBars(admin, RESEND_API_KEY); }
       catch (e) { console.error("Pausing missing bars failed", e); pause = { error: String(e) }; }
+      try { reminders = await remindWaitingFounders(admin, RESEND_API_KEY); }
+      catch (e) { console.error("Bar reminders failed", e); reminders = { error: String(e) }; }
     }
 
     const { data: startups, error: sErr } = await admin
@@ -359,7 +363,7 @@ serve(async (req) => {
       await new Promise((r) => setTimeout(r, 600));
     }
 
-    return new Response(JSON.stringify({ ok: true, sent, skipped, skipReasons, remaining, errors, pause }), {
+    return new Response(JSON.stringify({ ok: true, sent, skipped, skipReasons, remaining, errors, pause, reminders }), {
       headers: { ...cors, "Content-Type": "application/json" },
     });
   } catch (err) {

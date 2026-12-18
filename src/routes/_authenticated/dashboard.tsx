@@ -13,6 +13,10 @@ import { StartupLogo } from "@/components/apply/StartupLogo";
 import { PerformancePanel, type RangeKey } from "@/components/dashboard/PerformancePanel";
 import { ActivityCard } from "@/components/dashboard/NetworkActivity";
 import { ScriptCard } from "@/components/dashboard/ScriptCard";
+import { ApplicationCard } from "@/components/dashboard/ApplicationCard";
+import { barSeenRecently } from "@/lib/bar-seen";
+import { IDLE_CHECK, barIsLive, runInstallCheck, type InstallCheck } from "@/lib/install-check";
+import { installSnippet } from "@/lib/install-snippet";
 
 function DashboardPending() {
   return (
@@ -145,6 +149,8 @@ async function loadRangeData(startupId: string, range: RangeKey) {
 }
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  // ?startup=<id> opens one of several startups, e.g. from an email.
+  validateSearch: (search: Record<string, unknown>): { startup?: string } => (typeof search.startup === "string" ? { startup: search.startup } : {}),
   head: () => ({ meta: [
     { title: "Dashboard — StartupBar" },
     { name: "description", content: "View your startup traffic, visitors, and network performance on StartupBar." },
@@ -153,7 +159,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  loader: async () => {
+  loaderDeps: ({ search }) => ({ startup: search.startup }),
+  loader: async ({ deps }) => {
     const { data: u } = await supabase.auth.getUser();
     const userName = u.user?.user_metadata?.full_name?.split(" ")[0] ?? "";
 
@@ -163,7 +170,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     const { data: rows } = await supabase.rpc("get_my_startups" as never);
     const allStartups = (rows as unknown as Startup[] | null) ?? [];
 
-    const startup = allStartups[0] ?? null;
+    const startup = allStartups.find((s) => s.id === deps.startup) ?? allStartups[0] ?? null;
 
     if (!startup) {
       return {
@@ -196,6 +203,8 @@ interface Startup {
   rejection_reason?: string | null;
   logo_url?: string | null;
   widget_last_heartbeat_at?: string | null;
+  widget_placement?: string | null;
+  widget_last_page_url?: string | null;
   membership_mode?: string | null;
   supporter_until?: string | null;
   supporter_cancel_at_period_end?: boolean | null;
@@ -250,7 +259,10 @@ function DashboardPage() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [switcherOpen]);
-  const [installStatus, setInstallStatus] = useState<"checking" | "live" | "disconnected" | "unknown">("unknown");
+  const [check, setCheck] = useState<InstallCheck>(IDLE_CHECK);
+  const installStatus = check.status === "checking" ? "checking"
+    : check.status === "idle" || check.status === "error" ? "unknown"
+    : check.status === "not-found" || check.status === "commented" ? "disconnected" : "live";
   const [chartData, setChartData] = useState<number[]>(loaderData.chartData);
   const [chartLabels, setChartLabels] = useState<string[]>(() => rollingLabels());
   const [range, setRange] = useState<RangeKey>("all");
@@ -292,7 +304,7 @@ function DashboardPage() {
 
 
   useEffect(() => {
-    if (startup) checkInstall(startup.website_url);
+    if (startup) checkInstall(startup, true);
 
     let userId: string | null = null;
     let channel: ReturnType<typeof supabase.channel> | null = null;
@@ -373,43 +385,28 @@ function DashboardPage() {
     return () => clearTimeout(t);
   }, [liveTicker]);
 
-  async function checkInstall(siteUrl: string) {
-    setInstallStatus("checking");
-    try {
-      const { data: sess } = await supabase.auth.getSession();
-      let token = sess.session?.access_token;
-      if (!token) {
-        const { data: u } = await supabase.auth.getUser();
-        if (u.user) token = (await supabase.auth.getSession()).data.session?.access_token;
-      }
-      const res = await fetch(`/api/public/verify-install?url=${encodeURIComponent(siteUrl)}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      if (res.status === 401) {
-        setInstallStatus("unknown");
-        return;
-      }
+  const checkFor = useRef("");
+  async function checkInstall(s: Startup, quiet = false) {
+    const supporter = s.membership_mode === "supporter";
+    checkFor.current = s.id;
+    setCheck({ status: "checking", message: "" });
+    const result = await runInstallCheck(s.website_url, { startupId: s.id, supporter, page: s.widget_last_page_url });
+    if (checkFor.current !== s.id) return; // Switched to another startup meanwhile.
+    // On opening the page, an applicant who has not added the bar yet already sees the next step.
+    setCheck(quiet && s.status === "pending" && result.status === "not-found" ? IDLE_CHECK : result);
 
-      const json = await res.json();
-      const installed = !!json.installed;
-      setInstallStatus(installed ? "live" : "disconnected");
+    // Our check can see the bar before its first visitor does. Let the review start.
+    if (s.status === "pending" && !supporter && barIsLive(result.status)) {
+      supabase.functions.invoke("send-email", { body: { type: "bar-found", data: { startupId: s.id } } }).catch(() => {});
+    }
 
-      // Supporters unlock their map from the tracking beacon. Re-read the row so
-      // a freshly pasted snippet lifts the lock straight away.
-      if (installed && startup) {
-        const { data: fresh } = await supabase
-          .from("startups")
-          .select("tracking_last_seen_at")
-          .eq("id", startup.id)
-          .maybeSingle();
-        if (fresh?.tracking_last_seen_at) {
-          setStartup((prev) =>
-            prev ? { ...prev, tracking_last_seen_at: fresh.tracking_last_seen_at } : prev,
-          );
-        }
+    // Supporters unlock their map from the tracking beacon. Re-read the row so
+    // a freshly pasted snippet lifts the lock straight away.
+    if (supporter && barIsLive(result.status)) {
+      const { data: fresh } = await supabase.from("startups").select("tracking_last_seen_at").eq("id", s.id).maybeSingle();
+      if (fresh?.tracking_last_seen_at) {
+        setStartup((prev) => (prev?.id === s.id ? { ...prev, tracking_last_seen_at: fresh.tracking_last_seen_at } : prev));
       }
-    } catch {
-      setInstallStatus("unknown");
     }
   }
 
@@ -422,7 +419,7 @@ function DashboardPage() {
     setRecentHosts([]);
     setChartData(chartData.map(() => 0));
     setClickSites([]);
-    checkInstall(s.website_url);
+    checkInstall(s, true);
     const extra = await loadDashboardData(s.id);
     // The range effect owns stats + chart for every window — don't clobber it here.
 
@@ -433,14 +430,24 @@ function DashboardPage() {
   }
 
   const isSupporter = startup?.membership_mode === "supporter";
-  // The fallback link stays in the static HTML so search crawlers (which never
-  // run the loader script) still register a backlink from every partner site.
-  const fallbackLink = `<a href="https://startupbar.co" target="_blank" rel="noopener" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">StartupBar</a>`;
-  const snippet = startup
-    ? isSupporter
-      ? `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${startup.id}" data-mode="track"></script>\n${fallbackLink}`
-      : `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${startup.id}"></script>\n${fallbackLink}`
-    : "";
+  const isPending = startup?.status === "pending";
+  // An applicant's bar counts once the running bar reported in, or our own check saw it.
+  const barFound = barIsLive(check.status) || barSeenRecently(startup?.widget_last_heartbeat_at, Date.now());
+  const waitingForBar = isPending && !isSupporter && !barFound;
+
+  // While we wait, look for the bar's first report so the page moves on by itself.
+  useEffect(() => {
+    if (!waitingForBar || !startup) return;
+    const id = startup.id;
+    const timer = window.setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      const { data } = await supabase.rpc("get_my_startups" as never);
+      const fresh = (data as unknown as Startup[] | null)?.find((s) => s.id === id);
+      if (fresh) setStartup((prev) => (prev?.id === id ? { ...prev, ...fresh } : prev));
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [waitingForBar, startup?.id]);
+  const snippet = startup ? installSnippet(startup.id, isSupporter) : "";
 
   // Approved widget-mode listings only start collecting data once the script
   // is on their site. Until then every number is a truthful zero — say why.
@@ -549,7 +556,7 @@ function DashboardPage() {
                       )}
                     </div>
                   ) : <h1><span>{startup.name}</span></h1>}
-                  <span className="dbx-status" data-status={startup.status}>{STATUS_LABEL[startup.status]}</span>
+                  <span className="dbx-status" data-status={startup.status}>{waitingForBar ? "Waiting for your bar" : STATUS_LABEL[startup.status]}</span>
                 </div>
                 <p>{startup.description}</p>
               </div>
@@ -561,16 +568,8 @@ function DashboardPage() {
               )}
             </header>
 
-            {startup.status === "pending" && (
-              startup.widget_last_heartbeat_at ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-sm text-amber-800">
-                  <strong>Changes under review</strong> · we re-approve within 24 hours. Your existing embed keeps loading on your site, but new impressions and clicks pause until it's approved again. Your stats below stay intact.
-                </div>
-              ) : (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-sm text-amber-800">
-                  <strong>Under review</strong> · we approve applications within 24 hours. Your embed script becomes available once you're approved.
-                </div>
-              )
+            {isPending && (
+              <ApplicationCard startup={startup} ready={!waitingForBar} supporter={isSupporter} check={check} onCheck={() => checkInstall(startup)} />
             )}
 
             {startup.status === "rejected" && (
@@ -633,7 +632,7 @@ function DashboardPage() {
                         {copied ? "Copied!" : "Copy script"}
                       </button>
                       <button
-                        onClick={() => checkInstall(startup.website_url)}
+                        onClick={() => checkInstall(startup)}
                         className="flex-1 rounded-xl border border-white/15 px-4 py-2.5 text-xs font-medium text-white/70 transition hover:border-white/35 hover:text-white lg:flex-none"
                       >
                         Check now
@@ -696,7 +695,7 @@ function DashboardPage() {
                       <button
                         type="button"
                         disabled={installStatus === "checking"}
-                        onClick={() => checkInstall(startup.website_url)}
+                        onClick={() => checkInstall(startup)}
                         className="sb-press rounded-lg border border-black/10 bg-white px-3 py-2 text-xs font-medium text-black/60 transition hover:border-black/25 hover:text-black disabled:opacity-60"
                       >
                         {installStatus === "checking" ? "Checking…" : "Check now"}
@@ -779,15 +778,15 @@ function DashboardPage() {
               />
             </div>
 
-            {!needsInstall && (
+            {!needsInstall && !waitingForBar && (
               <ScriptCard
                 snippet={snippet}
                 status={installStatus}
-                approved={startup.status === "approved"}
+                approved={startup.status !== "rejected"}
                 supporter={isSupporter}
                 copied={copied}
                 onCopy={copy}
-                onCheck={() => checkInstall(startup.website_url)}
+                onCheck={() => checkInstall(startup)}
               />
             )}
           </div>

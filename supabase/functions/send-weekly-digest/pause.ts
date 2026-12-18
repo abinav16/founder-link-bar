@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { FROM, appEmailCc } from "./delivery.ts";
 import { findBar } from "./find-bar.ts";
+import { reachableFounder } from "./founder.ts";
 import { pausedEmail } from "./pause-email.ts";
 
 export const PAUSE_AFTER_DAYS = 20;
@@ -33,15 +34,11 @@ export async function pauseMissingBars(admin: SupabaseClient, resendKey: string)
 
 async function tellFounder(admin: SupabaseClient, resendKey: string, s: Candidate, state: "missing" | "switched_off"): Promise<boolean> {
   if (!s.user_id) return false;
-  const { data: auth, error: authError } = await admin.auth.admin.getUserById(s.user_id);
-  const user = auth?.user as { email?: string; email_confirmed_at?: string; deleted_at?: string; banned_until?: string; is_anonymous?: boolean; user_metadata?: { full_name?: string } } | null | undefined;
-  if (authError || !user?.email || !user.email_confirmed_at || user.is_anonymous || user.deleted_at) return false;
-  if (user.banned_until && new Date(user.banned_until).getTime() > Date.now()) return false;
-  const email = user.email.trim().toLowerCase();
-  const { data: blocked, error: blockedError } = await admin.from("suppressed_emails").select("id").eq("email", email).maybeSingle();
-  if (blocked || blockedError) return false;
+  const user = await reachableFounder(admin, s.user_id);
+  if (!user) return false;
+  const { email, firstName } = user;
 
-  const { subject, html } = pausedEmail({ firstName: user.user_metadata?.full_name?.split(" ")[0] || "there", startupId: s.id, name: s.name, websiteUrl: s.website_url, state });
+  const { subject, html } = pausedEmail({ firstName, startupId: s.id, name: s.name, websiteUrl: s.website_url, state });
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json", "Idempotency-Key": `bar-paused/${s.id}/${new Date().toISOString().slice(0, 10)}` },

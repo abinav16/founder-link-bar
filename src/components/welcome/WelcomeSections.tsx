@@ -110,7 +110,7 @@ export function Extras({ startup }: { startup?: WelcomeStartup }) {
 const QUESTIONS = [
   ["Is it really free?", "Yes. Your first startup is listed free forever while you show the bar. Paid upgrades are optional, and you never need one to stay in the network."],
   ["Will it match my website?", "The bar picks up your site’s background and text colors by itself. Type your address at the top of this page to see it on your own site."],
-  ["What happens after I apply?", "You add the script to your site, then a person reviews your startup. Once approved, it starts appearing on other founders’ sites."],
+  ["What happens after I apply?", "You add the bar to your site, right away or later from your dashboard. Once we see it there, a person reviews your startup. After approval, it starts appearing on other founders’ sites."],
   ["Are clicks the same as signups?", "No. Views, clicks and signups are counted separately. Signup tracking is optional and uses the bar you already installed."],
 ];
 

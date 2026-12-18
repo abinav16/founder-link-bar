@@ -84,6 +84,8 @@ export function findPack(clicks: number | undefined): ClickPack | undefined {
 }
 
 /** One-time fee for each startup after a founder's first listing. */
+/** A listing fee is refunded on request when the startup never went live in this time. */
+export const LISTING_REFUND_DAYS = 30;
 export const ADDITIONAL_LISTING_PRICE_USD = 9.99;
 
 export type ListingKind = "first" | "additional" | "prepaid" | "resubmit";

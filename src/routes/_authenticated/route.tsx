@@ -24,7 +24,7 @@ async function waitForSession(timeoutMs: number) {
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     if (hasAuthFragment()) {
       const session = await waitForSession(8000);
       if (session) {
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_authenticated")({
       }
     }
     const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/auth" });
+    if (error || !data.user) throw redirect({ href: `/auth?next=${encodeURIComponent(location.href)}` });
     return { user: data.user };
   },
   component: () => <Outlet />,

@@ -206,7 +206,7 @@ function PricingPage() {
           ["How do I pay for an extra listing?", `Sign in, open Apply and add your startup. If you already have a listing, you pay ${usd(offerUsd(9.99))} at a secure Dodo checkout and it is submitted for review automatically.`],
           ["When do guaranteed clicks start?", "Delivery starts when your startup is approved. Your gold highlight stays on until the full pack is delivered."],
           ["What does Supporter include?", "You are listed without showing the bar on your site. You get an average member's share of the network and a gold highlight, not extra reach or leaderboard position."],
-          ["Can I get a refund?", "Payments are final. If something you paid for did not appear, email hello@startupbar.co with your receipt and we will fix it at no extra cost."],
+          ["Can I get a refund?", "Payments are final, with one exception: if an extra listing has not gone live within 30 days, we refund its listing fee in full. If something you paid for did not appear, email hello@startupbar.co with your receipt and we will fix it at no extra cost."],
         ].map(([q, a]) => <details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>
 
         <section className="adx-end"><div className="adx-wrap"><h2>Start free today.</h2><Link to="/apply" className="pr-btn pr-btn-invert">List your startup <ArrowRight className="size-4" /></Link></div></section>

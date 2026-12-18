@@ -9,6 +9,7 @@ import { Milestones } from "@/components/welcome/Milestones";
 import { SitePreview } from "@/components/welcome/SitePreview";
 import { Closing, Extras, Network, Questions, Results, WelcomeFooter } from "@/components/welcome/WelcomeSections";
 import { supabase } from "@/integrations/supabase/client";
+import { startApplicationFor } from "@/lib/apply-draft";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -87,21 +88,13 @@ function Landing() {
     return () => window.clearTimeout(timer);
   }, [siteInput]);
 
-  async function goApply() {
+  // Straight to the form for everyone. Signing in comes later, in a popup there.
+  function goApply() {
     const raw = siteInput.trim().replace(/^@/, "");
-    // Re-validate with the Auth server rather than trusting cached state,
-    // so a stale tab still sends logged-in users straight to /apply.
-    const { data } = await supabase.auth.getUser();
-    if (data.user) {
-      void navigate({ to: "/apply", search: raw ? ({ url: raw } as never) : undefined });
-      return;
-    }
-    // Not logged in: remember the site so /apply can pick it up after sign in.
-    try {
-      sessionStorage.setItem("startupbar:auth-next", "/apply");
-      if (raw) sessionStorage.setItem("startupbar:apply-url", raw);
-    } catch { /* ignore */ }
-    void navigate({ to: "/auth" });
+    if (!raw) { void navigate({ to: "/apply" }); return; }
+    const url = readSite(raw)?.href.replace(/\/$/, "") ?? raw;
+    startApplicationFor(url);
+    void navigate({ to: "/apply", search: { url } as never });
   }
 
   return (
@@ -114,7 +107,7 @@ function Landing() {
             {isChristmasSeason() && <div className="xmas-hero"><span aria-hidden="true">🎄</span>Merry Christmas from StartupBar</div>}
             <h1>Founders helping founders get their first traffic.</h1>
             <p>Put a small bar on your site. Your startup appears on theirs.</p>
-            <form onSubmit={(e) => { e.preventDefault(); void goApply(); }}>
+            <form onSubmit={(e) => { e.preventDefault(); goApply(); }}>
               <input value={siteInput} onChange={(e) => setSiteInput(e.target.value)} placeholder="yourstartup.com" aria-label="Your startup’s website" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} />
               <button type="submit">Join free <ArrowRight aria-hidden="true" /></button>
             </form>

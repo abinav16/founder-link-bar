@@ -1,5 +1,5 @@
 import { SiteHeader } from "@/components/SiteHeader";
-import { ADDITIONAL_LISTING_PRICE_USD, offerUsd, supporterAfterTrial, usd } from "@/lib/checkout-plans";
+import { ADDITIONAL_LISTING_PRICE_USD, LISTING_REFUND_DAYS, offerUsd, supporterAfterTrial, usd } from "@/lib/checkout-plans";
 import { Button } from "@/components/ui/button";
 import { StartupCategorySelect } from "@/components/StartupCategorySelect";
 import { STARTUP_CATEGORIES, isStartupCategory } from "@/lib/startup-categories";
@@ -20,11 +20,19 @@ import { ApplySignupTracking } from "@/components/ApplySignupTracking";
 import { saveSignupTracking } from "@/lib/signup-tracking.functions";
 import { normalizeSuccessPath } from "@/lib/signup-tracking";
 import { useServerFn } from "@tanstack/react-start";
+import { SubmitReminder } from "@/components/apply/SubmitReminder";
+import { BarRip } from "@/components/apply/BarRip";
+import { InstallOptions } from "@/components/install/InstallOptions";
+import { InstallCheckPanel } from "@/components/install/InstallCheckPanel";
+import { InstallHelp } from "@/components/install/InstallHelp";
+import { IDLE_CHECK, barIsLive, runInstallCheck, type InstallCheck } from "@/lib/install-check";
+import { SiteFooter } from "@/components/SiteFooter";
 import { EmailSnippetHandoff } from "@/components/EmailSnippetHandoff";
 import { ApplySignIn } from "@/components/apply/ApplySignIn";
 import { getNewsletterBookedDates } from "@/lib/newsletter-availability.functions";
 import { isNewsletterDateAvailable } from "@/lib/newsletter-slots";
 import { INSTALL_ID_RE as UUID_RE, resolvePinnedInstallId, siteInstallKey } from "@/lib/application-install-id";
+import { APPLY_DRAFT_KEY as DRAFT_KEY } from "@/lib/apply-draft";
 import { parseISO } from "date-fns";
 
 import {
@@ -110,25 +118,17 @@ function BarPreview({ name, url, desc, placement = "top", noBar = false, mobile 
   return (
     <div style={paletteStyle} className={`site-mock mock-blend ${mobile ? "is-phone" : ""}`}>
       {mobile ? <PhoneStatus /> : <div className="site-chrome"><i /><i /><i /><span>{previewHost}</span></div>}
-      {!noBar && placement === "top" && bar}
-      <div className="site-page">
-        {previewUrl ? (
-          <SitePreviewSurface url={previewUrl} heightCls="h-full" viewportWidth={mobile ? 390 : 1280} />
-        ) : (
-          <div className="site-ghost" aria-hidden><nav><i /><span /><span /><b /></nav><h3 /><h3 /><p /><p /><em /><section><i /><i /><i /></section></div>
-        )}
-        {noBar && (
-          <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden="true">
-            <div className="sb-no-bar-label absolute inset-0 flex items-center justify-center">
-              <span className="rounded-full border border-black/10 bg-white/95 px-6 py-3 text-lg font-bold text-black shadow-lg backdrop-blur-sm">No Bar</span>
-            </div>
-            <div className="sb-confetti-burst absolute inset-0">
-              {Array.from({ length: 18 }, (_, index) => <span key={index} className="sb-confetti-piece" />)}
-            </div>
-          </div>
-        )}
+      <div className="site-view" data-bar={noBar ? "none" : placement}>
+        <div className="site-page">
+          {previewUrl ? (
+            <SitePreviewSurface url={previewUrl} heightCls="h-full" viewportWidth={mobile ? 390 : 1280} />
+          ) : (
+            <div className="site-ghost" aria-hidden><nav><i /><span /><span /><b /></nav><h3 /><h3 /><p /><p /><em /><section><i /><i /><i /></section></div>
+          )}
+        </div>
+        <div className="site-bar" data-end={placement} aria-hidden={noBar}>{bar}</div>
+        {noBar && <BarRip bar={bar} end={placement} />}
       </div>
-      {!noBar && placement === "bottom" && bar}
       {mobile && <div className="site-safari" aria-hidden><span>{previewHost}</span><i /></div>}
     </div>
   );
@@ -275,77 +275,18 @@ function FormStep({ title, sub, done, children }: { title: React.ReactNode; sub?
   );
 }
 
-/** The two-step switcher in the page head. Details is always reachable; Install opens from the form. */
+/** The two-step switcher in the page head. Details is always reachable; Submit opens from the form. */
 function StepPills({ step, onDetails }: { step: 1 | 2; onDetails: () => void }) {
   return (
     <ol className="ap-steps" aria-label="Application steps">
       <li aria-current={step === 1 ? "step" : undefined}>{step === 2 ? <button type="button" onClick={onDetails}><Check size={14} strokeWidth={3} aria-hidden="true" />Details</button> : <span>1. Details</span>}</li>
-      <li aria-current={step === 2 ? "step" : undefined}><span>2. Install</span></li>
+      <li aria-current={step === 2 ? "step" : undefined}><span>2. Submit</span></li>
     </ol>
   );
 }
 
-function CopyableCode({ code, label = "HTML", tone = "neutral" }: { code: string; label?: string; tone?: "neutral" | "red" }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className={`install-code ${tone === "red" ? "is-warning" : ""}`}>
-      <div className="install-code-header">
-        <span className="flex items-center gap-2 text-[11px] font-medium"><span aria-hidden="true" className="font-mono">&lt;/&gt;</span>{label}</span>
-        <Button
-          variant="ghost" size="sm"
-          type="button"
-          onClick={() => { navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-          className="install-code-copy"
-        >
-          {copied ? <><Check className="h-3 w-3" /> Copied!</> : <><Copy className="h-3 w-3" /> Copy code</>}
-        </Button>
-      </div>
-      <div className="install-code-body" tabIndex={0} aria-label={`${label} code`}>
-        <pre className="whitespace-pre font-mono text-xs leading-7">{code}</pre>
-      </div>
-    </div>
-  );
-}
-
-/** "Copy prompt" card for non-technical users who build with an AI agent (Lovable, Cursor, v0…). */
-function AgentPromptCard({ prompt }: { prompt: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="install-agent mt-4">
-      <span className="install-agent-icon"><Sparkles className="h-4 w-4" /></span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-foreground">Let your AI agent install it</p>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          Using Lovable, Cursor or Claude Code? Copy the prompt, then publish your site to verify the install.
-        </p>
-      </div>
-      <Button variant="outline" size="sm"
-        type="button"
-        onClick={() => { navigator.clipboard.writeText(prompt); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-        className="install-agent-copy shrink-0 text-xs"
-      >
-        {copied ? <><Check className="h-3 w-3" /> Copied!</> : <><Copy className="h-3 w-3" /> Copy prompt</>}
-      </Button>
-    </div>
-  );
-}
-
-function GuideItem({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <details className="install-guide-item group">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-4 text-sm font-medium text-foreground">
-        <span>{title}</span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="pb-5 text-[13px] leading-relaxed text-muted-foreground space-y-1.5">
-        {children}
-      </div>
-    </details>
-  );
-}
 
 
-const DRAFT_KEY = "startupbar:apply-draft";
 
 // The draft lives in localStorage so it survives the Dodo payment round-trip
 // (new tab, restored session, coming back later). sessionStorage is still read
@@ -483,11 +424,11 @@ function Apply() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [signInOpen, setSignInOpen] = useState(false);
+  const [reminderOpen, setReminderOpen] = useState(false);
   // True once a guest pressed Continue: as soon as they are signed in, go on to
   // the install step. Google and the emailed link come back with ?continue=1.
   const [continueAfterSignIn, setContinueAfterSignIn] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("continue") === "1");
   const [step, setStep] = useState<1 | 2>(initial.step);
-  const [installMethod, setInstallMethod] = useState<"agent" | "manual">("agent");
   const [name, setName] = useState(initial.name);
   const [url, setUrl] = useState(initial.url);
   const [desc, setDesc] = useState(initial.desc);
@@ -549,9 +490,7 @@ function Apply() {
   }, [step]);
   const [resubmitId, setResubmitId] = useState<string>(initial.resubmitId);
   const [startupId, setStartupId] = useState<string>(() => initial.resubmitId || initial.startupId || crypto.randomUUID());
-  const [copied, setCopied] = useState(false);
-  const [verifyStatus, setVerifyStatus] = useState<"idle" | "checking" | "live" | "csp" | "csp-frame" | "csp-img" | "not-found" | "track" | "error">("idle");
-  const [verifyMsg, setVerifyMsg] = useState("");
+  const [check, setCheck] = useState<InstallCheck>(IDLE_CHECK);
 
   const [loading, setLoading] = useState(false);
   const [existingCount, setExistingCount] = useState(0);
@@ -686,7 +625,7 @@ function Apply() {
       setStartupId(data.id);
       setStep(2);
       // Script was already installed for this ID — verify automatically with the fetched URL.
-      checkInstallation(data.website_url);
+      void checkInstallation({ url: data.website_url, startupId: data.id });
     })();
   }, [authed, resubmitId]);
 
@@ -808,71 +747,6 @@ function Apply() {
     if (!name && !url && !desc && !quote) return;
     writeDraft({ step, name, url, desc, category, quote, placement, mode, startupId, tracking, plan });
   }, [step, name, url, desc, category, quote, placement, mode, resubmitId, startupId, tracking, plan]);
-
-  // Supporters get a tracking-only snippet: it renders nothing, no bar, no
-  // layout shift — it only powers their own dashboard stats.
-  // The fallback link stays in the static HTML so search crawlers (which never
-  // run JavaScript) still register a backlink from every partner site. It is
-  // visually hidden and never affects the page layout.
-  const fallbackLink = `<a href="https://startupbar.co" target="_blank" rel="noopener" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">StartupBar</a>`;
-  const snippet = isSupporter
-    ? `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${startupId}" data-mode="track"></script>\n${fallbackLink}`
-    : `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${startupId}"></script>\n${fallbackLink}`;
-
-  // Ready-to-paste prompt for founders who build with an AI agent (Lovable, Cursor, v0…).
-  const agentPrompt = isSupporter
-    ? [
-        "Add the StartupBar analytics snippet to my website.",
-        "",
-        "1. Paste this code inside the <head> tag of every page:",
-        `   ${snippet}`,
-        "",
-        "2. It renders nothing on the page — no bar, no banner, no layout change.",
-        "   Do NOT add any CSS, padding or offsets for it.",
-        "   The small hidden link is required: keep it exactly as-is.",
-        "",
-        "3. If the site has a Content-Security-Policy, add:",
-        "   script-src https://startupbar.co;",
-        "",
-        "4. Do not change anything else on the site.",
-        "",
-        "IMPORTANT: Make sure to publish the website after installing the code.",
-        "Publishing is required so the installation can be detected and verified.",
-      ].join("\n")
-    : [
-    "Add the StartupBar widget to my website.",
-    "",
-    "1. Paste this code inside the <head> tag of every page:",
-    `   ${snippet}`,
-    "   The small hidden link is required: keep it exactly as-is.",
-    "",
-    ...(placement === "bottom"
-      ? [
-          "2. The widget is a 36px bar pinned to the very bottom of the page. It reserves",
-          "   its own space automatically, so do NOT add any extra CSS, padding or offsets.",
-          "   Only make sure nothing else of mine is fixed to the bottom of the screen",
-          "   (cookie banners, chat bubbles); if something is, lift it by 36px.",
-        ]
-      : [
-          "2. The widget is a 36px bar pinned to the very top of the page. The loader already",
-          "   shifts most fixed/sticky headers down automatically. Only if my header still",
-          "   hides behind the bar, push it down by 36px (e.g. header { top: 36px }).",
-        ]),
-    "",
-    "3. If the site has a Content-Security-Policy, add these directives:",
-    "   script-src https://startupbar.co;",
-    "   frame-src https://startupbar.co;",
-    "   img-src 'self' data: https://www.google.com https://*.googleusercontent.com;",
-    "",
-    "4. Do not change anything else on the site.",
-  ].join("\n");
-
-
-  function copySnippet() {
-    navigator.clipboard.writeText(snippet);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }
 
   function openPlans(e: React.FormEvent) {
     e.preventDefault();
@@ -1014,59 +888,11 @@ function Apply() {
   }
 
 
-  async function checkInstallation(targetUrl?: string) {
-    const checkUrl = (targetUrl ?? url).trim();
+  async function checkInstallation(target?: { url: string; startupId: string }) {
+    const checkUrl = (target?.url ?? url).trim();
     if (!checkUrl) return;
-    setVerifyStatus("checking");
-    setVerifyMsg("");
-    try {
-      const { data: sess } = await supabase.auth.getSession();
-      let token = sess.session?.access_token;
-      // getSession() can race with hydration on hard refresh; getUser()
-      // awaits it and yields a real session if there is one.
-      if (!token) {
-        const { data: u } = await supabase.auth.getUser();
-        if (u.user) token = (await supabase.auth.getSession()).data.session?.access_token;
-      }
-      const res = await fetch(`/api/public/verify-install?url=${encodeURIComponent(checkUrl)}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      if (res.status === 401) {
-        setVerifyStatus("error");
-        setVerifyMsg("Session expired — please sign in again and retry the check.");
-        return;
-      }
-
-      const json = await res.json();
-      if (json.installed && json.trackMode && !isSupporter) {
-        setVerifyStatus("track");
-        setVerifyMsg('Your script has data-mode="track" (the No Bar Supporter mode), which hides the bar completely. Replace it with the snippet above and check again.');
-      } else if (json.installed && json.cspFrameBlocked) {
-        setVerifyStatus("csp-frame");
-        setVerifyMsg("Your script loads, but your CSP is blocking the StartupBar iframe. Visitors see a broken frame where the bar should be.");
-      } else if (json.installed && json.cspBlocked) {
-        setVerifyStatus("csp");
-        setVerifyMsg("Your site's Content-Security-Policy is blocking startupbar.co. Add the directives below and re-check.");
-      } else if (json.installed && json.cspImgBlocked) {
-        setVerifyStatus("csp-img");
-        setVerifyMsg("Widget is live, but your CSP restricts external images — the featured startup's favicon may not render.");
-      } else if (json.installed) {
-        setVerifyStatus("live");
-        setVerifyMsg("Script detected and running on your site.");
-      } else if (json.error) {
-        setVerifyStatus("error");
-        setVerifyMsg(json.error);
-      } else {
-        setVerifyStatus("not-found");
-        setVerifyMsg(json.commentedOut
-          ? "Your code is there, but it's switched off inside a comment. Remove the <!-- and --> around it, publish, and check again."
-          : "Not found yet — paste the snippet in your <head> and try again.");
-      }
-    } catch {
-      setVerifyStatus("error");
-      setVerifyMsg("Could not reach verification service.");
-    }
-
+    setCheck({ status: "checking", message: "" });
+    setCheck(await runInstallCheck(checkUrl, { startupId: target?.startupId ?? startupId, supporter: isSupporter }));
   }
 
   async function onSubmit(opts?: { supporterSubscriptionId?: string }) {
@@ -1196,20 +1022,28 @@ function Apply() {
       }
 
 
-      supabase.functions.invoke("send-email", { body: { type: "startup-submitted", data: { email: userData.user!.email, name: userData.user!.user_metadata?.full_name ?? "", startupName: parsed.name } } }).catch(() => {});
-      supabase.functions.invoke("send-email", { body: { type: "admin-new-application", data: { startupName: parsed.name, startupUrl: parsed.website_url, description: parsed.description, applicantEmail: userData.user!.email } } }).catch(() => {});
+      const submittedId = resubmitId || startupId;
+      const supporterListing = !!supporterSub || isSupporter;
+      const barFound = supporterListing || barIsLive(check.status);
+      const user = userData.user!;
+      // Look once more before writing, so both emails say the right next step.
+      // Coming back from checkout, an earlier check is no longer on this page.
+      void (async () => {
+        const found = barFound || barIsLive((await runInstallCheck(parsed.website_url, { startupId: submittedId })).status);
+        const bar = { startupId: submittedId, barFound: found, placement };
+        supabase.functions.invoke("send-email", { body: { type: "startup-submitted", data: { email: user.email, name: user.user_metadata?.full_name ?? "", startupName: parsed.name, ...bar } } }).catch(() => {});
+        supabase.functions.invoke("send-email", { body: { type: "admin-new-application", data: { startupName: parsed.name, startupUrl: parsed.website_url, description: parsed.description, applicantEmail: user.email, ...bar } } }).catch(() => {});
+      })();
 
       clearDraft();
       setPaidNeedsForm(false);
       toast.success("Application submitted!", {
-        description: "We review every application within 24 hours. You'll get an email once you're approved.",
+        description: barFound
+          ? "We review every application within 24 hours. You'll get an email once you're approved."
+          : "One step left: add the bar to your site. Your code is right here.",
         duration: 6000,
-        action: {
-          label: "Go to dashboard",
-          onClick: () => navigate({ to: "/dashboard" }),
-        },
       });
-      navigate({ to: "/dashboard" });
+      navigate({ to: "/dashboard", search: { startup: submittedId } });
     } catch (err) {
       setLoading(false);
       toast.error(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -1345,11 +1179,11 @@ function Apply() {
         <div className="cs ap">
           <div className="cs-head">
             <div>
-              <h1>{isSupporter ? "Connect your analytics" : "Install StartupBar"}</h1>
+              <h1>{isSupporter ? "Connect your analytics" : "Ready to submit"}</h1>
               <p className="ap-sub">
                 {isSupporter
                   ? "One invisible line. It shows nothing on your site and only unlocks your visitor map, visits and click stats. Skip it or add it later."
-                  : "Add it to your website, check it's live, then submit your startup."}
+                  : "Send it in now and add the bar whenever you're ready. You go live once the bar is on your site and we've approved you."}
               </p>
             </div>
             <StepPills step={2} onDetails={() => setStep(1)} />
@@ -1365,18 +1199,9 @@ function Apply() {
 
           <div className="install-workflow">
           <div className="install-step install-embed">
-            <div className="install-step-heading"><span className="install-step-number">1</span><div>
-              <h2>Add it to your website</h2>
-              <p>Choose how you’d like to install.</p>
-            </div></div>
-            <div className="install-methods" role="group" aria-label="Installation method">
-              <button type="button" aria-pressed={installMethod === "agent"} onClick={() => setInstallMethod("agent")}><Sparkles className="h-4 w-4" /> With an AI builder</button>
-              <button type="button" aria-pressed={installMethod === "manual"} onClick={() => setInstallMethod("manual")}><span aria-hidden="true" className="font-mono">&lt;/&gt;</span> Paste code yourself</button>
-            </div>
-            {installMethod === "agent" ? <AgentPromptCard prompt={agentPrompt} /> : <>
-              <p className="mt-5 text-sm text-muted-foreground">Paste this code inside your website’s <code className="font-mono text-foreground">&lt;head&gt;</code>, then publish your changes.</p>
-              <CopyableCode code={snippet} />
-            </>}
+            <h2>{isSupporter ? "Add the code" : "Add the bar, now or later"}</h2>
+            <p>{isSupporter ? "One line, once." : "Not at your desk? Submit first. Your code will be waiting on your dashboard and in your inbox."}</p>
+            <InstallOptions startupId={startupId} url={url} placement={placement} supporter={isSupporter} />
           {/* Install checklist card */}
           {!isSupporter && authed !== null && (
             <div className="install-handoff mt-5">
@@ -1395,169 +1220,16 @@ function Apply() {
 
             {/* Verify */}
             <div className="install-step install-verification">
-              <div className="install-verify-row">
-                <div className="install-step-heading"><span className="install-step-number">2</span><div className="min-w-0">
-                  <h2>{isSupporter ? "Check your website (optional)" : "Check your website"}</h2>
-                  <p className="break-all">We look for the live script on <strong>{url}</strong></p>
-                </div></div>
-                <Button variant="default"
-                  onClick={() => checkInstallation()}
-                  disabled={verifyStatus === "checking"}
-                  className="install-verify-button shrink-0"
-                >
-                  {verifyStatus === "checking" ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking…</> : <><RefreshCw className="h-3.5 w-3.5" /> Check now</>}
-                </Button>
-              </div>
-
-              {verifyStatus === "live" && (
-                <div className="mt-4 flex items-start gap-2.5 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{verifyMsg}</span>
-                </div>
-              )}
-
-              {verifyStatus === "csp" && (
-                <div className="mt-4 space-y-3 rounded-lg bg-red-50 px-4 py-3.5 text-sm text-red-800">
-                  <div className="flex items-start gap-2.5">
-                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                    <div>
-                      <p className="font-medium">Blocked by your Content-Security-Policy</p>
-                      <p className="mt-0.5 text-[13px] text-red-800/80">The script is on your page, but your CSP disallows loading from <code className="rounded bg-red-100 px-1 py-0.5 font-mono text-[11px]">startupbar.co</code>. Add these directives (or merge them into your existing CSP), then re-check:</p>
-                    </div>
-                  </div>
-                  <CopyableCode
-                    tone="red"
-                    label="CSP"
-                    code={`script-src https://startupbar.co;\nframe-src  https://startupbar.co;`}
-                  />
-                </div>
-              )}
-
-              {verifyStatus === "csp-frame" && (
-                <div className="mt-4 space-y-3 rounded-lg bg-red-50 px-4 py-3.5 text-sm text-red-800">
-                  <div className="flex items-start gap-2.5">
-                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                    <div>
-                      <p className="font-medium">Your CSP is blocking the widget iframe</p>
-                      <p className="mt-0.5 text-[13px] text-red-800/80">
-                        Your script loads fine, but your Content-Security-Policy has no <code className="rounded bg-red-100 px-1 py-0.5 font-mono text-[11px]">frame-src</code> directive — so the browser falls back to <code className="rounded bg-red-100 px-1 py-0.5 font-mono text-[11px]">default-src 'self'</code> and blocks the StartupBar iframe. Your visitors currently see a <strong>broken frame icon</strong> where the bar should be. Merge these directives into your existing CSP, then re-check:
-                      </p>
-                    </div>
-                  </div>
-                  <CopyableCode
-                    tone="red"
-                    label="CSP"
-                    code={`script-src 'self' https://startupbar.co;\nframe-src  https://startupbar.co;\nimg-src    'self' data: https://www.google.com https://*.googleusercontent.com;`}
-                  />
-                </div>
-              )}
-
-              {verifyStatus === "csp-img" && (
-                <div className="mt-4 space-y-3 rounded-lg bg-amber-50 px-4 py-3.5 text-sm text-amber-900">
-                  <div className="flex items-start gap-2.5">
-                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                    <div>
-                      <p className="font-medium">Widget is live — but favicons may not render</p>
-                      <p className="mt-0.5 text-[13px] text-amber-900/80">
-                        Your CSP's <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px]">img-src</code> blocks external images. The bar itself renders, but the featured startup's favicon will show as a broken image. You can submit as-is, or fix it by adding these hosts to <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px]">img-src</code>:
-                      </p>
-                    </div>
-                  </div>
-                  <CopyableCode
-                    tone="red"
-                    label="CSP"
-                    code={`img-src 'self' data: https://www.google.com https://*.googleusercontent.com;`}
-                  />
-                </div>
-              )}
-
-
-              {verifyStatus === "not-found" && (
-                <div className="mt-4 rounded-lg bg-amber-50 px-4 py-3.5 text-sm text-amber-800">
-                  <div className="flex items-start gap-2.5">
-                    <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                    <div>
-                      <p className="font-medium">{verifyMsg}</p>
-                      <ul className="mt-2 list-disc space-y-0.5 pl-4 text-[12.5px] text-amber-900/75">
-                        <li>Make sure it's on the exact URL above (not a subpage).</li>
-                        <li>If you deploy through a CDN, purge the cache or hard-reload.</li>
-                        <li>SPAs: hit the homepage once so the script mounts.</li>
-                        <li>Check the tag lives in <code className="font-mono">&lt;head&gt;</code> or top of <code className="font-mono">&lt;body&gt;</code>.</li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {verifyStatus === "track" && (
-                <div role="alert" className="mt-3 flex items-start gap-2 text-sm text-red-700">
-                  <span className="font-medium">{verifyMsg}</span>
-                </div>
-              )}
-              {verifyStatus === "error" && (
-                <div className="mt-4 flex items-start gap-2.5 rounded-lg bg-black/[0.03] px-4 py-3 text-sm text-black/60">
-                  <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{verifyMsg}</span>
-                </div>
-              )}
+              <InstallCheckPanel url={url} check={check} onCheck={() => void checkInstallation()} title={isSupporter ? "Check your website" : "Already added it?"} optional />
             </div>
 
             </div>
             {/* Install guide */}
             <div className="install-step install-guide min-w-0">
-              <div className="install-step-heading"><div>
               <h2>Need a hand?</h2>
               <p>Installation help and common questions.</p>
-              </div></div>
               <div className="mt-4">
-                <GuideItem title="Where to paste it">
-                  <p><strong>Recommended:</strong> inside <code className="font-mono">&lt;head&gt;</code>. Works in <code className="font-mono">&lt;body&gt;</code> too.</p>
-                  <ul className="mt-2 list-disc space-y-1 pl-4">
-                    <li><strong>Next.js</strong> — <code className="font-mono">app/layout.tsx</code> inside <code className="font-mono">&lt;head&gt;</code>, or <code className="font-mono">pages/_document.tsx</code>.</li>
-                    <li><strong>Astro</strong> — your top-level <code className="font-mono">Layout.astro</code> inside <code className="font-mono">&lt;head&gt;</code>.</li>
-                    <li><strong>WordPress</strong> — <code className="font-mono">header.php</code>, or a "header scripts" plugin.</li>
-                    <li><strong>Webflow</strong> — Project Settings → Custom Code → Head Code.</li>
-                    <li><strong>Framer</strong> — Site Settings → Custom Code → Head.</li>
-                    <li><strong>Plain HTML</strong> — anywhere inside <code className="font-mono">&lt;head&gt;</code>.</li>
-                  </ul>
-                </GuideItem>
-
-                <GuideItem title="The bar matches your site automatically">
-                  <p>The bar reads your site's background and text colors and blends itself in — including light and dark mode switches. Nothing to configure; the script tag from step 2 is all you need.</p>
-                </GuideItem>
-
-                {placement === "bottom" ? (
-                  <GuideItem title="Keep the bar clear of floating elements">
-                    <p>The widget is <strong>36px tall</strong> and pinned to the bottom of the page. The loader reserves that space for you, so no extra CSS is normally needed. If you have something else fixed to the bottom (cookie banner, chat bubble), lift it:</p>
-                    <div className="mt-2">
-                      <CopyableCode
-                        code={`/* Lift a bottom-fixed element above the bar */\n.my-chat-bubble { bottom: 36px; }`}
-                      />
-                    </div>
-                    <p className="mt-2 text-black/50">Your header needs no change with bottom placement.</p>
-                  </GuideItem>
-                ) : (
-                  <GuideItem title="Keep your header from hiding behind the bar">
-                    <p>The widget is <strong>36px tall</strong> and pinned to the top of the page. Our loader tries to shift <code className="font-mono">fixed</code>/<code className="font-mono">sticky</code> headers automatically, but if yours still sits underneath, add this CSS as a manual fallback:</p>
-                    <div className="mt-2">
-                      <CopyableCode
-                        code={`/* Push a fixed/sticky header down */\nheader { top: 36px; }\n\n/* Or give the whole page breathing room */\nbody { padding-top: 36px; }`}
-                      />
-                    </div>
-                    <p className="mt-2 text-black/50">On mobile, if the page appears to "jump" once on load, that's the auto-shift kicking in — setting the padding yourself removes the jump.</p>
-                  </GuideItem>
-                )}
-
-
-                <GuideItem title="Troubleshooting">
-                  <ul className="list-disc space-y-1.5 pl-4">
-                    <li><strong>CSP blocks the script</strong> — add <code className="font-mono">script-src https://startupbar.co;</code> and <code className="font-mono">frame-src https://startupbar.co;</code>.</li>
-                    <li><strong>SPA routing</strong> — the loader re-mounts on <code className="font-mono">pushState</code>, no extra work needed.</li>
-                    <li><strong>Doesn't appear after deploy</strong> — hard-reload (Cmd/Ctrl + Shift + R) or purge your CDN cache.</li>
-                    <li><strong>Remove the widget</strong> — just delete the <code className="font-mono">&lt;script&gt;</code> tag. No account changes needed.</li>
-                    <li><strong>Still stuck?</strong> Email <a href="mailto:hello@startupbar.co" className="underline">hello@startupbar.co</a>.</li>
-                  </ul>
-                </GuideItem>
+                <InstallHelp placement={placement} />
               </div>
             </div>
           </div>
@@ -1568,10 +1240,10 @@ function Apply() {
           </div>
 
           {(() => {
-            const verified = verifyStatus === "live" || verifyStatus === "csp-img";
+            const verified = barIsLive(check.status);
             const busy = loading || paymentLoading || verifyingPayment;
-            const disabled = isSupporter ? busy : (!verified || busy);
-            const onClick = isSupporter ? handleSupporterPayment : payNow ? (addOns ? handleOrderPayment : handlePayment) : () => onSubmit();
+            const disabled = busy;
+            const submit = isSupporter ? handleSupporterPayment : payNow ? (addOns ? handleOrderPayment : handlePayment) : () => onSubmit();
             const label = verifyingPayment ? "Verifying payment…"
               : loading ? "Submitting…"
               : paymentLoading ? "Opening secure checkout…"
@@ -1580,9 +1252,11 @@ function Apply() {
               : "Submit application";
             const footnote = isSupporter
               ? `${SUPPORTER_TRIAL_DAYS} days free, then ${supporterAfterTrial(SUPPORTER_PRICE_USD)} including tax. Card required. Cancel before the trial ends to avoid a charge.`
-              : !verified ? "Verify your install to continue. You only pay once the script is live."
-              : payNow ? "Secure checkout by Dodo Payments. Boosts start when we approve your listing."
-              : "Script verified. We review every listing within 24 hours.";
+              : payNow ? `Secure checkout by Dodo Payments. ${addOns ? "Boosts start when we approve your listing. " : ""}${listing === "additional" ? `Not live within ${LISTING_REFUND_DAYS} days? Email us for a full refund of the listing fee.` : ""}`
+              : verified ? "Your bar is live. We review every startup within 24 hours."
+              : "You can submit now. You go live once the code is on your site.";
+            // Free and paid listings go live through the bar, so say it before they submit without one.
+            const onClick = isSupporter || verified ? submit : () => setReminderOpen(true);
             return (
               <div className="install-rail">
                 <OrderSummary plan={plan} listing={listing} onContinue={onClick} label={label} disabled={disabled} footnote={footnote}>
@@ -1592,6 +1266,10 @@ function Apply() {
                     <button type="button" onClick={() => setStep(1)}>Edit</button>
                   </div>
                 </OrderSummary>
+                <SubmitReminder
+                  open={reminderOpen} onOpenChange={setReminderOpen} name={name} url={url} startupId={startupId} action={label} onFound={setCheck}
+                  onConfirm={() => { setReminderOpen(false); void submit(); }}
+                />
               </div>
             );
           })()}
@@ -1600,6 +1278,7 @@ function Apply() {
 
       )}
       </main>
+      <div className="mt-12 sm:mt-16"><SiteFooter /></div>
     </div>
   );
 }

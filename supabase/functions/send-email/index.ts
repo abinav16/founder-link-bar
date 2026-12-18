@@ -6,6 +6,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 import { FROM, ADMIN_EMAIL, appEmailCc } from "./delivery.ts";
 import { shell } from "./template.ts";
+import { isStartupId, readyEmail, submittedEmail } from "./bar-emails.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -127,6 +128,38 @@ serve(async (req) => {
         <p style="margin:20px 0 0;font-size:13px;line-height:1.7;color:#666666;">You'll sign in with Google or email in one step, then we check the script and you're done. Didn't ask for this? Just ignore it.</p>`;
       await sendEmail(email, `Your StartupBar snippet for ${name}`, shell({ heading: "Finish on desktop in 30 seconds.", bodyHtml }), false, true);
       return json({ ok: true });
+    }
+
+    // ---- An applicant's bar was seen: tell the admin, once ----
+    // Public on purpose: the bar reports in from visitors' browsers. Nothing in
+    // the request is trusted. It only ever mails the admin, only for a pending
+    // startup, and at most once a week for each one.
+    if (type === "bar-found") {
+      const reply = (b: unknown) => new Response(JSON.stringify(b), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const id = data?.startupId;
+      if (!isStartupId(id)) return reply({ ok: true, skipped: "invalid" });
+      const { data: s } = await supabase.from("startups").select("id, name, website_url, status, user_id, widget_last_heartbeat_at").eq("id", id).maybeSingle();
+      if (!s || s.status !== "pending") return reply({ ok: true, skipped: "not-pending" });
+      if (!s.widget_last_heartbeat_at) {
+        // No report from the bar yet, so only the owner, whose dashboard just checked the site, may say so.
+        const bearer = (req.headers.get("Authorization") ?? "").replace("Bearer ", "").trim();
+        const { data: who } = await supabase.auth.getUser(bearer);
+        if (!who?.user || who.user.id !== s.user_id) return reply({ ok: true, skipped: "not-seen" });
+      }
+      const weekAgo = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
+      const { data: told, error: logError } = await supabase.from("email_send_log").select("id")
+        .eq("template_name", "bar-found").in("status", ["pending", "sent"]).contains("metadata", { startup_id: id }).gte("created_at", weekAgo).limit(1);
+      if (logError || told?.length) return reply({ ok: true, skipped: "already-told" });
+      const { data: row } = await supabase.from("email_send_log")
+        .insert({ template_name: "bar-found", recipient_email: ADMIN_EMAIL, status: "pending", metadata: { startup_id: id } }).select("id").maybeSingle();
+      const mail = readyEmail({ name: s.name, websiteUrl: s.website_url });
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": `bar-found/${id}/${new Date().toISOString().slice(0, 10)}` },
+        body: JSON.stringify({ from: FROM, to: ADMIN_EMAIL, subject: mail.subject, html: shell({ heading: mail.heading, bodyHtml: mail.bodyHtml, signoff: "StartupBar" }) }),
+      });
+      if (row?.id) await supabase.from("email_send_log").update({ status: res.ok ? "sent" : "failed", error_message: res.ok ? null : `Resend ${res.status}` }).eq("id", row.id);
+      return reply({ ok: res.ok });
     }
 
     // Require an authenticated caller for every email type. Prevents anyone on
@@ -493,12 +526,20 @@ serve(async (req) => {
       const description = escapeHtml(data?.description ?? "");
       const applicantEmail = escapeHtml(data?.applicantEmail ?? "unknown");
 
+      // Older pages don't send barFound; they only submitted once the bar was found.
+      const waiting = data?.barFound === false;
+      if (!waiting && isStartupId(data?.startupId)) {
+        // This email already says it is ready, so the first visit needs no second one.
+        const { data: own } = await supabase.from("startups").select("id").eq("id", data.startupId).eq("user_id", caller.id).maybeSingle();
+        if (own) await supabase.from("email_send_log").insert({ template_name: "bar-found", recipient_email: ADMIN_EMAIL, status: "sent", metadata: { startup_id: data.startupId, via: "admin-new-application" } });
+      }
+
       to = ADMIN_EMAIL;
-      subject = `New application: ${startupName}`;
+      subject = waiting ? `New application, waiting for bar: ${startupName}` : `Ready to review: ${startupName}`;
       html = shell({
         heading: "New startup application",
         bodyHtml: `
-          ${p(`A new application just landed in the review queue.`)}
+          ${p(waiting ? `A new founder applied. The bar is not on the site yet, so there is nothing to review. You will get another email when it shows up.` : `A new application just landed in the review queue, with the bar already in place.`)}
           <div style="margin:0 0 20px 0;border:1px solid #e4e4e7;border-radius:6px;padding:16px 18px;background:#fafafa;">
             <p style="margin:0 0 8px 0;font-size:13px;color:#71717a;">Startup</p>
             <p style="margin:0 0 14px 0;font-size:16px;font-weight:600;color:#0a0a0a;">${startupName}</p>
@@ -556,25 +597,23 @@ serve(async (req) => {
       }
       const founderNameRaw = ((data?.name as string | undefined) ?? (caller.user_metadata?.full_name as string | undefined) ?? "");
       const founderName = escapeHtml(founderNameRaw.split(" ")[0] || "Founder");
-      const startupName = escapeHtml(data?.startupName ?? "your startup");
+      const submitted = submittedEmail({
+        firstName: founderNameRaw.split(" ")[0] || "there",
+        name: String(data?.startupName ?? "your startup").slice(0, 80),
+        startupId: isStartupId(data?.startupId) ? data.startupId : null,
+        barFound: data?.barFound !== false,
+      });
 
       to = email;
-      subject = type === "welcome"
-        ? `Welcome to StartupBar`
-        : `We received your StartupBar application — ${data?.startupName ?? "your startup"}`;
+      subject = type === "welcome" ? `Welcome to StartupBar` : submitted.subject;
       html = shell({
-        heading: type === "welcome" ? "Welcome to StartupBar." : "Application received.",
+        heading: type === "welcome" ? "Welcome to StartupBar." : submitted.heading,
         bodyHtml: type === "welcome"
           ? `
             ${p(`Hi ${founderName},`)}
             ${p(`Welcome to StartupBar. <a href="https://startupbar.co/apply" style="color:#111111;font-weight:600;text-decoration:underline;">Apply</a> to join the network and start getting free traffic from fellow founders.`)}
           `
-          : `
-            ${p(`Hi ${founderName},`)}
-            ${p(`Thanks for applying to StartupBar. We've received your application for ${strong(startupName)} and it's now in our review queue.`)}
-            ${p(`We review every application within ${strong("24 hours")}. You'll get another email the moment ${startupName} goes live across the network.`)}
-            ${p(`In the meantime, make sure the embed snippet stays installed on your site — we check for it during review.`)}
-          `,
+          : submitted.bodyHtml,
       });
 
       await sendEmail(to, subject, html);

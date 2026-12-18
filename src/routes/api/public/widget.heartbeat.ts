@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { barSeenRecently } from "@/lib/bar-seen";
 
-// Heartbeat endpoint: records widget visibility for admin observability only.
-// No emails, no automatic status changes, no bans — all escalation is manual
-// via the admin panel to avoid false positives from transient overlays.
+// Heartbeat endpoint: records widget visibility. No automatic status changes,
+// no bans: all escalation is manual via the admin panel to avoid false
+// positives from transient overlays. The one email is to the admin, when an
+// applicant's bar is seen for the first time.
 
 function hostOf(raw: string | null): string | null {
   if (!raw) return null;
@@ -34,7 +36,7 @@ export const Route = createFileRoute("/api/public/widget/heartbeat")({
 
           const { data: startup, error } = await supabaseAdmin
             .from("startups")
-            .select("id, widget_hidden_at, banned, website_url")
+            .select("id, status, widget_hidden_at, widget_last_heartbeat_at, banned, website_url")
             .eq("id", id)
             .maybeSingle();
 
@@ -78,7 +80,7 @@ export const Route = createFileRoute("/api/public/widget/heartbeat")({
             lastPageUrl = null;
           }
 
-          // Bookkeeping only. Never mutate status, never send email.
+          // Bookkeeping only. Never mutates status.
           await supabaseAdmin
             .from("startups")
             .update({
@@ -90,6 +92,21 @@ export const Route = createFileRoute("/api/public/widget/heartbeat")({
               ...(lastPageUrl ? { widget_last_page_url: lastPageUrl } : {}),
             } as never)
             .eq("id", id);
+
+          // An applicant's bar just showed up: the application is ready to review.
+          // The email function sends this once, however many visitors arrive.
+          if (startup.status === "pending" && !barSeenRecently(startup.widget_last_heartbeat_at, now.getTime())) {
+            await fetch(`${process.env.SUPABASE_URL}/functions/v1/send-email`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                apikey: process.env.SUPABASE_PUBLISHABLE_KEY!,
+                Authorization: `Bearer ${process.env.SUPABASE_PUBLISHABLE_KEY!}`,
+              },
+              body: JSON.stringify({ type: "bar-found", data: { startupId: id } }),
+              signal: AbortSignal.timeout(5000),
+            }).catch(() => {});
+          }
 
           return new Response(null, { status: 200, headers: cors });
         } catch {
