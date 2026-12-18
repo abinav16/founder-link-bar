@@ -2645,3 +2645,25 @@ a.lb-side-row:hover span:nth-child(2) { text-decoration: underline; text-underli
   .asi-stage { height: 118px; padding: 26px 0 0 22px; } .asi-body { padding: 24px 22px max(22px, env(safe-area-inset-bottom)); } .asi .asi-title { font-size: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .asi-window, .asi-bar > span, .asi-body { animation: none; } }
+
+/* Homepage milestones */
+.wl-miles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.wl-miles-total { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 40px; border-radius: 40px; background: oklch(0.15 0 0); color: oklch(0.99 0 0); }
+.wl-miles-count { font-size: 19px; line-height: 1.4; color: oklch(0.78 0 0); } .wl-miles-count strong { display: block; margin-bottom: 12px; font-size: clamp(60px, 7.4vw, 108px); font-weight: 680; line-height: .95; letter-spacing: -0.055em; color: oklch(0.99 0 0); }
+.wl-miles-total ol { display: flex; } .wl-miles-total li { position: relative; display: flex; flex: 1; flex-direction: column; align-items: flex-end; gap: 10px; } .wl-miles-total li:first-child { flex: none; }
+.wl-miles-total li > span { position: absolute; left: 0; right: 30px; top: 13px; height: 4px; background: oklch(0.32 0 0); } .wl-miles-total li > span i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: oklch(0.99 0 0); }
+.wl-miles-total li b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 3px oklch(0.42 0 0); } .wl-miles-total li.is-done b { background: oklch(0.99 0 0); color: oklch(0.15 0 0); box-shadow: none; } .wl-miles-total li b svg { width: 16px; height: 16px; stroke-width: 3; }
+.wl-miles-total li small { min-width: 30px; font-size: 15px; font-weight: 600; text-align: center; color: oklch(0.72 0 0); } .wl-miles-total li.is-done small { color: oklch(0.99 0 0); }
+.wl-miles-faces { display: flex; align-items: center; gap: 14px; font-size: 16px; color: oklch(0.78 0 0); } .wl-miles-faces > div { display: flex; flex: none; }
+.wl-face { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: oklch(0.87 0.004 250); } .wl-miles-faces .wl-face { box-shadow: 0 0 0 3px oklch(0.15 0 0); } .wl-miles-faces .wl-face + .wl-face { margin-left: -10px; }
+.wl-miles-list { position: relative; min-width: 0; min-height: 464px; overflow: hidden; border-radius: 40px; background: var(--cs-stage); }
+.wl-miles-list ul { position: absolute; inset: 0; overflow-y: auto; padding: 18px 16px 44px; scrollbar-width: thin; scrollbar-color: var(--cs-clay-shade) transparent; -webkit-mask-image: linear-gradient(#000 calc(100% - 64px), transparent); mask-image: linear-gradient(#000 calc(100% - 64px), transparent); } .wl-miles-list ul:focus-visible { outline: 2px solid var(--foreground); outline-offset: -4px; border-radius: 40px; }
+.wl-mile { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 10px 16px; border-radius: 24px; transition: background 160ms; } a.wl-mile:hover { background: var(--card); }
+.wl-mile-logo { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: oklch(1 0 0); color: oklch(0.15 0 0); } .wl-mile-logo > * { border-radius: 6px; background: transparent; }
+.wl-mile :is(strong, small) { display: block; line-height: 1.4; } .wl-mile strong { font-size: 17px; font-weight: 640; } .wl-mile small { font-size: 14.5px; color: var(--muted-foreground); }
+.wl-mile-name { flex: 1; min-width: 0; overflow-wrap: anywhere; } .wl-mile-name small { display: flex; align-items: center; gap: 7px; } .wl-mile-name .wl-face { flex: none; width: 20px; height: 20px; } .wl-mile-figure { flex: none; text-align: right; }
+@media (max-width: 900px) { .wl-miles { grid-template-columns: minmax(0, 1fr); } .wl-miles-total { min-height: 380px; } }
+@media (max-width: 640px) {
+  .wl-miles { gap: 12px; } .wl-miles-total { gap: 34px; min-height: 340px; padding: 28px 24px; border-radius: 30px; } .wl-miles-count { font-size: 17px; } .wl-miles-faces { font-size: 15px; } .wl-miles-faces .wl-face { width: 32px; height: 32px; }
+  .wl-miles-list { min-height: 420px; border-radius: 30px; } .wl-miles-list ul { padding: 10px 8px 40px; } .wl-mile { gap: 12px; min-height: 66px; padding: 10px; } .wl-mile-logo { width: 40px; height: 40px; } .wl-mile strong { font-size: 16px; } .wl-mile small { font-size: 14px; }
+}

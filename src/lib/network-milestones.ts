@@ -6,6 +6,7 @@ export interface MilestoneStartup {
 }
 export interface MilestoneDay { startup_id: string; day_offset: number; clicks: number; received: number }
 export interface NetworkMilestone { key: string; startupId: string; text: string; when: string; fresh: boolean; t: number }
+export interface MilestoneHighlight<S> { key: string; startup: S; text: string; when: string }
 const DAY = 86400000;
 const CLICK_STEPS = [1, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
 const VIEW_STEPS = [100, 1000, 5000, 10000, 25000, 50000, 100000];
@@ -39,4 +40,19 @@ export function buildMilestoneFeed(startups: MilestoneStartup[], daily: Mileston
     add(s, "joined", "Joined the network", created);
   }
   return items.sort((a,b) => b.t - a.t || a.key.localeCompare(b.key));
+}
+
+/** Clicks and views reached this week, newest first, for the homepage. Joins and time in the network are left out. */
+export function pickMilestoneHighlights<S extends { id: string }>(feed: NetworkMilestone[], startups: S[]): MilestoneHighlight<S>[] {
+  const byId = new Map(startups.map(s => [s.id, s]));
+  return feed.flatMap(m => {
+    const startup = byId.get(m.startupId);
+    const [kind, raw] = m.key.slice(m.startupId.length + 1).split(":");
+    const n = Number(raw);
+    if (!startup || !n || (kind !== "click" && kind !== "view")) return [];
+    const text = kind === "view" ? `${fmt(n)} views` : n === 1 ? "First click" : `${fmt(n)} clicks`;
+    // Roughly one click per hundred views, so the bigger win leads within a day.
+    return [{ key: m.key, startup, text, when: m.when, t: m.t, weight: kind === "click" ? n : n / 100 }];
+  }).sort((a, b) => b.t - a.t || b.weight - a.weight || a.key.localeCompare(b.key))
+    .map(({ key, startup, text, when }) => ({ key, startup, text, when }));
 }

@@ -5,6 +5,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ExchangeDemo } from "@/components/welcome/ExchangeDemo";
 import { LogoOrbit, type WelcomeStartup } from "@/components/welcome/LogoOrbit";
+import { Milestones } from "@/components/welcome/Milestones";
 import { SitePreview } from "@/components/welcome/SitePreview";
 import { Closing, Extras, Network, Questions, Results, WelcomeFooter } from "@/components/welcome/WelcomeSections";
 import { supabase } from "@/integrations/supabase/client";
@@ -128,6 +129,7 @@ function Landing() {
         <Network logo={ownLogo} />
         <Results />
         <Extras startup={startups[0]} />
+        <Milestones />
         <Questions />
         <Closing startups={startups} />
       </main>
