@@ -162,6 +162,13 @@
       "when": 1794978308529,
       "tag": "0022_agent_startup_submission",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797569207204,
+      "tag": "0023_pause_missing_bars",
+      "breakpoints": true
     }
   ]
 }

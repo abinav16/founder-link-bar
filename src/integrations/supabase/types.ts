@@ -1453,6 +1453,36 @@ export type Database = {
         }
         Relationships: []
       }
+      widget_pauses: {
+        Row: {
+          notified_at: string | null
+          paused_at: string
+          reason: string
+          startup_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          notified_at?: string | null
+          paused_at?: string
+          reason: string
+          startup_id: string
+        }
+        Update: {
+          notified_at?: string | null
+          paused_at?: string
+          reason?: string
+          startup_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "widget_pauses_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: true
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -2061,12 +2091,31 @@ export type Database = {
         Returns: undefined
       }
       signup_tracking_public: { Args: { _startup_id: string }; Returns: Json }
+      widget_pause_candidates: {
+        Args: { _days?: number }
+        Returns: {
+          id: string
+          name: string
+          user_id: string
+          website_url: string
+          widget_last_page_url: string
+        }[]
+      }
+      widget_pause_exempt: { Args: { _startup_id: string }; Returns: boolean }
+      widget_pause_release: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       widget_pick_weights: {
         Args: Record<PropertyKey, never>
         Returns: {
           startup_id: string
           weight: number
         }[]
+      }
+      widget_seen_since: {
+        Args: { _since: string; _startup_id: string }
+        Returns: boolean
       }
     }
     Enums: {
