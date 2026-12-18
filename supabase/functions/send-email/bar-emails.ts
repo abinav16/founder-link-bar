@@ -21,7 +21,7 @@ export function submittedEmail(s: { firstName: string; name: string; startupId: 
     ].join(""),
   };
   // Must match installSnippet() in src/lib/install-snippet.ts exactly.
-  const code = `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${s.startupId}"></script>\n<a href="https://startupbar.co" target="_blank" rel="noopener" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">StartupBar</a>`;
+  const code = `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${s.startupId}"></script>`;
   return {
     subject: `${s.name} is saved. The bar can come later`,
     heading: "Your application is in.",

@@ -5,7 +5,7 @@ const font = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,
 export function reminderEmail(s: { firstName: string; startupId: string; name: string; switchedOff: boolean; last: boolean }): { subject: string; html: string } {
   const name = escapeHtml(s.name);
   const p = (text: string) => `<p style="margin:0 0 18px;font-size:15px;line-height:1.7;">${text}</p>`;
-  const snippet = `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${s.startupId}"></script>\n<a href="https://startupbar.co" target="_blank" rel="noopener" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">StartupBar</a>`;
+  const snippet = `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${s.startupId}"></script>`;
   const opening = s.last
     ? [
         p(`A little while ago you told us about ${name}, and we are grateful you did. Your application is still here, just as you left it.`),

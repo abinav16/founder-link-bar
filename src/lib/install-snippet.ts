@@ -1,13 +1,8 @@
 type Placement = "top" | "bottom";
 
-// The fallback link stays in the static HTML so search crawlers (which never
-// run JavaScript) still register a backlink from every partner site. It is
-// visually hidden and never affects the page layout.
-const FALLBACK_LINK = `<a href="https://startupbar.co" target="_blank" rel="noopener" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">StartupBar</a>`;
-
 /** Supporters get a tracking-only snippet: it renders nothing and only powers their own stats. */
 export function installSnippet(startupId: string, supporter = false): string {
-  return `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${startupId}"${supporter ? ' data-mode="track"' : ""}></script>\n${FALLBACK_LINK}`;
+  return `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${startupId}"${supporter ? ' data-mode="track"' : ""}></script>`;
 }
 
 /** Ready-to-paste prompt for founders who build with an AI agent (Lovable, Cursor, v0…). */
@@ -21,7 +16,6 @@ export function agentPrompt({ startupId, placement, supporter = false }: { start
     "",
     "2. It renders nothing on the page — no bar, no banner, no layout change.",
     "   Do NOT add any CSS, padding or offsets for it.",
-    "   The small hidden link is required: keep it exactly as-is.",
     "",
     "3. If the site has a Content-Security-Policy, add:",
     "   script-src https://startupbar.co;",
@@ -36,7 +30,6 @@ export function agentPrompt({ startupId, placement, supporter = false }: { start
     "",
     "1. Paste this code inside the <head> tag of every page:",
     `   ${snippet}`,
-    "   The small hidden link is required: keep it exactly as-is.",
     "",
     ...(placement === "bottom"
       ? [
@@ -70,7 +63,7 @@ export function developerMessage({ startupId, url, placement }: { startupId: str
     "",
     installSnippet(startupId),
     "",
-    `It shows a slim 36px bar at the ${placement} of the page and makes its own space, so nothing else needs to change. Please keep the small hidden link next to it.`,
+    `It shows a slim 36px bar at the ${placement} of the page and makes its own space, so nothing else needs to change.`,
     "",
     "If the site has a Content Security Policy, please also allow:",
     "script-src https://startupbar.co;",

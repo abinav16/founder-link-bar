@@ -1,35 +1,3 @@
-/** Static evidence only: JS-generated anchors are not raw-HTML backlinks. */
-export function hasLatestSnippet(html: string, startupId: string): boolean {
-  const uncommented = html.replace(/<!--[\s\S]*?-->/g, '');
-  const source = uncommented.replace(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi, '<script $1></script>');
-  const attr = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, 'i'))?.[1];
-  const loader = [...source.matchAll(/<script\b[^>]*>/gi)].some(([tag]) => {
-    try {
-      const url = new URL(attr(tag, 'src') ?? '');
-      return url.origin === 'https://startupbar.co' && url.pathname === '/widget/loader.js' && attr(tag, 'data-startup-id') === startupId;
-    } catch { return false; }
-  });
-  // An inline injector can be legitimate install evidence, but the credit
-  // itself must still be an actual static anchor outside script content.
-  const inlineLoader = [...uncommented.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].some(([, js]) =>
-    /createElement\(\s*['"]script['"]\s*\)/.test(js) &&
-    js.includes('https://startupbar.co/widget/loader.js') &&
-    [...js.matchAll(/setAttribute\(\s*['"]data-startup-id['"]\s*,\s*['"]([^'"]+)['"]\s*\)/g)].some(([, value]) => value === startupId),
-  );
-  const credit = [...source.matchAll(/<a\b[^>]*>[\s\S]*?<\/a\s*>/gi)].some(([tag]) => {
-    try {
-      const url = new URL(attr(tag, 'href') ?? '');
-      const text = tag.replace(/<[^>]*>/g, '').trim();
-      return url.origin === 'https://startupbar.co' && url.pathname === '/' && !url.search && !url.hash && text === 'StartupBar';
-    } catch { return false; }
-  });
-  return (loader || inlineLoader) && credit;
-}
-
-export function needsSnippetReminder(detectedAt: string | null | undefined): boolean {
-  return !detectedAt;
-}
-
 // Never follow stored or redirected URLs into local/private network addresses.
 export function safeSnippetUrl(raw: string): URL | null {
   try {
@@ -80,26 +48,4 @@ export async function fetchText(start: URL, type: RegExp, fetcher: typeof fetch 
     return { text, url };
   }
   throw new PageError('Unsafe or excessive redirect');
-}
-
-export async function checkLatestSnippet(
-  startupId: string,
-  websiteUrl: string,
-  lastPageUrl: string | null,
-  fetcher: typeof fetch = fetch,
-): Promise<{ detected: boolean; complete: boolean; sourceUrl: string | null }> {
-  const root = safeSnippetUrl(websiteUrl);
-  if (!root) return { detected: false, complete: false, sourceUrl: null };
-  const urls = [root];
-  const inner = lastPageUrl ? safeSnippetUrl(lastPageUrl) : null;
-  const domain = root.hostname.replace(/^www\./, '');
-  if (inner && (inner.hostname.replace(/^www\./, '') === domain || inner.hostname.endsWith(`.${domain}`)) && inner.href !== root.href) urls.push(inner);
-  let complete = true;
-  for (const start of urls) {
-    try {
-      const { text, url } = await fetchText(start, /text\/html/i, fetcher);
-      if (hasLatestSnippet(text, startupId)) return { detected: true, complete: true, sourceUrl: url.href };
-    } catch { complete = false; }
-  }
-  return { detected: false, complete, sourceUrl: null };
 }

@@ -7,7 +7,7 @@ export function pausedEmail(s: { firstName: string; startupId: string; name: str
   let site = s.websiteUrl;
   try { site = new URL(s.websiteUrl.startsWith("http") ? s.websiteUrl : `https://${s.websiteUrl}`).hostname.replace(/^www\./, ""); } catch { /* Show it as saved. */ }
   const p = (text: string) => `<p style="margin:0 0 18px;font-size:15px;line-height:1.7;">${text}</p>`;
-  const snippet = `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${s.startupId}"></script>\n<a href="https://startupbar.co" target="_blank" rel="noopener" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">StartupBar</a>`;
+  const snippet = `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${s.startupId}"></script>`;
   const why = s.state === "switched_off"
     ? "Your code is still there, but it sits inside a comment, so browsers skip it. That often happens while testing something."
     : "We looked for the code and could not find it. That often happens after a redesign.";
