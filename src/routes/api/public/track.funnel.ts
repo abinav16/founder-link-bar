@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 // payload is deliberately limited to the funnel step and whatever the visitor
 // already typed into the public form.
 const ALLOWED = new Set(["apply_opened", "apply_step"]);
+const MOMENTS = new Set(["continue_pressed", "auth_opened", "auth_google", "auth_email_sent", "auth_code_failed", "auth_done", "auth_closed"]);
 
 export const Route = createFileRoute("/api/public/track/funnel")({
   server: {
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/api/public/track/funnel")({
           }
 
           const step = Number.isFinite(body?.step) ? Number(body.step) : null;
+          const moment = MOMENTS.has(body?.moment) ? (body.moment as string) : null;
           const name = typeof body?.name === "string" ? body.name.slice(0, 120) : "";
           const url = typeof body?.url === "string" ? body.url.slice(0, 300) : null;
 
@@ -45,7 +47,7 @@ export const Route = createFileRoute("/api/public/track/funnel")({
             event_type: event,
             applicant_user_id: userId,
             applicant_email: userEmail,
-            metadata: { step },
+            metadata: moment ? { step: null, moment } : { step },
           });
           if (error) {
             console.error("funnel insert failed", error);

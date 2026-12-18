@@ -1,5 +1,5 @@
 import { SiteHeader } from "@/components/SiteHeader";
-import { supporterAfterTrial } from "@/lib/checkout-plans";
+import { ADDITIONAL_LISTING_PRICE_USD, offerUsd, supporterAfterTrial, usd } from "@/lib/checkout-plans";
 import { Button } from "@/components/ui/button";
 import { StartupCategorySelect } from "@/components/StartupCategorySelect";
 import { STARTUP_CATEGORIES, isStartupCategory } from "@/lib/startup-categories";
@@ -21,6 +21,7 @@ import { saveSignupTracking } from "@/lib/signup-tracking.functions";
 import { normalizeSuccessPath } from "@/lib/signup-tracking";
 import { useServerFn } from "@tanstack/react-start";
 import { EmailSnippetHandoff } from "@/components/EmailSnippetHandoff";
+import { ApplySignIn } from "@/components/apply/ApplySignIn";
 import { getNewsletterBookedDates } from "@/lib/newsletter-availability.functions";
 import { isNewsletterDateAvailable } from "@/lib/newsletter-slots";
 import { INSTALL_ID_RE as UUID_RE, resolvePinnedInstallId, siteInstallKey } from "@/lib/application-install-id";
@@ -481,6 +482,10 @@ function Apply() {
   const initial = (typeof window !== "undefined" ? readInitialFromUrl() : { step: 1 as 1 | 2, name: "", url: "", desc: "", paid: false, paymentId: "", resubmitId: "", startupId: "" });
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const [signInOpen, setSignInOpen] = useState(false);
+  // True once a guest pressed Continue: as soon as they are signed in, go on to
+  // the install step. Google and the emailed link come back with ?continue=1.
+  const [continueAfterSignIn, setContinueAfterSignIn] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("continue") === "1");
   const [step, setStep] = useState<1 | 2>(initial.step);
   const [installMethod, setInstallMethod] = useState<"agent" | "manual">("agent");
   const [name, setName] = useState(initial.name);
@@ -611,7 +616,34 @@ function Apply() {
     ]);
     setExistingCount(count ?? 0);
     setHasPrepaid((prepaid?.length ?? 0) > 0);
+    return { count: count ?? 0, prepaid: (prepaid?.length ?? 0) > 0 };
   }
+
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (!u.searchParams.has("continue")) return;
+    u.searchParams.delete("continue");
+    window.history.replaceState({}, "", u.pathname + u.search + u.hash);
+  }, []);
+
+  // Signed in from the popup (or back from Google): close it and carry on.
+  useEffect(() => {
+    if (!authed) return;
+    setSignInOpen(false);
+    if (!continueAfterSignIn) return;
+    setContinueAfterSignIn(false);
+    trackFunnel("apply_step", { moment: "auth_done", name, url });
+    void (async () => {
+      const { data } = await supabase.auth.getUser();
+      const gate = data.user ? await refreshGateData(data.user.id).catch(() => null) : null;
+      // As a guest they saw "first listing is free"; be upfront if it isn't.
+      if (gate && gate.count > 0 && !gate.prepaid && plan.base !== "supporter") {
+        toast.info(`You already have a startup listed, so this one is ${usd(offerUsd(ADDITIONAL_LISTING_PRICE_USD))}. You pay only when you submit.`, { duration: 9000 });
+      }
+      await confirmPlan();
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed, continueAfterSignIn]);
 
   useEffect(() => {
     if (!authed) return;
@@ -876,17 +908,30 @@ function Apply() {
     goToStep2(m);
   }
 
+  function openSignIn() {
+    trackFunnel("apply_step", { moment: "auth_opened", name, url });
+    setSignInOpen(true);
+  }
+
+  function onSignInOpenChange(open: boolean) {
+    setSignInOpen(open);
+    if (open || authed) return;
+    setContinueAfterSignIn(false);
+    trackFunnel("apply_step", { moment: "auth_closed", name, url });
+  }
+
   function goToStep2(mode: "widget" | "supporter") {
     const parsed = schema.safeParse({ name, website_url: url, description: desc, category, founder_quote: quote });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Invalid input");
       return;
     }
+    trackFunnel("apply_step", { moment: "continue_pressed", name, url });
     if (!authed) {
-      // Save draft at step 1 — user must sign in before reaching the install step.
-      writeDraft({ step: 1, name, url, desc, category, quote, placement, mode, startupId, plan });
-      sessionStorage.setItem("startupbar:auth-next", "/apply");
-      navigate({ to: "/auth" });
+      // Save the draft, then sign in right here. The install step opens by itself afterward.
+      writeDraft({ step: 1, name, url, desc, category, quote, placement, mode, startupId, tracking, plan });
+      setContinueAfterSignIn(true);
+      openSignIn();
       return;
     }
     setStep(2);
@@ -1202,6 +1247,11 @@ function Apply() {
         </div>
       )}
 
+      <ApplySignIn
+        open={signInOpen} onOpenChange={onSignInOpenChange} next={continueAfterSignIn ? "/apply?continue=1" : "/apply"}
+        name={continueAfterSignIn ? name : ""} url={url} desc={desc}
+      />
+
       {step === 1 && (
         <div className="cs ap">
           <div className="cs-head">
@@ -1217,7 +1267,7 @@ function Apply() {
               <form onSubmit={openPlans}>
                 <FormStep title="Your startup" done={name.trim().length >= 2 && !!url.trim() && !!category && desc.trim().length >= 10}>
                   {authed === false && (
-                    <p className="ap-signin">You'll need an account to apply. <Link to="/auth">Sign in or create one</Link></p>
+                    <p className="ap-signin">Already have an account? <button type="button" onClick={openSignIn}>Sign in</button></p>
                   )}
                   <div className="ap-fields">
                     <Field label="Name" htmlFor="ap-name">

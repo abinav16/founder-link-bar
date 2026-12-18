@@ -39,7 +39,7 @@ function AuthCallback() {
       if (done) return;
       done = true;
       try { window.sessionStorage.removeItem("startupbar:auth-next"); } catch { /* ignore */ }
-      navigate({ to: next, replace: true });
+      navigate({ href: next, replace: true });
     };
 
     // The provider hands the session back in the URL fragment; the Supabase

@@ -4,12 +4,16 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type FunnelEvent = "apply_opened" | "apply_step";
 
-export function trackFunnel(event: FunnelEvent, data?: { step?: number; name?: string; url?: string }) {
+// Sign in moments are stored as apply_step rows with no step number: the
+// database only accepts known event names, and step counts must stay clean.
+export type FunnelMoment = "continue_pressed" | "auth_opened" | "auth_google" | "auth_email_sent" | "auth_code_failed" | "auth_done" | "auth_closed";
+
+export function trackFunnel(event: FunnelEvent, data?: { step?: number; moment?: FunnelMoment; name?: string; url?: string }) {
   if (typeof window === "undefined") return;
   try {
     // One event per session per (event, step) so a re-render or a back-and-
     // forth between steps doesn't inflate the numbers.
-    const key = `sb_funnel_${event}_${data?.step ?? ""}`;
+    const key = `sb_funnel_${event}_${data?.moment ?? data?.step ?? ""}`;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, "1");
   } catch {
