@@ -40,7 +40,7 @@ export function BarPreviewCard({ startup, href, open, cardRef, onVisit }: {
   const loading = !ready && attempt < MAX_TRIES;
 
   return (
-    <a ref={cardRef} className={`sb-preview ${open ? "is-open" : ""}`} href={href} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden={!open} aria-label={`Visit ${startup.name}`} onClick={onVisit}>
+    <a ref={cardRef} className={`sb-preview ${open ? "is-open" : ""}`} href={href} target="_blank" rel="noopener noreferrer nofollow sponsored" tabIndex={-1} aria-hidden={!open} aria-label={`Visit ${startup.name}`} onClick={onVisit}>
       <span className={`sb-preview-shot ${loading ? "is-loading" : ""}`}>
         {/* Until the screenshot arrives: the logo, on a wash of its own colors. */}
         <span className="sb-preview-wash" aria-hidden="true"><StartupFavicon url={startup.website_url} name="" logoUrl={startup.logo_url} size={64} alt="" /></span>

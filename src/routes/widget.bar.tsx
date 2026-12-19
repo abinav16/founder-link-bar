@@ -361,7 +361,7 @@ function WidgetBar() {
 
         {/* STARTUPBAR badge — hidden on mobile to save space */}
         {!isMobile && (
-          <a data-bar-control onClick={(e) => e.stopPropagation()} href={`/api/public/widget/click?source=badge${host ? `&host=${host}` : ""}${domain ? `&via=${encodeURIComponent(domain)}` : ""}`} target="_blank" rel="noopener noreferrer" style={labelStyle}>
+          <a data-bar-control onClick={(e) => e.stopPropagation()} href={`/api/public/widget/click?source=badge${host ? `&host=${host}` : ""}${domain ? `&via=${encodeURIComponent(domain)}` : ""}`} target="_blank" rel="noopener noreferrer nofollow sponsored" style={labelStyle}>
             STARTUPBAR
           </a>
         )}
@@ -420,7 +420,7 @@ function WidgetBar() {
             <a
               href="https://startupbar.co"
               target="_blank"
-              rel="noopener noreferrer"
+              rel="noopener noreferrer nofollow sponsored"
               style={{ flexShrink: 0, fontWeight: 500, color: tokens.text, textDecoration: "none", fontSize: 12 }}
             >
               Join free →
@@ -435,7 +435,7 @@ function WidgetBar() {
             className="sb-visit-cta"
             href={clickUrl(startup)}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener noreferrer nofollow sponsored"
             style={arrowLinkBase}
           >
             {ctaLabel}<span className="sb-visit-arrow">→</span>
@@ -473,7 +473,7 @@ function InfoPanel({ tokens }: { tokens: typeof widgetTokens }) {
       <p style={{ margin: "0 0 8px", fontSize: 10, color: tokens.infoText, lineHeight: 1.55 }}>
         This bar shows startups from the <strong style={{ color: tokens.infoHeading }}>StartupBar</strong> network — founders who display each other's startups for free mutual traffic. No ads, no cost.
       </p>
-      <a href="https://startupbar.co" target="_blank" rel="noopener noreferrer"
+      <a href="https://startupbar.co" target="_blank" rel="noopener noreferrer nofollow sponsored"
         style={{ fontSize: 10, fontWeight: 600, color: tokens.infoLink, textDecoration: "none" }}>
         Have a startup? Join free →
       </a>
