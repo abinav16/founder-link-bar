@@ -2312,6 +2312,9 @@ a.lb-side-row:hover span:nth-child(2) { text-decoration: underline; text-underli
 .city-view { position:absolute; inset:auto 0 0; height:calc(100% / var(--city-keep)); }
 .city-stage canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:none; }
 .city-stage canvas:active { cursor:grabbing; }
+/* On phones a swipe up or down scrolls the page, even over the city. Sideways still turns it, two fingers still zoom.
+   The orbit controls set touch-action inline, hence !important. */
+@media (pointer: coarse) { .city-view > div, .city-stage canvas { touch-action:pan-y !important; } }
 .city-signs { position:absolute; inset:0; pointer-events:none; }
 .city-sign { position:absolute; top:0; left:0; display:flex; flex-direction:column; gap:3px; height:auto; padding:4px; border-radius:6px; pointer-events:auto; background:var(--city-panel); box-shadow:var(--city-panel-shadow); border:1px solid var(--border); }
 .city-sign::after { content:""; position:absolute; top:100%; left:50%; height:9px; width:2px; background:var(--city-tower); }

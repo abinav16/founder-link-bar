@@ -1017,6 +1017,51 @@ function billboardView(layout: Layout, aspect: number, fovDeg: number) {
   return { pos: target.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0, dist * 0.1, 0)), target };
 }
 
+/** Only the pods move, slowly, so their shadows look the same at 20 updates a second, or 10 mid scroll. */
+const SHADOW_MS = 50;
+const SHADOW_SCROLL_MS = 100;
+
+/**
+ * Decides when the city draws. The scene is heavy, so it must never compete
+ * with the page: it stops while off screen, draws at most 60 times a second on
+ * fast displays, and takes every other frame while the page itself scrolls.
+ */
+function RenderPace() {
+  const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
+  const shadowAt = useRef(-Infinity);
+  const scrolledAt = useRef(-Infinity);
+
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    let raf = 0, drawn = 0;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      // A little under the target, so a display's normal jitter never skips a turn.
+      if (now - drawn < (now - scrolledAt.current < 150 ? 30 : 14)) return;
+      drawn = now;
+      invalidate();
+    };
+    const onScroll = () => { scrolledAt.current = performance.now(); };
+    const seen = new IntersectionObserver((entries) => {
+      const visible = entries[entries.length - 1]?.isIntersecting ?? true;
+      if (visible && !raf) raf = requestAnimationFrame(tick);
+      if (!visible) { cancelAnimationFrame(raf); raf = 0; }
+    }, { rootMargin: "120px" });
+    seen.observe(gl.domElement);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { cancelAnimationFrame(raf); seen.disconnect(); window.removeEventListener("scroll", onScroll); };
+  }, [gl, invalidate]);
+
+  useFrame(() => {
+    const now = performance.now();
+    if (now - shadowAt.current < (now - scrolledAt.current < 150 ? SHADOW_SCROLL_MS : SHADOW_MS) - 4) return;
+    shadowAt.current = now;
+    gl.shadowMap.needsUpdate = true;
+  });
+  return null;
+}
+
 function CameraRig({
   controls, focus, board, command, layout, view,
 }: {
@@ -1297,12 +1342,14 @@ export default function CityScene({
 
   return (
     <Canvas
+      frameloop="demand"
       shadows="soft"
       dpr={[1, COARSE ? 1.5 : 2]}
       camera={{ fov: 30, near: 0.5, far: 900 }}
       gl={{ antialias: false, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1.02 }}
       onPointerMissed={() => { onSelect(null); setBoardIdx(null); }}
     >
+      <RenderPace />
       <color attach="background" args={[HAZE]} />
       <fog attach="fog" args={[HAZE, 90, 380]} />
       <hemisphereLight args={["#ffffff", "#e6e1d8", 1.15]} />
