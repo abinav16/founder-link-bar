@@ -1,8 +1,8 @@
-import { escapeHtml } from "./template.ts";
+import { choicesFooter, escapeHtml } from "./template.ts";
 
 const font = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
-export function reminderEmail(s: { firstName: string; startupId: string; name: string; switchedOff: boolean; last: boolean }): { subject: string; html: string } {
+export function reminderEmail(s: { firstName: string; startupId: string; name: string; switchedOff: boolean; last: boolean; choicesUrl: string }): { subject: string; html: string } {
   const name = escapeHtml(s.name);
   const p = (text: string) => `<p style="margin:0 0 18px;font-size:15px;line-height:1.7;">${text}</p>`;
   const snippet = `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${s.startupId}"></script>`;
@@ -34,6 +34,7 @@ export function reminderEmail(s: { firstName: string; startupId: string; name: s
       ${p("There you will also find a ready prompt for AI builders and a note you can pass to a developer. We notice the bar by ourselves once it is there.")}
       ${p("If anything is unclear or did not work, please just reply to this email. We would be glad to help, and we can look at it together.")}
       ${p("Thank you for building with us,<br />Abinav from StartupBar")}
+      ${choicesFooter(s.choicesUrl)}
     </td></tr></table>
   </td></tr></table>
 </body></html>`,

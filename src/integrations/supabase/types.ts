@@ -460,6 +460,40 @@ export type Database = {
           },
         ]
       }
+      email_preferences: {
+        Row: {
+          bar_alerts: boolean
+          email: string
+          news: boolean
+          news_opted_in_at: string | null
+          news_opted_in_source: string | null
+          news_opted_out_at: string | null
+          updated_at: string
+          weekly_stats: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          bar_alerts?: boolean
+          email: string
+          news?: boolean
+          news_opted_in_at?: string | null
+          news_opted_in_source?: string | null
+          news_opted_out_at?: string | null
+          updated_at?: string
+          weekly_stats?: boolean
+        }
+        Update: {
+          bar_alerts?: boolean
+          email?: string
+          news?: boolean
+          news_opted_in_at?: string | null
+          news_opted_in_source?: string | null
+          news_opted_out_at?: string | null
+          updated_at?: string
+          weekly_stats?: boolean
+        }
+        Relationships: []
+      }
       email_send_log: {
         Row: {
           created_at: string

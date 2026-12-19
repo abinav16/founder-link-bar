@@ -52,7 +52,7 @@ it("never shows a paused startup, and keeps everyone else at 1 or more", async (
 
 it("writes the email without dashes or hyphens outside the code", () => {
   for (const state of ["missing", "switched_off"] as const) {
-    const { subject, html } = pausedEmail({ firstName: "Sam", startupId: "abc", name: "Acme", websiteUrl: "https://acme.com", state });
+    const { subject, html } = pausedEmail({ choicesUrl: "https://startupbar.co/u/tok", firstName: "Sam", startupId: "abc", name: "Acme", websiteUrl: "https://acme.com", state });
     const text = html.replace(/<pre[\s\S]*?<\/pre>/, "").replace(/<[^>]+>/g, " ");
     expect(subject + text).not.toMatch(/[-–—]/);
     expect(html).toContain("data-startup-id=&quot;abc&quot;");

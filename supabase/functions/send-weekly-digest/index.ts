@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { escapeHtml, shell, section } from "./template.ts";
 import { FROM, appEmailCc } from "./delivery.ts";
+import { getOrCreateUnsubToken } from "./unsubscribe.ts";
 import { pauseMissingBars } from "./pause.ts";
 import { remindWaitingFounders } from "./reminder.ts";
 
@@ -20,33 +21,6 @@ const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-
-async function getOrCreateUnsubToken(
-  admin: SupabaseClient,
-  email: string,
-): Promise<string> {
-  const normalized = email.trim().toLowerCase();
-  const { data: existing } = await admin
-    .from("email_unsubscribe_tokens")
-    .select("token")
-    .eq("email", normalized)
-    .maybeSingle();
-  if (existing?.token) return existing.token as string;
-  const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
-  const { data: inserted } = await admin
-    .from("email_unsubscribe_tokens")
-    .insert({ email: normalized, token })
-    .select("token")
-    .maybeSingle();
-  if (inserted?.token) return inserted.token as string;
-  const { data: reread } = await admin
-    .from("email_unsubscribe_tokens")
-    .select("token")
-    .eq("email", normalized)
-    .maybeSingle();
-  if (!reread?.token) throw new Error('Cannot send without a working unsubscribe link');
-  return reread.token as string;
-}
 
 async function sendEmail(to: string, html: string, unsubUrl: string, idempotencyKey: string, firstVerified = false) {
   const res = await fetch("https://api.resend.com/emails", {
@@ -155,6 +129,10 @@ serve(async (req) => {
     if (suppressionError) throw suppressionError;
     const suppressedSet = new Set((sup ?? []).map((r: any) => String(r.email).toLowerCase()));
 
+    const { data: weeklyOff, error: weeklyOffError } = await admin.from("email_preferences").select("email").eq("weekly_stats", false);
+    if (weeklyOffError) throw weeklyOffError;
+    const weeklyOffSet = new Set((weeklyOff ?? []).map((r: any) => String(r.email).toLowerCase()));
+
     // Who already got (or is getting) a digest inside the dedupe window.
     const { data: recentLogs } = await admin
       .from("email_send_log")
@@ -198,6 +176,7 @@ serve(async (req) => {
       if (seenEmails.has(email)) { skip("duplicate"); continue; }
       seenEmails.add(email);
       if (suppressedSet.has(email)) { skip("suppressed"); continue; }
+      if (weeklyOffSet.has(email)) { skip("weekly_stats_off"); continue; }
       const acct = user as unknown as {
         deleted_at?: string | null;
         banned_until?: string | null;
@@ -303,10 +282,11 @@ serve(async (req) => {
         const unsubUrl = `https://startupbar.co/u/${token}`;
         // Recheck suppression and account eligibility immediately before delivery.
         const { data: suppressionNow, error: suppressionNowError } = await admin.from('suppressed_emails').select('id').eq('email',email).maybeSingle();
+        const { data: choiceNow, error: choiceNowError } = await admin.from('email_preferences').select('weekly_stats').eq('email',email).maybeSingle();
         const { data: freshAuth, error: freshAuthError } = await admin.auth.admin.getUserById(userId);
         const freshUser = freshAuth?.user;
-        if (suppressionNowError || freshAuthError) throw new Error('Recipient eligibility unavailable');
-        if (suppressionNow || !freshUser?.email_confirmed_at || freshUser.is_anonymous || freshUser.deleted_at || (freshUser.banned_until && new Date(freshUser.banned_until).getTime()>Date.now())) {
+        if (suppressionNowError || choiceNowError || freshAuthError) throw new Error('Recipient eligibility unavailable');
+        if (suppressionNow || choiceNow?.weekly_stats === false || !freshUser?.email_confirmed_at || freshUser.is_anonymous || freshUser.deleted_at || (freshUser.banned_until && new Date(freshUser.banned_until).getTime()>Date.now())) {
           await admin.from('email_send_log').update({status:'skipped',error_message:'Recipient suppressed or ineligible at send time'}).eq('id',logId);
           skip('suppressed_or_ineligible_at_send'); continue;
         }

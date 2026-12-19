@@ -8,18 +8,19 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { Save, User, Globe, Trash2, Plus, ChevronDown, ChevronUp, ExternalLink, Info, Upload, X, Clock } from "lucide-react";
+import { Save, User, Globe, Trash2, Plus, ChevronDown, ChevronUp, ExternalLink, Info, Upload, X, Clock, Mail } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { AvatarCropDialog } from "@/components/AvatarCropDialog";
 import { LegacyPromotionBilling } from "@/components/LegacyPromotionBilling";
 import { BoostClicksButton } from "@/components/BoostClicksDialog";
+import { EmailSettings } from "@/components/email/EmailSettings";
 import { deleteMyAccount } from "@/lib/account.functions";
 import { useWebMCP } from "use-webmcp-tool";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 import { z } from "zod";
 
 export const Route = createFileRoute("/_authenticated/account")({
-  validateSearch: z.object({ remove: z.string().uuid().optional().catch(undefined) }),
+  validateSearch: z.object({ remove: z.string().uuid().optional().catch(undefined), tab: z.enum(["profile", "startups", "emails"]).optional().catch(undefined) }),
   head: () => ({
     meta: [
       { name: "twitter:card", content: "summary" },
@@ -691,12 +692,13 @@ function StartupCard({ startup, onUpdate, onDelete }: {
 const TABS = [
   { key: "profile" as const, label: "Profile", desc: "Name, photo, handle", icon: User },
   { key: "startups" as const, label: "Your startups", desc: "Listings & bar settings", icon: Globe },
+  { key: "emails" as const, label: "Emails", desc: "Choose what we send you", icon: Mail },
 ];
 
 function AccountPage() {
-  const [tab, setTab] = useState<"profile" | "startups">("profile");
-  const { remove } = Route.useSearch();
-  useEffect(() => { if (remove) setTab("startups"); }, [remove]);
+  const [tab, setTab] = useState<"profile" | "startups" | "emails">("profile");
+  const { remove, tab: linkedTab } = Route.useSearch();
+  useEffect(() => { if (remove) setTab("startups"); else if (linkedTab) setTab(linkedTab); }, [remove, linkedTab]);
   const [email, setEmail] = useState("");
 
   const [name, setName] = useState("");
@@ -902,7 +904,7 @@ function AccountPage() {
           {/* Left nav rail */}
           <nav className="md:sticky md:top-6 md:self-start">
             <p className="mb-2 hidden px-1 text-[10px] font-medium uppercase tracking-[0.18em] text-black/30 md:block">Settings</p>
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-black/8 bg-white p-1 shadow-[0_1px_2px_rgba(0,0,0,0.03)] md:flex md:flex-col md:gap-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-black/8 bg-white p-1 shadow-[0_1px_2px_rgba(0,0,0,0.03)] md:flex md:flex-col md:gap-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none">
               {TABS.map(({ key, label, desc, icon: Icon }) => {
                 const active = tab === key;
                 return (
@@ -911,7 +913,7 @@ function AccountPage() {
                     type="button"
                     onClick={() => setTab(key)}
                     aria-current={active ? "page" : undefined}
-                    className={`group relative flex min-w-0 items-center justify-center gap-2 rounded-lg px-2.5 py-2.5 text-center transition-all md:w-full md:justify-start md:gap-3 md:rounded-xl md:px-3.5 md:py-3 md:text-left ${
+                    className={`group relative flex min-w-0 items-center justify-center gap-2 rounded-lg px-1 py-3 text-center transition-all md:w-full md:justify-start md:gap-3 md:rounded-xl md:px-3.5 md:py-3 md:text-left ${
                       active
                         ? "bg-black/[0.05] text-black md:bg-white md:shadow-[0_6px_24px_-14px_rgba(0,0,0,0.35)] md:ring-1 md:ring-black/10"
                         : "text-black/45 hover:text-black md:hover:bg-white/70"
@@ -923,7 +925,7 @@ function AccountPage() {
                       }`}
                     />
                     <span
-                      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors md:h-8 md:w-8 ${
+                      className={`hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors md:inline-flex md:h-8 md:w-8 ${
                         active ? "bg-black text-white" : "bg-black/[0.05] text-black/40 group-hover:text-black/70"
                       }`}
                     >
@@ -934,7 +936,7 @@ function AccountPage() {
                       <span className="hidden text-[11px] leading-snug text-black/35 md:block">{desc}</span>
                     </span>
                     {key === "startups" && startups.length > 0 && (
-                      <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium md:ml-auto md:px-2 ${active ? "bg-black/[0.08] text-black/60" : "bg-black/[0.04] text-black/40"}`}>
+                      <span className={`hidden shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium md:ml-auto md:inline md:px-2 ${active ? "bg-black/[0.08] text-black/60" : "bg-black/[0.04] text-black/40"}`}>
                         {startups.length}
                       </span>
                     )}
@@ -1047,6 +1049,8 @@ function AccountPage() {
                 </button>
               </div>
             </div>
+            ) : tab === "emails" ? (
+              <EmailSettings />
             ) : (
             <div className="space-y-3">
               <div className="flex flex-wrap items-end justify-between gap-2 pb-1">

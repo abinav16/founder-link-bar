@@ -54,9 +54,19 @@ async function getOrCreateUnsubToken(
 
 function unsubscribeFooterHtml(url: string) {
   return `<div style="margin-top:24px;padding-top:16px;border-top:1px solid #e4e4e7;font-size:11px;line-height:1.6;color:#a1a1aa;text-align:center;">
-    You're getting this because you signed up at <a href="https://startupbar.co" style="color:#a1a1aa;text-decoration:none;">startupbar.co</a>.
-    <br>Don't want these updates? <a href="${url}" style="color:#71717a;text-decoration:underline;">Unsubscribe in one click</a>. Important account emails (approvals, warnings) will still be sent.
+    You're getting this because you turned on news from <a href="https://startupbar.co" style="color:#a1a1aa;text-decoration:none;">StartupBar</a>.
+    <br>Don't want these updates? <a href="${url}" style="color:#71717a;text-decoration:underline;">Choose your emails or unsubscribe</a>. Important account emails (approvals, warnings) will still be sent.
   </div>`;
+}
+
+// deno-lint-ignore no-explicit-any
+async function stillWantsNews(supabase: any, address: string): Promise<boolean> {
+  const email = address.trim().toLowerCase();
+  const [choice, blocked] = await Promise.all([
+    supabase.from("email_preferences").select("news").eq("email", email).maybeSingle(),
+    supabase.from("suppressed_emails").select("id").eq("email", email).maybeSingle(),
+  ]);
+  return !choice.error && !blocked.error && !blocked.data && (choice.data as { news?: boolean } | null)?.news === true;
 }
 
 // Extra headers for marketing sends → enables Gmail/Apple one-click and
@@ -216,6 +226,8 @@ serve(async (req) => {
       // How many accounts were dropped for compliance reasons on the last
       // getRecipients() run (deleted, suspended, unverified address).
       let ineligibleCount = 0;
+      // In this segment, but never turned on "News from StartupBar".
+      let notOptedInCount = 0;
 
       // Compute recipients per segment
       async function getRecipients(): Promise<{ email: string; name: string; userId: string }[]> {
@@ -279,10 +291,16 @@ serve(async (req) => {
         }
 
         // Load unsubscribe suppressions once and drop those recipients.
-        const { data: sup } = await supabase.from("suppressed_emails").select("email");
+        const { data: sup, error: supError } = await supabase.from("suppressed_emails").select("email");
+        if (supError) throw supError;
         const suppressedSet = new Set((sup ?? []).map((r: any) => String(r.email).toLowerCase()));
 
-        return users
+        // Broadcasts are opt in. If we cannot read who said yes, nobody gets one.
+        const { data: yes, error: yesError } = await supabase.from("email_preferences").select("email").eq("news", true);
+        if (yesError) throw yesError;
+        const optedIn = new Set((yes ?? []).map((r: any) => String(r.email).toLowerCase()));
+
+        const inSegment = users
           .filter((u) => {
             const statuses = byUser.get(u.id) ?? [];
             switch (segment) {
@@ -296,7 +314,10 @@ serve(async (req) => {
               default: return false;
             }
           })
-          .filter((u) => !suppressedSet.has(u.email.toLowerCase()))
+          .filter((u) => !suppressedSet.has(u.email.toLowerCase()));
+        const willing = inSegment.filter((u) => optedIn.has(u.email.toLowerCase()));
+        notOptedInCount = inSegment.length - willing.length;
+        return willing
           .map((u) => ({ email: u.email, name: u.name, userId: u.id }))
           // Stable order so "batch 2" means the same people tomorrow as today.
           .sort((a, b) => a.email.toLowerCase().localeCompare(b.email.toLowerCase()));
@@ -356,6 +377,7 @@ serve(async (req) => {
           bounced: sup.bounce,
           complained: sup.complaint,
           ineligible: ineligibleCount,
+          notOptedIn: notOptedInCount,
           sample: batch.slice(0, 5).map((r) => r.email),
         }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
@@ -446,6 +468,8 @@ serve(async (req) => {
           const firstName = (r.name || "").split(" ")[0] || "there";
           const personalizedSubject = subjectIn.replace(/\{\{\s*name\s*\}\}/gi, firstName);
           const personalizedBody = bodyHtml.replace(/\{\{\s*name\s*\}\}/gi, firstName);
+          // A long send takes minutes, so look again in case they changed their mind.
+          if (!testOnly && !(await stillWantsNews(supabase, r.email))) continue;
           const token = await getOrCreateUnsubToken(supabase, r.email);
           const unsubUrl = `https://startupbar.co/u/${token}`;
           const html = shell({

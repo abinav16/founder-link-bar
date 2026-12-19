@@ -20,6 +20,8 @@ import { ApplySignupTracking } from "@/components/ApplySignupTracking";
 import { saveSignupTracking } from "@/lib/signup-tracking.functions";
 import { normalizeSuccessPath } from "@/lib/signup-tracking";
 import { useServerFn } from "@tanstack/react-start";
+import { NewsOptIn } from "@/components/apply/NewsOptIn";
+import { getMyEmailPreferences, setMyEmailTopic } from "@/lib/email-preferences.functions";
 import { SubmitReminder } from "@/components/apply/SubmitReminder";
 import { BarRip } from "@/components/apply/BarRip";
 import { InstallOptions } from "@/components/install/InstallOptions";
@@ -500,6 +502,10 @@ function Apply() {
   const confirmOrder = useServerFn(confirmOrderPayment);
   const listing = listingKind({ existingCount, hasPrepaid, resubmit: !!resubmitId });
   const addOns = !resubmitId && planHasPaidAddOns(plan);
+  // Offered only to people who are not getting our news yet.
+  const [newsOffered, setNewsOffered] = useState(false);
+  const [newsWanted, setNewsWanted] = useState(false);
+  const [savingNews, setSavingNews] = useState(false);
   const payNow = !isSupporter && (addOns || listing === "additional");
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(initial.paid && !!initial.paymentId);
@@ -589,6 +595,13 @@ function Apply() {
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) refreshGateData(data.user.id);
     });
+  }, [authed]);
+
+  useEffect(() => {
+    if (!authed) { setNewsOffered(false); return; }
+    let current = true;
+    getMyEmailPreferences().then((p) => { if (current) setNewsOffered(p.status !== "undeliverable" && !p.choices.news); }, () => {});
+    return () => { current = false; };
   }, [authed]);
 
   // Load existing rejected startup when resubmitting: fills form + reuses same startup ID/embed.
@@ -1241,9 +1254,21 @@ function Apply() {
 
           {(() => {
             const verified = barIsLive(check.status);
-            const busy = loading || paymentLoading || verifyingPayment;
+            const busy = loading || paymentLoading || verifyingPayment || savingNews;
             const disabled = busy;
-            const submit = isSupporter ? handleSupporterPayment : payNow ? (addOns ? handleOrderPayment : handlePayment) : () => onSubmit();
+            const send = isSupporter ? handleSupporterPayment : payNow ? (addOns ? handleOrderPayment : handlePayment) : () => onSubmit();
+            const submit = async () => {
+              // Checkout leaves this page, so give the choice a moment to save. It never blocks submitting.
+              if (newsWanted) {
+                setSavingNews(true);
+                await Promise.race([
+                  setMyEmailTopic({ data: { topic: "news", on: true, source: "apply" } }).catch(() => {}),
+                  new Promise((done) => window.setTimeout(done, 2500)),
+                ]);
+                setSavingNews(false);
+              }
+              await send();
+            };
             const label = verifyingPayment ? "Verifying payment…"
               : loading ? "Submitting…"
               : paymentLoading ? "Opening secure checkout…"
@@ -1266,6 +1291,7 @@ function Apply() {
                     <button type="button" onClick={() => setStep(1)}>Edit</button>
                   </div>
                 </OrderSummary>
+                {newsOffered && <NewsOptIn checked={newsWanted} onChange={setNewsWanted} />}
                 <SubmitReminder
                   open={reminderOpen} onOpenChange={setReminderOpen} name={name} url={url} startupId={startupId} action={label} onFound={setCheck}
                   onConfirm={() => { setReminderOpen(false); void submit(); }}

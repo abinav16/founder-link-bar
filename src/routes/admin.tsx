@@ -852,6 +852,7 @@ function BroadcastPanel() {
   const [bounced, setBounced] = useState<number>(0);
   const [complained, setComplained] = useState<number>(0);
   const [ineligible, setIneligible] = useState<number>(0);
+  const [notOptedIn, setNotOptedIn] = useState<number>(0);
   const [loadingCount, setLoadingCount] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string>("");
   const [sending, setSending] = useState(false);
@@ -865,7 +866,7 @@ function BroadcastPanel() {
         body: { type: "admin-broadcast-recipients", data: { segment: seg, batchSize: size, batchIndex: index } },
       });
       if (error) throw error;
-      const r = data as { count: number; total?: number; batches?: number; unsubscribed?: number; optedOut?: number; bounced?: number; complained?: number; ineligible?: number };
+      const r = data as { count: number; total?: number; batches?: number; unsubscribed?: number; optedOut?: number; bounced?: number; complained?: number; ineligible?: number; notOptedIn?: number };
       setCount(r?.count ?? 0);
       setTotal(r?.total ?? r?.count ?? 0);
       setBatches(Math.max(1, r?.batches ?? 1));
@@ -874,6 +875,7 @@ function BroadcastPanel() {
       setBounced(r?.bounced ?? 0);
       setComplained(r?.complained ?? 0);
       setIneligible(r?.ineligible ?? 0);
+      setNotOptedIn(r?.notOptedIn ?? 0);
     } catch (e) {
       toast.error("Couldn't load recipient count");
     } finally {
@@ -968,6 +970,7 @@ function BroadcastPanel() {
                 <span className="text-black/40">· {unsubscribed} suppressed</span>
               )}
             </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-black/60">Only people who turned on “News from StartupBar” get these.{notOptedIn > 0 && ` ${notOptedIn} in this segment haven’t.`}</p>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-black/35">
               <span>{optedOut} opted out</span>
               <span>· {bounced} bounced</span>

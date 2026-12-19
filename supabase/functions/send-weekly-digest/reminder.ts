@@ -2,6 +2,7 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { FROM, appEmailCc } from "./delivery.ts";
 import { findBar } from "./find-bar.ts";
 import { reachableFounder } from "./founder.ts";
+import { emailLink } from "./unsubscribe.ts";
 import { reminderEmail } from "./reminder-email.ts";
 import { FIRST_AFTER_DAYS, STOP_AFTER_DAYS, reminderDue } from "./reminder-schedule.ts";
 
@@ -37,11 +38,12 @@ export async function remindWaitingFounders(admin: SupabaseClient, resendKey: st
       .insert({ template_name: TEMPLATE, recipient_email: founder.email, status: "pending", metadata: { startup_id: s.id, round } }).select("id").single();
     if (claimError) continue;
     try {
-      const { subject, html } = reminderEmail({ firstName: founder.firstName, startupId: s.id, name: s.name, switchedOff: state === "switched_off", last: round === 2 });
+      const link = await emailLink(admin, founder.email);
+      const { subject, html } = reminderEmail({ choicesUrl: link.url, firstName: founder.firstName, startupId: s.id, name: s.name, switchedOff: state === "switched_off", last: round === 2 });
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json", "Idempotency-Key": `${TEMPLATE}/${s.id}/${round}` },
-        body: JSON.stringify({ from: FROM, to: founder.email, ...appEmailCc(founder.email), subject, html }),
+        body: JSON.stringify({ from: FROM, to: founder.email, ...appEmailCc(founder.email), subject, html, headers: link.headers }),
       });
       const body = await res.json().catch(() => null);
       await admin.from("email_send_log").update({ status: res.ok ? "sent" : "failed", message_id: res.ok ? body?.id ?? null : null, error_message: res.ok ? null : `Resend ${res.status}` }).eq("id", row.id);

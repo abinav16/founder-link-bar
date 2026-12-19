@@ -1,8 +1,8 @@
-import { escapeHtml } from "./template.ts";
+import { choicesFooter, escapeHtml } from "./template.ts";
 
 const font = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
-export function pausedEmail(s: { firstName: string; startupId: string; name: string; websiteUrl: string; state: "missing" | "switched_off" }): { subject: string; html: string } {
+export function pausedEmail(s: { firstName: string; startupId: string; name: string; websiteUrl: string; state: "missing" | "switched_off"; choicesUrl: string }): { subject: string; html: string } {
   const name = escapeHtml(s.name);
   let site = s.websiteUrl;
   try { site = new URL(s.websiteUrl.startsWith("http") ? s.websiteUrl : `https://${s.websiteUrl}`).hostname.replace(/^www\./, ""); } catch { /* Show it as saved. */ }
@@ -31,6 +31,7 @@ export function pausedEmail(s: { firstName: string; startupId: string; name: str
       ${p("Once the bar loads on your site again, everything picks up by itself.")}
       ${p("And if something about the bar did not work for you, just reply. We would love to hear about it.")}
       ${p("StartupBar")}
+      ${choicesFooter(s.choicesUrl)}
     </td></tr></table>
   </td></tr></table>
 </body></html>`,

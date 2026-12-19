@@ -18,7 +18,7 @@ describe('the install code', () => {
   });
   it('is the same in every email', () => {
     const escaped = line.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const s = { firstName: 'Sara', startupId: id, name: 'Acme' };
+    const s = { firstName: 'Sara', startupId: id, name: 'Acme', choicesUrl: 'https://startupbar.co/u/tok' };
     for (const html of [
       pausedEmail({ ...s, websiteUrl: 'a.com', state: 'missing' }).html,
       reminderEmail({ ...s, switchedOff: false, last: false }).html,

@@ -53,6 +53,7 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
         { onConflict: "email", ignoreDuplicates: true },
       );
       await supabaseAdmin.from("email_unsubscribe_tokens").delete().eq("email", email);
+      await supabaseAdmin.from("email_preferences").delete().eq("email", email);
     }
 
     const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);

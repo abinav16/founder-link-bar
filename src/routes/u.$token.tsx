@@ -1,232 +1,137 @@
-import { SiteHeader } from "@/components/SiteHeader";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Loader2, Check, AlertTriangle } from "lucide-react";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { EmailChoices } from "@/components/email/EmailChoices";
+import { NO_EMAILS, type EmailPreferences, type EmailTopic } from "@/lib/email-preferences";
+import { unsubscribePost } from "@/lib/unsubscribe-request";
+
+const title = "Your emails · StartupBar";
+const description = "Choose which emails you get from StartupBar.";
 
 export const Route = createFileRoute("/u/$token")({
   ssr: false,
+  // Gmail and Apple Mail press "unsubscribe" by posting to the link itself.
+  server: { handlers: { POST: ({ request, params }) => unsubscribePost(request, params.token, {}) } },
   head: () => ({
     meta: [
       { name: "twitter:card", content: "summary" },
       { property: "og:type", content: "website" },
-      { property: "og:title", content: "Unsubscribe · StartupBar" },
-      { property: "og:description", content: "Manage your StartupBar email preferences." },
-      { title: "Unsubscribe · StartupBar" },
-      { name: "description", content: "Manage your StartupBar email preferences." },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { title },
+      { name: "description", content: description },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  component: UnsubscribePage,
+  component: EmailLinkPage,
 });
 
-type State =
-  | { kind: "loading" }
-  | { kind: "invalid" }
-  | { kind: "confirm"; email: string }
-  | { kind: "done"; email: string; unsubscribed: boolean }
-  | { kind: "error"; message: string };
+const REASONS = [
+  ["too_many_emails", "Too many emails"],
+  ["not_relevant", "Not relevant to me"],
+  ["no_longer_interested", "No longer interested"],
+  ["content_quality", "Not good enough"],
+  ["never_signed_up", "I never signed up"],
+  ["other", "Something else"],
+] as const;
 
-function UnsubscribePage() {
+function EmailLinkPage() {
   const { token } = Route.useParams();
-  const [state, setState] = useState<State>({ kind: "loading" });
-  const [busy, setBusy] = useState(false);
-  const [reason, setReason] = useState<string>("");
-  const [details, setDetails] = useState<string>("");
+  const endpoint = `/api/public/unsubscribe?token=${encodeURIComponent(token)}`;
+  const [prefs, setPrefs] = useState<EmailPreferences | null>(null);
+  const [problem, setProblem] = useState<"invalid" | "network" | null>(null);
+  const [saving, setSaving] = useState<EmailTopic | "all" | null>(null);
+  const [notice, setNotice] = useState("");
+  const [justStopped, setJustStopped] = useState(false);
+  const [thanked, setThanked] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const [details, setDetails] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch(`/api/public/unsubscribe?token=${encodeURIComponent(token)}`);
-        if (!res.ok) {
-          if (cancelled) return;
-          setState({ kind: "invalid" });
-          return;
-        }
-        const json = (await res.json()) as { email: string; unsubscribed: boolean };
-        if (cancelled) return;
-        setState(
-          json.unsubscribed
-            ? { kind: "done", email: json.email, unsubscribed: true }
-            : { kind: "confirm", email: json.email },
-        );
-      } catch {
-        if (!cancelled) setState({ kind: "error", message: "Network error" });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
+    let current = true;
+    setPrefs(null); setProblem(null);
+    fetch(endpoint).then(async (res) => {
+      if (!current) return;
+      if (res.ok) setPrefs((await res.json()) as EmailPreferences);
+      else setProblem(res.status === 404 || res.status === 400 ? "invalid" : "network");
+    }).catch(() => { if (current) setProblem("network"); });
+    return () => { current = false; };
+  }, [endpoint]);
 
-  async function mutate(action: "unsubscribe" | "resubscribe") {
-    setBusy(true);
+  const post = (body: object) => fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+  async function save(what: EmailTopic | "all", shown: EmailPreferences, body: object) {
+    const before = prefs;
+    setSaving(what); setPrefs(shown); setNotice("");
     try {
-      const res = await fetch(`/api/public/unsubscribe?token=${encodeURIComponent(token)}&action=${action}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(
-          action === "unsubscribe"
-            ? { reason: reason || "unspecified", details: details.trim() }
-            : {},
-        ),
-      });
-      if (!res.ok) throw new Error("Request failed");
-      const json = (await res.json()) as { email: string; unsubscribed: boolean };
-      setState({ kind: "done", email: json.email, unsubscribed: json.unsubscribed });
-    } catch (e) {
-      setState({ kind: "error", message: String(e).slice(0, 200) });
-    } finally {
-      setBusy(false);
-    }
+      const res = await post(body);
+      if (!res.ok) throw new Error();
+      setPrefs((await res.json()) as EmailPreferences);
+      setJustStopped(what === "all"); setThanked(false); setWriting(false); setDetails("");
+      setNotice(what === "all" ? "Done. You’re unsubscribed from all of these." : "Saved.");
+    } catch {
+      setPrefs(before);
+      setNotice("That didn’t save. Please try again.");
+    } finally { setSaving(null); }
   }
 
+  async function sendReason(reason: string) {
+    setThanked(true);
+    const res = await post({ action: "reason", reason, details }).catch(() => null);
+    if (!res?.ok) { setThanked(false); setNotice("That didn’t send. Please try again."); }
+  }
 
   return (
-    <div className="min-h-dvh bg-[#f7f7f6] flex flex-col">
+    <div className="flex min-h-dvh flex-col bg-white text-foreground">
       <SiteHeader />
-
-      <main className="flex-1 flex items-start justify-center px-4 py-16">
-        <div className="w-full max-w-md rounded-2xl border border-black/8 bg-white p-8 shadow-sm">
-          {state.kind === "loading" && (
-            <div className="flex items-center gap-2 text-sm text-black/60">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-            </div>
-          )}
-
-          {state.kind === "invalid" && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-black">
-                <AlertTriangle className="h-5 w-5" />
-                <h1 className="text-lg font-semibold">Link expired or invalid</h1>
-              </div>
-              <p className="text-sm text-black/60">
-                This unsubscribe link isn't valid. If you keep getting emails you didn't want, reply to any StartupBar email and we'll take you off the list manually.
-              </p>
-            </div>
-          )}
-
-          {state.kind === "error" && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-black">
-                <AlertTriangle className="h-5 w-5" />
-                <h1 className="text-lg font-semibold">Something went wrong</h1>
-              </div>
-              <p className="text-sm text-black/60">{state.message}</p>
-            </div>
-          )}
-
-          {state.kind === "confirm" && (
-            <div className="space-y-5">
-              <div>
-                <h1 className="text-xl font-semibold tracking-tight text-black">Unsubscribe from StartupBar updates?</h1>
-                <p className="mt-2 text-sm text-black/60">
-                  We'll stop sending marketing emails and the weekly stats digest to{" "}
-                  <span className="font-medium text-black">{state.email}</span>.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-[11px] uppercase tracking-[0.15em] text-black/40 font-semibold">
-                  Reason <span className="text-black/30 normal-case tracking-normal font-normal">(optional — helps us improve)</span>
-                </label>
-                <div className="grid gap-1.5">
-                  {[
-                    { v: "too_many_emails", l: "Too many emails" },
-                    { v: "not_relevant", l: "Content isn't relevant to me" },
-                    { v: "no_longer_interested", l: "No longer interested in StartupBar" },
-                    { v: "content_quality", l: "Emails feel low quality or spammy" },
-                    { v: "never_signed_up", l: "I never signed up" },
-                    { v: "other", l: "Other" },
-                  ].map((r) => (
-                    <label
-                      key={r.v}
-                      className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer transition ${
-                        reason === r.v
-                          ? "border-black bg-black/[0.03] text-black"
-                          : "border-black/10 text-black/70 hover:border-black/25"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="unsub-reason"
-                        value={r.v}
-                        checked={reason === r.v}
-                        onChange={() => setReason(r.v)}
-                        className="accent-black"
-                      />
-                      {r.l}
-                    </label>
-                  ))}
-                </div>
-                {reason === "other" && (
-                  <textarea
-                    value={details}
-                    onChange={(e) => setDetails(e.target.value)}
-                    maxLength={500}
-                    rows={3}
-                    placeholder="Tell us more (optional)"
-                    className="mt-1 w-full rounded-lg border border-black/12 bg-white px-3 py-2 text-sm text-black placeholder:text-black/40 focus:border-black focus:outline-none resize-y"
-                  />
+      <main className="mx-auto w-full max-w-xl flex-1 px-5 py-14 sm:py-20">
+        {problem ? (
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">{problem === "invalid" ? "This link doesn’t work anymore" : "Something went wrong"}</h1>
+            <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+              {problem === "invalid"
+                ? <>You can change your emails in <Link to="/account" search={{ tab: "emails" }} className="font-medium text-foreground underline underline-offset-2">your account</Link>, or reply to any of our emails and we’ll take you off the list.</>
+                : "Please reload the page and try again."}
+            </p>
+          </div>
+        ) : !prefs ? (
+          <div aria-label="Loading your emails" className="h-[380px] animate-pulse rounded-3xl bg-[oklch(0.955_0.004_250)]" />
+        ) : (
+          <>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Your emails from us</h1>
+            <p className="mb-8 mt-3 text-base leading-relaxed text-muted-foreground">Keep what’s useful for <span className="break-all font-medium text-foreground">{prefs.email}</span> and switch off the rest.</p>
+            <EmailChoices
+              prefs={prefs}
+              saving={saving}
+              onToggle={(topic, on) => void save(topic, { ...prefs, status: "active", choices: { ...prefs.choices, [topic]: on } }, { action: "set", topic, on })}
+              onStopAll={() => void save("all", { ...prefs, status: "stopped", choices: NO_EMAILS }, { action: "unsubscribe" })}
+            />
+            <p aria-live="polite" className="mt-5 min-h-6 text-sm font-medium">{notice}</p>
+            {justStopped && (
+              <div className="mt-4 border-t border-black/10 pt-6">
+                {thanked ? <p className="text-sm text-muted-foreground">Thank you. That helps us do better.</p> : (
+                  <>
+                    <p className="text-sm text-muted-foreground">If you have a second, what made you leave?</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {REASONS.map(([reason, label]) => (
+                        <button key={reason} type="button" aria-expanded={reason === "other" ? writing : undefined} onClick={() => { if (reason === "other") setWriting(true); else void sendReason(reason); }} className={`h-10 rounded-full border px-4 text-sm transition-colors ${reason === "other" && writing ? "border-black bg-black text-white" : "border-black/10 hover:bg-black/[0.04]"}`}>{label}</button>
+                      ))}
+                    </div>
+                    {writing && (
+                      <form className="mt-4" onSubmit={(e) => { e.preventDefault(); void sendReason("other"); }}>
+                        <textarea autoFocus aria-label="What made you leave?" value={details} onChange={(e) => setDetails(e.target.value)} maxLength={500} rows={3} placeholder="Tell us in your own words" className="block w-full resize-y rounded-2xl border border-black/15 bg-white px-4 py-3 text-base outline-none placeholder:text-muted-foreground focus:border-black" />
+                        <button type="submit" disabled={!details.trim()} className="mt-3 inline-flex h-10 items-center rounded-full bg-black px-5 text-sm font-medium text-white transition-opacity disabled:opacity-40">Send</button>
+                      </form>
+                    )}
+                  </>
                 )}
               </div>
-
-              <div className="rounded-lg border border-black/8 bg-[#faf9f7] px-4 py-3 text-xs text-black/60 leading-relaxed">
-                You'll still receive important account emails — application approvals, rejections, warnings, and payment receipts.
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => mutate("unsubscribe")}
-                  disabled={busy}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-black/85 disabled:opacity-50"
-                >
-                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                  Unsubscribe
-                </button>
-                <Link
-                  to="/"
-                  className="inline-flex items-center rounded-lg border border-black/12 px-4 py-2 text-sm text-black/70 hover:bg-black/5"
-                >
-                  Keep me subscribed
-                </Link>
-              </div>
-            </div>
-          )}
-
-
-          {state.kind === "done" && state.unsubscribed && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-black">
-                <Check className="h-5 w-5" />
-                <h1 className="text-lg font-semibold">You've been unsubscribed</h1>
-              </div>
-              <p className="text-sm text-black/60">
-                <span className="font-medium text-black">{state.email}</span> won't get marketing emails or the weekly digest from StartupBar anymore. Important account emails will still be sent.
-              </p>
-              <button
-                onClick={() => mutate("resubscribe")}
-                disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-black/12 px-3 py-1.5 text-xs font-medium text-black/70 hover:bg-black/5 disabled:opacity-50"
-              >
-                {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
-                Changed your mind? Resubscribe
-              </button>
-            </div>
-          )}
-
-          {state.kind === "done" && !state.unsubscribed && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-black">
-                <Check className="h-5 w-5" />
-                <h1 className="text-lg font-semibold">You're subscribed again</h1>
-              </div>
-              <p className="text-sm text-black/60">
-                <span className="font-medium text-black">{state.email}</span> will receive StartupBar updates going forward.
-              </p>
-            </div>
-          )}
-        </div>
+            )}
+          </>
+        )}
       </main>
+      <SiteFooter />
     </div>
   );
 }

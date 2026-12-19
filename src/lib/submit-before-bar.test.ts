@@ -41,7 +41,7 @@ describe("code to install", () => {
     expect(agentPrompt({ startupId: id, placement: "top" })).toContain(code);
     expect(developerMessage({ startupId: id, url: "https://acme.com/", placement: "top" })).toContain(code);
     expect(unescape(submittedEmail({ firstName: "Sara", name: "BillEasy", startupId: id, barFound: false }).bodyHtml)).toContain(code);
-    expect(unescape(reminderEmail({ firstName: "Sara", startupId: id, name: "BillEasy", switchedOff: false, last: false }).html)).toContain(code);
+    expect(unescape(reminderEmail({ choicesUrl: "https://startupbar.co/u/tok", firstName: "Sara", startupId: id, name: "BillEasy", switchedOff: false, last: false }).html)).toContain(code);
   });
 });
 
@@ -55,7 +55,7 @@ describe("emails", () => {
   it("uses no dashes or hyphens in anything the founder reads", () => {
     const all = [waiting, found].flatMap((m) => [m.subject, m.heading, words(m.bodyHtml)]);
     for (const last of [false, true]) for (const switchedOff of [false, true]) {
-      const m = reminderEmail({ firstName: "Sara", startupId: id, name: "BillEasy", switchedOff, last });
+      const m = reminderEmail({ choicesUrl: "https://startupbar.co/u/tok", firstName: "Sara", startupId: id, name: "BillEasy", switchedOff, last });
       all.push(m.subject, words(m.html));
     }
     for (const text of all) expect(text).not.toMatch(/[-\u2010-\u2015]/);
