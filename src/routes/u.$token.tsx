@@ -85,7 +85,7 @@ function EmailLinkPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-white text-foreground">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-xl flex-1 px-5 py-14 sm:py-20">
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-12 sm:px-5 sm:py-20">
         {problem ? (
           <div>
             <h1 className="text-3xl font-semibold tracking-tight">{problem === "invalid" ? "This link doesn’t work anymore" : "Something went wrong"}</h1>
@@ -101,12 +101,12 @@ function EmailLinkPage() {
           <>
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Your emails from us</h1>
             <p className="mb-8 mt-3 text-base leading-relaxed text-muted-foreground">Keep what’s useful for <span className="break-all font-medium text-foreground">{prefs.email}</span> and switch off the rest.</p>
-            <EmailChoices
+            <div className="rounded-[28px] bg-[oklch(0.955_0.004_250)] p-3 sm:rounded-[32px] sm:p-5"><EmailChoices
               prefs={prefs}
               saving={saving}
               onToggle={(topic, on) => void save(topic, { ...prefs, status: "active", choices: { ...prefs.choices, [topic]: on } }, { action: "set", topic, on })}
               onStopAll={() => void save("all", { ...prefs, status: "stopped", choices: NO_EMAILS }, { action: "unsubscribe" })}
-            />
+            /></div>
             <p aria-live="polite" className="mt-5 min-h-6 text-sm font-medium">{notice}</p>
             {justStopped && (
               <div className="mt-4 border-t border-black/10 pt-6">

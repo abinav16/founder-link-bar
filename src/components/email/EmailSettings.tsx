@@ -28,11 +28,11 @@ export function EmailSettings() {
   }
 
   return (
-    <section className="rounded-2xl border border-black/10 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6">
-      <div className="mb-5 border-b border-black/10 pb-4">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">Emails</h2>
-        <p className="mt-1 text-[13px] text-muted-foreground">{prefs ? <>Choose what we send to <span className="break-all font-medium text-foreground">{prefs.email}</span>.</> : "Choose what we send you."}</p>
-      </div>
+    <section className="acx-stage">
+      <header className="acx-stage-head">
+        <h2>Choose your emails</h2>
+        <p>{prefs ? <>We send them to <strong>{prefs.email}</strong></> : "Switch on only what’s useful to you."}</p>
+      </header>
       {prefs ? (
         <EmailChoices
           prefs={prefs}
@@ -46,12 +46,12 @@ export function EmailSettings() {
           onStopAll={() => void save("all", { ...prefs, status: "stopped", choices: NO_EMAILS }, () => stopMyEmails(), "You’re unsubscribed from all of these")}
         />
       ) : failed ? (
-        <div className="py-6 text-center">
-          <p className="text-sm text-foreground">We couldn’t load your email settings.</p>
-          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-3 inline-flex h-10 items-center rounded-full border border-black/10 px-5 text-sm font-medium text-foreground hover:bg-black/[0.04]">Try again</button>
+        <div className="acx-cell acx-none">
+          <p>We couldn’t load your email settings.</p>
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="dbx-ghost">Try again</button>
         </div>
       ) : (
-        <div aria-label="Loading your email settings" className="h-[250px] animate-pulse rounded-2xl bg-[oklch(0.955_0.004_250)]" />
+        <div aria-label="Loading your email settings" className="acx-loading" />
       )}
     </section>
   );

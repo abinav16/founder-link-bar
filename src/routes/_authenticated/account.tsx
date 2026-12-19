@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { Save, User, Globe, Trash2, Plus, ChevronDown, ChevronUp, ExternalLink, Info, Upload, X, Clock, Mail } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Info, Plus, User } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { AvatarCropDialog } from "@/components/AvatarCropDialog";
 import { LegacyPromotionBilling } from "@/components/LegacyPromotionBilling";
@@ -60,25 +60,20 @@ interface Startup {
 }
 
 
-const inputCls = "w-full rounded-lg border border-black/12 bg-white px-3.5 py-2.5 text-sm text-black placeholder:text-black/45 outline-none transition focus:border-black/30 focus:ring-2 focus:ring-black/8 disabled:bg-black/[0.03] disabled:text-black/40";
-
-const STATUS_STYLES = {
-  pending:  "bg-amber-50 text-amber-700 border-amber-200",
-  approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  rejected: "bg-red-50 text-red-700 border-red-200",
-} as const;
+const STATUS_LABEL = { pending: "In review", approved: "Live", rejected: "Not approved" } as const;
 
 function LogoPreview({ logoUrl, websiteUrl, size = 40 }: { logoUrl: string | null; websiteUrl: string; size?: number }) {
   const domain = (() => { try { return new URL(websiteUrl.startsWith("http") ? websiteUrl : `https://${websiteUrl}`).hostname.replace(/^www\./, ""); } catch { return websiteUrl; } })();
   const src = logoUrl || `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
   return (
     <div
-      className="rounded-xl border border-black/8 bg-black/[0.03] shrink-0"
+      aria-hidden="true"
+      className="acx-logo"
       style={{
         width: size, height: size,
-        background: `rgba(0,0,0,0.03) url(${src}) center/cover no-repeat`,
+        backgroundImage: `url(${src})`,
         backgroundSize: logoUrl ? "cover" : "62%",
-        borderRadius: 10,
+        borderRadius: Math.round(size * 0.27),
       }}
     />
   );
@@ -113,34 +108,22 @@ function MembershipSection({ startup, onUpdate }: {
 
   if (!isSupporter) {
     return (
-      <div className="mt-6 border-t border-black/6 pt-5">
-        <div className="rounded-xl border border-amber-200/70 bg-gradient-to-br from-amber-50 to-white px-4 py-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-black">Go Bar Free</p>
-              <p className="mt-1 text-[11px] leading-relaxed text-black/55">
-                Keep your listing rotating across the network without showing the bar on your site.
-                You stay visible at an average member's share, get the gold highlight on the network
-                page and the leaderboard, and keep your full dashboard.
-              </p>
-            </div>
-            <span className="shrink-0 rounded-full border border-amber-200 bg-amber-100/70 px-2.5 py-1 text-[10px] font-medium text-amber-800">
-              <OfferPrice full={SUPPORTER_PRICE_USD} /> / year
-            </span>
-            <XmasTag className="shrink-0" />
+      <section className="acx-cell acx-wide">
+        <div className="acx-cell-head">
+          <div>
+            <h3>Go Bar Free</h3>
+            <p>Keep your listing in the network without showing the bar on your site. You stay visible at an average member's share, stand out on the network page and the leaderboard, and keep your full dashboard.</p>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button type="button" disabled={busy} onClick={goBarFree}
-              className="rounded-lg bg-black px-3.5 py-2 text-[11px] font-medium text-white hover:opacity-90 transition-all disabled:opacity-60">
-              {busy ? "Opening checkout…" : `Start ${SUPPORTER_TRIAL_DAYS}-day free trial`}
-            </button>
-            <a href="/pricing#supporter" className="text-[11px] font-medium text-black/45 hover:text-black transition-all">
-              How it works
-            </a>
-          </div>
-          <p className="mt-2 text-[11px] text-black/35">{SUPPORTER_TRIAL_DAYS} days free, then {supporterAfterTrial(SUPPORTER_PRICE_USD)} including tax. Card required. Cancel before the trial ends to avoid the first charge.</p>
+          <span className="acx-price"><span><OfferPrice full={SUPPORTER_PRICE_USD} /> / year</span><XmasTag className="shrink-0" /></span>
         </div>
-      </div>
+        <div className="acx-row">
+          <button type="button" disabled={busy} onClick={goBarFree} className="dbx-solid">
+            {busy ? "Opening checkout…" : `Start ${SUPPORTER_TRIAL_DAYS}-day free trial`}
+          </button>
+          <a href="/pricing#supporter" className="dbx-ghost">How it works</a>
+        </div>
+        <p className="acx-hint">{SUPPORTER_TRIAL_DAYS} days free, then {supporterAfterTrial(SUPPORTER_PRICE_USD)} including tax. Card required. Cancel before the trial ends to avoid the first charge.</p>
+      </section>
     );
   }
 
@@ -175,56 +158,38 @@ function MembershipSection({ startup, onUpdate }: {
   }
 
   return (
-    <div className="mt-6 border-t border-black/6 pt-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="acx-cell acx-wide">
+      <div className="acx-cell-head">
         <div>
-          <p className="text-sm font-medium text-black">Membership · Supporter</p>
-          <p className="mt-0.5 text-[11px] text-black/45">
-            No bar on your site. You're shown across the network at an average member's share.
-          </p>
+          <h3>Supporter membership</h3>
+          <p>No bar on your site. You're shown across the network at an average member's share.</p>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-medium text-amber-700">
-          Supporter
-        </span>
-      </div>
-
-      <div className="mt-3 rounded-lg border border-black/10 bg-black/[0.02] px-4 py-3 text-[11px] leading-relaxed text-black/60">
         {renews && (
-          <p>{cancelling ? "Ends on" : "Next billing date"} <span className="font-medium text-black/75">{renews}</span>{cancelling ? " — auto-renewal is off." : ` · $${SUPPORTER_PRICE_USD} / year`}</p>
-        )}
-        <p className="mt-1.5">
-          Analytics code: {trackingLive
-            ? <span className="font-medium text-emerald-700">detected — your visitor map and on-site stats are live.</span>
-            : <span className="font-medium text-black/70">not detected — your own visitor map and on-site stats stay locked.</span>}
-        </p>
-        {!trackingLive && (
-          <div className="mt-2">
-            <code className="block overflow-x-auto whitespace-pre rounded-md border border-black/10 bg-white px-3 py-2 text-[10px] leading-relaxed text-black/70">{snippet}</code>
-            <button
-              type="button"
-              onClick={() => { navigator.clipboard.writeText(snippet); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-              className="mt-2 rounded-lg border border-black/12 px-3 py-1.5 text-[11px] font-medium text-black/70 hover:text-black transition-all"
-            >
-              {copied ? "Copied" : "Copy snippet"}
-            </button>
-          </div>
+          <p className="acx-renews"><strong>{renews}</strong>{cancelling ? "Ends, renewal is off" : `Next payment, $${SUPPORTER_PRICE_USD} a year`}</p>
         )}
       </div>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        {!cancelling && (
-          <button type="button" disabled={busy} onClick={cancelRenewal}
-            className="rounded-lg border border-black/12 px-3 py-1.5 text-[11px] font-medium text-black/60 hover:text-black transition-all disabled:opacity-60">
-            Cancel auto-renewal
+      <p className="acx-note">
+        <strong>{trackingLive ? "Analytics code found." : "Analytics code not found."}</strong>{" "}
+        {trackingLive ? "Your visitor map and site stats are live." : "Add it to your site to see your own visitor map and stats."}
+      </p>
+      {!trackingLive && (
+        <div className="acx-code">
+          <code>{snippet}</code>
+          <button
+            type="button"
+            onClick={() => { navigator.clipboard.writeText(snippet); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+            className="dbx-ghost"
+          >
+            {copied ? "Copied" : "Copy code"}
           </button>
-        )}
-        <button type="button" disabled={busy} onClick={switchToWidget}
-          className="rounded-lg border border-black/12 px-3 py-1.5 text-[11px] font-medium text-black/60 hover:text-black transition-all disabled:opacity-60">
-          Switch to the free bar
-        </button>
+        </div>
+      )}
+      <div className="acx-row">
+        {!cancelling && <button type="button" disabled={busy} onClick={cancelRenewal} className="dbx-ghost">Cancel renewal</button>}
+        <button type="button" disabled={busy} onClick={switchToWidget} className="dbx-ghost">Switch to the free bar</button>
       </div>
-      <p className="mt-1.5 text-[11px] text-black/35">Cancel before your trial ends to avoid the first charge. Access continues until the date above. Paid periods are non-refundable except where required by law.</p>
-    </div>
+      <p className="acx-hint">Cancel before your trial ends to avoid the first charge. Access continues until the date above. Paid periods are non-refundable except where required by law.</p>
+    </section>
   );
 }
 
@@ -276,6 +241,8 @@ function StartupCard({ startup, onUpdate, onDelete }: {
   const founderChanged = fQuote.trim() !== (startup.founder_quote ?? "");
   // An already-approved listing stays live while an edit waits for review.
   const keepsLive = startup.status === "approved";
+  const siteHref = startup.website_url.startsWith("http") ? startup.website_url : `https://${startup.website_url}`;
+  const domain = startup.website_url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
 
   function onSubmitClick(e: React.FormEvent) {
     e.preventDefault();
@@ -412,246 +379,144 @@ function StartupCard({ startup, onUpdate, onDelete }: {
   }
 
   return (
-    <div id={`startup-${startup.id}`} className={`group rounded-2xl border bg-white transition-all ${expanded ? "border-black/15 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.18)]" : "border-black/8 hover:border-black/15 hover:shadow-[0_4px_20px_-14px_rgba(0,0,0,0.3)]"}`}>
-      <button
-        type="button"
-        onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center gap-3.5 px-5 py-4 text-left"
-      >
-        <LogoPreview logoUrl={logoUrl} websiteUrl={startup.website_url} size={38} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="font-medium tracking-tight text-black truncate">{startup.name}</p>
-            <span className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium capitalize ${STATUS_STYLES[startup.status]}`}>
-              <span className="h-1 w-1 rounded-full bg-current opacity-70" />
-              {startup.status}
-            </span>
-          </div>
-          <p className="mt-0.5 text-xs text-black/40 truncate">{startup.website_url}</p>
-        </div>
-        {startup.status === "approved" && !expanded && (
-          <span className="hidden shrink-0 sm:inline-flex">
-            <BoostClicksButton startupId={startup.id} startupName={startup.name} />
+    <article id={`startup-${startup.id}`} className="dbx-card acx-startup">
+      <div className="acx-startup-head">
+        <button type="button" className="acx-open" aria-expanded={expanded} aria-controls={`settings-${startup.id}`} onClick={() => setExpanded(!expanded)}>
+          <LogoPreview logoUrl={logoUrl} websiteUrl={startup.website_url} size={56} />
+          <span className="acx-who">
+            <span><strong>{startup.name}</strong><span className="dbx-status" data-status={startup.status}>{STATUS_LABEL[startup.status]}</span></span>
+            <small>{domain}</small>
           </span>
-        )}
-        <span
-          role="link"
-          tabIndex={-1}
-          onClick={(e) => {
-            e.stopPropagation();
-            const href = startup.website_url?.startsWith("http") ? startup.website_url : `https://${startup.website_url}`;
-            window.open(href, "_blank", "noopener,noreferrer");
-          }}
-          className="hidden sm:inline-flex h-7 w-7 items-center justify-center rounded-full text-black/25 hover:bg-black/5 hover:text-black transition-colors"
-        >
-          <ExternalLink className="h-3.5 w-3.5" />
-        </span>
-        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full text-black/35 group-hover:bg-black/5 group-hover:text-black transition-all">
-          {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        </span>
-      </button>
-
-
-
+        </button>
+        <div className="acx-startup-actions">
+          <a href={siteHref} target="_blank" rel="noopener noreferrer" className="dbx-ghost acx-visit">Visit<ArrowUpRight aria-hidden="true" /></a>
+          {startup.status === "approved" && <BoostClicksButton startupId={startup.id} startupName={startup.name} />}
+          <button type="button" className="dbx-ghost acx-toggle" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} aria-controls={`settings-${startup.id}`}>
+            {expanded ? "Close" : "Settings"}<ChevronDown aria-hidden="true" />
+          </button>
+        </div>
+      </div>
 
       {expanded && (
-        <div className="border-t border-black/6 px-5 py-5">
-          {startup.status === "approved" && (
-            <div className="mb-4 flex flex-wrap items-center gap-2 sm:hidden">
-              <BoostClicksButton startupId={startup.id} startupName={startup.name} />
-            </div>
-          )}
-          <form onSubmit={onSubmitClick} className="space-y-4">
-            <div>
-              <label className="mb-2 block text-xs font-medium text-black/60">Startup logo</label>
-              <div className="flex items-center gap-4">
-                <LogoPreview logoUrl={logoUrl} websiteUrl={startup.website_url} size={56} />
-                <div className="flex flex-col gap-2">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
-                    className="hidden"
-                    onChange={handleLogoUpload}
-                  />
-                  <button
-                    type="button"
-                    disabled={uploading}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-black/12 px-3 py-1.5 text-xs font-medium text-black/60 hover:border-black/25 hover:text-black transition-all disabled:opacity-40"
-                  >
-                    <Upload className="h-3 w-3" />
+        <div className="acx-cells" id={`settings-${startup.id}`}>
+          <form onSubmit={onSubmitClick} className="acx-cell acx-tall">
+            <div className="acx-cell-head"><div><h3>Listing</h3><p>What founders see across the network.</p></div></div>
+            <div className="acx-upload">
+              <LogoPreview logoUrl={logoUrl} websiteUrl={startup.website_url} size={72} />
+              <div>
+                <input ref={fileInputRef} type="file" aria-label="Startup logo" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" className="hidden" onChange={handleLogoUpload} />
+                <div className="acx-row">
+                  <button type="button" disabled={uploading} onClick={() => fileInputRef.current?.click()} className="dbx-ghost">
                     {uploading ? "Uploading…" : logoUrl ? "Replace logo" : "Upload logo"}
                   </button>
-                  {logoUrl && (
-                    <button
-                      type="button"
-                      onClick={removeLogo}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-100 px-3 py-1.5 text-xs font-medium text-red-400 hover:border-red-200 hover:text-red-500 transition-all"
-                    >
-                      <X className="h-3 w-3" /> Remove
-                    </button>
-                  )}
-                  <p className="text-[10px] text-black/30">PNG, JPG, WebP or SVG · max 2 MB</p>
+                  {logoUrl && <button type="button" onClick={removeLogo} className="acx-link">Remove</button>}
                 </div>
+                <p className="acx-hint">PNG, JPG, WebP or SVG, under 2 MB</p>
               </div>
             </div>
 
             {editPending && (
-              <div className="flex flex-wrap items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-700">
-                <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span className="min-w-0 flex-1">
-                  Changes under review. Your listing stays live with its current name and one-liner until we approve them.
-                </span>
-                <button type="button" onClick={withdrawEdit} disabled={saving}
-                  className="rounded-md border border-blue-300 px-2 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100 transition-colors disabled:opacity-50">
-                  Withdraw
-                </button>
+              <div className="acx-note acx-note-row">
+                <span><strong>Changes in review.</strong> Your listing stays live with its current text until we approve them.</span>
+                <button type="button" onClick={withdrawEdit} disabled={saving} className="acx-link">Withdraw</button>
               </div>
             )}
 
-            {hasChanges && (
-              <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-700">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>
-                  {keepsLive
-                    ? "Name and one-liner changes go to us for review. Your listing stays live and unchanged in the meantime."
-                    : "Changing your startup name or one-liner will send it back for review before it goes live again."}
-                </span>
-              </div>
-            )}
-
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-black/60">Startup name</label>
-              <input required maxLength={60} value={sName} onChange={(e) => setSName(e.target.value)} className={inputCls} />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-black/60">
-                Website URL
-                <span className="ml-2 text-[10px] font-normal text-black/30">Cannot be changed</span>
-              </label>
-              <div className="relative">
-                <Globe className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-black/20" />
-                <input value={startup.website_url} disabled className={inputCls + " pl-10 cursor-not-allowed"} />
-              </div>
-            </div>
-            <div>
-              <label htmlFor={`category-${startup.id}`} className="mb-1.5 block text-xs font-medium text-muted-foreground">Category</label>
+            <label className="acx-field">
+              <span>Startup name</span>
+              <input required maxLength={60} value={sName} onChange={(e) => setSName(e.target.value)} />
+            </label>
+            <label className="acx-field">
+              <span>One-liner<small>{sDesc.length}/100</small></span>
+              <textarea required maxLength={100} rows={2} value={sDesc} onChange={(e) => setSDesc(e.target.value)} />
+            </label>
+            <div className="acx-field">
+              <label htmlFor={`category-${startup.id}`}>Category</label>
               <StartupCategorySelect id={`category-${startup.id}`} value={startup.category ?? ""} onChange={saveCategory} disabled={savingCategory} />
             </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-black/60">One-liner ({sDesc.length}/100)</label>
-              <textarea required maxLength={100} rows={2} value={sDesc} onChange={(e) => setSDesc(e.target.value)} className={inputCls + " resize-none"} />
-            </div>
+            <label className="acx-field">
+              <span>Website<small>Can't be changed</small></span>
+              <input value={startup.website_url} disabled />
+            </label>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button type="submit" disabled={saving || !hasChanges}
-                className="inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-black/80 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
-                <Save className="h-3.5 w-3.5" />
+            {hasChanges && (
+              <p className="acx-note">
+                {keepsLive
+                  ? "We review name and one-liner changes. Your listing stays live and unchanged in the meantime."
+                  : "Changing your name or one-liner sends it back for review before it goes live again."}
+              </p>
+            )}
+            <div className="acx-row acx-end">
+              <button type="submit" disabled={saving || !hasChanges} className="dbx-solid">
                 {saving ? "Submitting…" : hasChanges ? "Submit for review" : "Saved"}
               </button>
-
-              {!confirmDelete ? (
-                <button type="button" onClick={() => setConfirmDelete(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-500 hover:bg-red-50 transition-all">
-                  <Trash2 className="h-3.5 w-3.5" /> Delete
-                </button>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm text-foreground">Permanently remove this listing? This cannot be undone and does not cancel billing or issue a refund.</span>
-                  <button type="button" onClick={handleDelete} disabled={deleting}
-                    className="rounded-lg bg-red-500 px-3 py-2 text-sm font-medium text-white hover:bg-red-600 transition-all disabled:opacity-50">
-                    {deleting ? "Deleting…" : "Yes, delete"}
-                  </button>
-                  <button type="button" onClick={() => setConfirmDelete(false)}
-                    className="rounded-lg border border-black/12 px-3 py-2 text-sm text-black/50 hover:text-black transition-all">
-                    Cancel
-                  </button>
-                </div>
-              )}
             </div>
           </form>
+
+          {!isSupporterMode && (
+            <section className="acx-cell">
+              <div className="acx-cell-head">
+                <div><h3>Bar placement</h3><p>Where the bar sits on your site. It changes right away.</p></div>
+                <button type="button" aria-label="About bar placement" aria-expanded={placementInfo} onClick={() => setPlacementInfo((v) => !v)} className="acx-info"><Info aria-hidden="true" /></button>
+              </div>
+              <div className="acx-places">
+                {(["top", "bottom"] as const).map((p) => (
+                  <button key={p} type="button" aria-pressed={placement === p} disabled={savingPlacement} onClick={() => savePlacement(p)}>
+                    <span className="acx-mini" data-place={p} aria-hidden="true"><i /><b /><b /></span>
+                    <span>{p === "top" ? "Top" : "Bottom"}{placement === p && <Check aria-hidden="true" />}</span>
+                  </button>
+                ))}
+              </div>
+              {placementInfo && (
+                <div className="acx-note acx-about">
+                  <p>Top usually performs better. Visitors expect a thin strip at the top, so it gets more attention and clicks than a bottom bar, which competes with cookie banners, chat bubbles and mobile toolbars.</p>
+                  <p>It also affects the traffic you receive. The more impressions your site sends into the network over the last 7 days, the more often your startup is shown on other members' sites, up to 4x the baseline. Placement doesn't change your weight directly, but a bottom bar tends to be seen and clicked less, so your incoming traffic can drift down.</p>
+                  <p>Bottom is fully supported if it suits your design. You can switch back any time.</p>
+                </div>
+              )}
+            </section>
+          )}
+
+          <section className="acx-cell">
+            <div className="acx-cell-head">
+              <div><h3>Founder quote</h3><p>Shown with the name and photo from your profile.</p></div>
+              {startup.status === "approved" && startup.slug && (
+                <a href={`/startup/${startup.slug}`} target="_blank" rel="noopener noreferrer" className="acx-link">View page<ArrowUpRight aria-hidden="true" /></a>
+              )}
+            </div>
+            <label className="acx-field">
+              <span>Your quote<small>{fQuote.length}/240</small></span>
+              <textarea maxLength={240} rows={4} value={fQuote} onChange={(e) => setFQuote(e.target.value)} placeholder="Why you built it, in one sentence." />
+            </label>
+            <div className="acx-row acx-end">
+              <button type="button" onClick={saveFounder} disabled={savingFounder || !founderChanged} className="dbx-solid">
+                {savingFounder ? "Saving…" : !founderChanged && fQuote.trim() ? "Saved" : "Save quote"}
+              </button>
+            </div>
+          </section>
 
           <MembershipSection startup={startup} onUpdate={onUpdate} />
           <LegacyPromotionBilling startupId={startup.id} />
 
-          {!isSupporterMode && (
-          <div className="mt-6 border-t border-black/6 pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <p className="text-sm font-medium text-black">Bar placement</p>
-                <button
-                  type="button"
-                  aria-label="About bar placement"
-                  onClick={() => setPlacementInfo((v) => !v)}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-full text-black/30 hover:bg-black/5 hover:text-black transition-colors"
-                >
-                  <Info className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <div className="inline-flex rounded-lg border border-black/12 bg-black/[0.03] p-0.5">
-                {(["top", "bottom"] as const).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    disabled={savingPlacement}
-                    onClick={() => savePlacement(p)}
-                    className={`rounded-[6px] px-3.5 py-1.5 text-xs font-medium capitalize transition-all disabled:opacity-60 ${
-                      placement === p ? "bg-white text-black shadow-sm" : "text-black/45 hover:text-black"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
+          <section className="acx-cell acx-wide acx-remove">
+            <div>
+              <h3>{confirmDelete ? `Remove ${startup.name} for good?` : "Remove this startup"}</h3>
+              <p>{confirmDelete ? "Permanently remove this listing? This cannot be undone and does not cancel billing or issue a refund." : "Takes the listing and its stats out of the network."}</p>
             </div>
-            <p className="mt-1.5 text-[11px] text-black/40">
-              Where the StartupBar sits on your site. Default is top. No review needed, it applies right away.
-            </p>
-            {placementInfo && (
-              <div className="mt-3 space-y-2 rounded-lg border border-black/10 bg-black/[0.02] px-4 py-3 text-[11px] leading-relaxed text-black/55">
-                <p>Top usually performs better. Visitors expect a thin strip at the top, so it gets more attention and clicks than a bottom bar, which competes with cookie banners, chat bubbles and mobile toolbars.</p>
-                <p>It also affects the traffic you receive. Delivery is reciprocity weighted: the more impressions your site sends into the network over the last 7 days, the more often your startup is shown on other members' sites, up to 4x the baseline. Placement doesn't change your weight directly, but a bottom bar that visitors scroll past tends to be seen and clicked less, so your contribution score and your incoming traffic both drift down.</p>
-                <p>Bottom is fully supported if it suits your design. You can switch back any time.</p>
+            {!confirmDelete ? (
+              <button type="button" onClick={() => setConfirmDelete(true)} className="dbx-ghost">Delete</button>
+            ) : (
+              <div className="acx-row">
+                <button type="button" onClick={() => setConfirmDelete(false)} className="dbx-ghost">Cancel</button>
+                <button type="button" onClick={handleDelete} disabled={deleting} className="dbx-solid acx-danger">{deleting ? "Deleting…" : "Yes, delete"}</button>
               </div>
             )}
-          </div>
-          )}
-
-
-          <div className="mt-6 border-t border-black/6 pt-5">
-            <div className="mb-3 flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-black">Founder quote</p>
-                <p className="text-[11px] text-black/40">Your account name and avatar are used automatically. Update them in Profile above.</p>
-              </div>
-              {startup.status === "approved" && startup.slug && (
-                <a href={`/startup/${startup.slug}`} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-black/50 hover:text-black">
-                  View page <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-            </div>
-            <div className="space-y-3">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-black/60">Founder quote ({fQuote.length}/240)</label>
-                <textarea maxLength={240} rows={2} value={fQuote} onChange={(e) => setFQuote(e.target.value)}
-                  placeholder="Why you built it, in one sentence."
-                  className={inputCls + " resize-none"} />
-              </div>
-              <button type="button" onClick={saveFounder} disabled={savingFounder || !founderChanged}
-                className="inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-black/80 transition-all disabled:opacity-40">
-                <Save className="h-3.5 w-3.5" />
-                {savingFounder ? "Saving…" : founderChanged ? "Save quote" : "Saved"}
-              </button>
-            </div>
-          </div>
-
+          </section>
         </div>
       )}
 
       <Dialog open={reviewOpen} onOpenChange={(o) => !saving && setReviewOpen(o)}>
-        <DialogContent className="sm:max-w-[440px]">
+        <DialogContent className="acx-dialog sm:max-w-[460px]">
           <DialogHeader>
             <div className="flex items-center gap-3">
               <LogoPreview logoUrl={logoUrl} websiteUrl={startup.website_url} size={44} />
@@ -668,32 +533,30 @@ function StartupCard({ startup, onUpdate, onDelete }: {
               )}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-700">
-            <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>{keepsLive ? "Reviews usually take under 24 hours. Nothing changes on your live listing until then." : "Reviews usually take under 24 hours. You'll be back live as soon as it's approved."}</span>
-          </div>
+          <p className="acx-note">{keepsLive ? "Reviews usually take under 24 hours. Nothing changes on your live listing until then." : "Reviews usually take under 24 hours. You'll be back live as soon as it's approved."}</p>
           <DialogFooter className="gap-2 sm:gap-2">
-            <button type="button" onClick={() => setReviewOpen(false)} disabled={saving}
-              className="rounded-lg border border-black/12 px-4 py-2 text-sm font-medium text-black/60 hover:text-black hover:border-black/25 transition-all disabled:opacity-50">
-              Cancel
-            </button>
-            <button type="button" onClick={confirmSubmit} disabled={saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-black/80 transition-all disabled:opacity-60">
-              <Save className="h-3.5 w-3.5" />
-              {saving ? "Submitting…" : "Submit for review"}
-            </button>
+            <button type="button" onClick={() => setReviewOpen(false)} disabled={saving} className="dbx-ghost">Cancel</button>
+            <button type="button" onClick={confirmSubmit} disabled={saving} className="dbx-solid">{saving ? "Submitting…" : "Submit for review"}</button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </article>
   );
 }
 
 const TABS = [
-  { key: "profile" as const, label: "Profile", desc: "Name, photo, handle", icon: User },
-  { key: "startups" as const, label: "Your startups", desc: "Listings & bar settings", icon: Globe },
-  { key: "emails" as const, label: "Emails", desc: "Choose what we send you", icon: Mail },
+  { key: "profile" as const, label: "Profile" },
+  { key: "startups" as const, label: "Startups" },
+  { key: "emails" as const, label: "Emails" },
 ];
+
+function Avatar({ url, size }: { url: string | null; size: number }) {
+  return (
+    <span className="acx-avatar" style={{ width: size, height: size }}>
+      {url ? <img src={url} alt="" /> : <User aria-hidden="true" />}
+    </span>
+  );
+}
 
 function AccountPage() {
   const [tab, setTab] = useState<"profile" | "startups" | "emails">("profile");
@@ -705,6 +568,7 @@ function AccountPage() {
   const [twitter, setTwitter] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [startups, setStartups] = useState<Startup[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
@@ -732,6 +596,7 @@ function AccountPage() {
       const { data } = await supabase
         .from("startups").select("id, name, website_url, description, category, status, logo_url, user_id, slug, founder_name, founder_quote, founder_avatar_url, widget_placement, pending_name, pending_description, edit_status, edit_submitted_at, membership_mode, supporter_until, supporter_cancel_at_period_end, tracking_last_seen_at").eq("user_id", u.user.id).order("created_at", { ascending: true });
       if (data) setStartups(data as Startup[]);
+      setLoaded(true);
 
       // Returning from the Supporter checkout: confirm the subscription and
       // stamp it onto the listing, then refresh the row.
@@ -863,230 +728,91 @@ function AccountPage() {
     }
   }
 
+  const live = startups.filter((s) => s.status === "approved").length;
+
   return (
     <>
     <DashboardLayout>
-      <div className="pb-4">
-        {/* Page header */}
-        <header className="rounded-2xl border border-black/8 bg-white px-5 py-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-7 sm:py-6">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-4">
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full bg-black/5 ring-1 ring-black/10 sm:h-16 sm:w-16">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center"><User className="h-6 w-6 text-black/25" /></div>
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-black/35">Account</p>
-                <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight sm:text-[28px]" style={{ fontFamily: "var(--font-display)" }}>
-                  {name || "Your account"}
-                </h1>
-                <p className="truncate text-xs text-black/40 sm:text-sm">{email}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="min-w-[84px] rounded-xl border border-black/8 bg-black/[0.02] px-3.5 py-2 text-center">
-                <p className="text-base font-semibold leading-none text-black">{startups.length}</p>
-                <p className="mt-1 text-[10px] uppercase tracking-wide text-black/40">Startups</p>
-              </div>
-              <div className="min-w-[84px] rounded-xl border border-black/8 bg-black/[0.02] px-3.5 py-2 text-center">
-                <p className="text-base font-semibold leading-none text-black">{startups.filter((s) => s.status === "approved").length}</p>
-                <p className="mt-1 text-[10px] uppercase tracking-wide text-black/40">Live</p>
-              </div>
-            </div>
+      <div className="dbx acx">
+        <header className="dbx-head acx-head">
+          <Avatar url={avatarUrl} size={64} />
+          <div className="dbx-title">
+            <p>Account settings</p>
+            <div><h1><span>{name || "Your account"}</span></h1></div>
+            <p>{email}</p>
           </div>
+          {startups.length > 0 && <span className="dbx-status" data-status={live ? "approved" : "pending"}>{live ? `${live} startup${live === 1 ? "" : "s"} live` : "Nothing live yet"}</span>}
         </header>
 
+        <nav aria-label="Account settings" className="dbx-switch acx-tabs">
+          {TABS.map(({ key, label }) => (
+            <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>
+          ))}
+        </nav>
 
-        <div className="mt-6 grid gap-5 md:mt-8 md:grid-cols-[232px_1fr] md:gap-8">
-          {/* Left nav rail */}
-          <nav className="md:sticky md:top-6 md:self-start">
-            <p className="mb-2 hidden px-1 text-[10px] font-medium uppercase tracking-[0.18em] text-black/30 md:block">Settings</p>
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-black/8 bg-white p-1 shadow-[0_1px_2px_rgba(0,0,0,0.03)] md:flex md:flex-col md:gap-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none">
-              {TABS.map(({ key, label, desc, icon: Icon }) => {
-                const active = tab === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setTab(key)}
-                    aria-current={active ? "page" : undefined}
-                    className={`group relative flex min-w-0 items-center justify-center gap-2 rounded-lg px-1 py-3 text-center transition-all md:w-full md:justify-start md:gap-3 md:rounded-xl md:px-3.5 md:py-3 md:text-left ${
-                      active
-                        ? "bg-black/[0.05] text-black md:bg-white md:shadow-[0_6px_24px_-14px_rgba(0,0,0,0.35)] md:ring-1 md:ring-black/10"
-                        : "text-black/45 hover:text-black md:hover:bg-white/70"
-                    }`}
-                  >
-                    <span
-                      className={`absolute left-0 top-1/2 hidden h-6 w-[3px] -translate-y-1/2 rounded-full bg-black transition-opacity md:block ${
-                        active ? "opacity-100" : "opacity-0"
-                      }`}
-                    />
-                    <span
-                      className={`hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors md:inline-flex md:h-8 md:w-8 ${
-                        active ? "bg-black text-white" : "bg-black/[0.05] text-black/40 group-hover:text-black/70"
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className={`block truncate text-[13px] font-medium tracking-tight md:text-sm ${active ? "text-black" : ""}`}>{label}</span>
-                      <span className="hidden text-[11px] leading-snug text-black/35 md:block">{desc}</span>
-                    </span>
-                    {key === "startups" && startups.length > 0 && (
-                      <span className={`hidden shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium md:ml-auto md:inline md:px-2 ${active ? "bg-black/[0.08] text-black/60" : "bg-black/[0.04] text-black/40"}`}>
-                        {startups.length}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
-
-
-          {/* Right panel */}
-          <div key={tab} className="page-enter min-w-0">
-            {tab === "profile" ? (
-            <div className="rounded-2xl border border-black/8 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6">
-              <div className="mb-5 border-b border-black/6 pb-4">
-                <h2 className="text-base font-semibold tracking-tight text-black">Profile</h2>
-                <p className="mt-1 text-xs text-black/40">Your name, photo, and email. Email cannot be changed.</p>
-              </div>
-              <form onSubmit={saveProfile} className="space-y-5">
-                <div className="flex flex-wrap items-center gap-4 rounded-xl border border-black/6 bg-black/[0.015] p-4">
-                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-black/6 ring-1 ring-black/8">
-                    {avatarUrl ? (
-                      <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center"><User className="h-5 w-5 text-black/40" /></div>
-                    )}
-                  </div>
-                  <div className="min-w-[150px] flex-1">
-                    <p className="text-xs font-medium text-black/60">Profile picture</p>
-                    <div className="mt-2 flex items-center gap-2">
-                      <input
-                        ref={avatarInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif"
-                        className="hidden"
-                        onChange={handleAvatarPick}
-                      />
-                      <button
-                        type="button"
-                        disabled={uploadingAvatar}
-                        onClick={() => avatarInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-black/12 bg-white px-3 py-1.5 text-xs font-medium text-black/60 hover:border-black/25 hover:text-black transition-all disabled:opacity-40"
-                      >
-                        <Upload className="h-3 w-3" />
-                        {uploadingAvatar ? "Uploading…" : avatarUrl ? "Replace photo" : "Upload photo"}
-                      </button>
-                      {avatarUrl && (
-                        <button
-                          type="button"
-                          onClick={removeAvatar}
-                          title="Remove photo"
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-full text-black/30 hover:bg-black/5 hover:text-red-500 transition-all"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                    <p className="mt-2 text-[10px] text-black/35">Shown as your founder photo on public startup pages.</p>
+        <div key={tab} className="page-enter min-w-0">
+          {tab === "profile" ? (
+            <div className="acx-stack">
+              <form onSubmit={saveProfile} className="acx-stage acx-profile">
+                <div className="acx-cell acx-me">
+                  <Avatar url={avatarUrl} size={132} />
+                  <strong>{name || "Your name"}</strong>
+                  <small>{twitter.trim() ? `@${normalizeTwitter(twitter)}` : "Your founder photo"}</small>
+                  <input ref={avatarInputRef} type="file" aria-label="Profile picture" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={handleAvatarPick} />
+                  <div className="acx-row">
+                    <button type="button" disabled={uploadingAvatar} onClick={() => avatarInputRef.current?.click()} className="dbx-ghost">
+                      {uploadingAvatar ? "Uploading…" : avatarUrl ? "Replace photo" : "Upload photo"}
+                    </button>
+                    {avatarUrl && <button type="button" onClick={removeAvatar} className="acx-link">Remove</button>}
                   </div>
                 </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-black/60">Display name</label>
-                    <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className={inputCls} />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-black/60">X (Twitter) handle</label>
-                    <div className="relative">
-                      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-black/40">@</span>
-                      <input
-                        value={twitter}
-                        onChange={(e) => setTwitter(e.target.value)}
-                        placeholder="yourhandle"
-                        className={`${inputCls} pl-7`}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <p className="-mt-2 text-[10px] text-black/35">Your handle appears next to your founder photo on public startup pages. Paste a handle, @handle, or X profile URL.</p>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-black/60">
-                    Email
-                    <span className="ml-2 text-[10px] font-normal text-black/30">Cannot be changed</span>
+                <div className="acx-cell">
+                  <div className="acx-cell-head"><div><h2>Your profile</h2><p>Your name, photo and X handle show on your startup pages.</p></div></div>
+                  <label className="acx-field">
+                    <span>Display name</span>
+                    <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
                   </label>
-                  <input value={email} disabled className={inputCls} />
-                </div>
-
-                <div className="flex items-center justify-end border-t border-black/6 pt-4">
-                  <button type="submit" disabled={savingProfile}
-                    className="inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-black/80 transition-all disabled:opacity-50">
-                    <Save className="h-3.5 w-3.5" />
-                    {savingProfile ? "Saving…" : "Save profile"}
-                  </button>
+                  <label className="acx-field">
+                    <span>X handle<small>Paste a handle or a link</small></span>
+                    <span className="acx-at"><i>@</i><input value={twitter} onChange={(e) => setTwitter(e.target.value)} placeholder="yourhandle" /></span>
+                  </label>
+                  <label className="acx-field">
+                    <span>Email<small>Private, can't be changed</small></span>
+                    <input value={email} disabled />
+                  </label>
+                  <div className="acx-row acx-end">
+                    <button type="submit" disabled={savingProfile} className="dbx-solid">{savingProfile ? "Saving…" : "Save profile"}</button>
+                  </div>
                 </div>
               </form>
 
-              <div className="mt-8 rounded-xl border border-red-200 bg-red-50/40 p-4">
-                <p className="text-sm font-medium text-black">Delete your account</p>
-                <p className="mt-1 text-xs text-black/50">
-                  Removes your listings, profile and analytics for good, and takes your email off every list. This cannot be undone.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => { setDeleteConfirm(""); setDeleteAccountOpen(true); }}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-600 transition-all hover:bg-red-600 hover:text-white"
-                >
-                  <Trash2 className="h-3.5 w-3.5" /> Delete account
-                </button>
-              </div>
-            </div>
-            ) : tab === "emails" ? (
-              <EmailSettings />
-            ) : (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-end justify-between gap-2 pb-1">
+              <section className="dbx-card acx-remove">
                 <div>
-                  <h2 className="text-base font-semibold tracking-tight text-black">Your startups</h2>
-                  <p className="mt-1 text-xs text-black/40">Each startup has its own embed script and appears independently in the network.</p>
+                  <h3>Delete your account</h3>
+                  <p>Removes your listings, profile and analytics for good, and takes your email off every list. This cannot be undone.</p>
                 </div>
-              </div>
-              {startups.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-black/15 bg-white px-6 py-12 text-center">
-                  <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/5">
-                    <Globe className="h-4.5 w-4.5 text-black/30" />
-                  </div>
-                  <p className="text-sm font-medium text-black">No startups yet</p>
-                  <p className="mt-1 text-xs text-black/40">List your first startup to join the network.</p>
-                  <Link to="/apply"
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-black/80 transition-all">
-                    <Plus className="h-3.5 w-3.5" /> Apply your first startup
-                  </Link>
-                </div>
-              ) : (
-                <>
-                  {startups.map((s) => (
-                    <StartupCard key={s.id} startup={s} onUpdate={handleUpdate} onDelete={handleDelete} />
-                  ))}
-                  <Link to="/apply"
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-black/15 bg-white py-4 text-sm font-medium text-black/50 hover:border-black/30 hover:bg-black/[0.015] hover:text-black transition-all">
-                    <Plus className="h-4 w-4" /> Add another startup
-                  </Link>
-                </>
-              )}
+                <button type="button" onClick={() => { setDeleteConfirm(""); setDeleteAccountOpen(true); }} className="dbx-ghost">Delete account</button>
+              </section>
             </div>
-            )}
-          </div>
+          ) : tab === "emails" ? (
+            <EmailSettings />
+          ) : !loaded ? (
+            <div aria-label="Loading your startups" className="acx-loading" />
+          ) : startups.length === 0 ? (
+            <div className="acx-stage acx-none">
+              <h2>No startups yet</h2>
+              <p>List your first startup to join the network.</p>
+              <Link to="/apply" className="dbx-solid"><Plus aria-hidden="true" />Add your startup</Link>
+            </div>
+          ) : (
+            <div className="acx-stack">
+              {startups.map((s) => (
+                <StartupCard key={s.id} startup={s} onUpdate={handleUpdate} onDelete={handleDelete} />
+              ))}
+              <Link to="/apply" className="acx-add"><i><Plus aria-hidden="true" /></i>Add another startup</Link>
+            </div>
+          )}
         </div>
-
       </div>
     </DashboardLayout>
     <AvatarCropDialog
@@ -1095,32 +821,20 @@ function AccountPage() {
       onConfirm={uploadCroppedAvatar}
     />
     <Dialog open={deleteAccountOpen} onOpenChange={(v) => { if (!deletingAccount) setDeleteAccountOpen(v); }}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="acx-dialog sm:max-w-[460px]">
         <DialogHeader>
           <DialogTitle>Delete your account</DialogTitle>
           <DialogDescription>
             This deletes your listings, profile, analytics and saved startups permanently, and adds your email to our do not contact list. Payment records are kept only as long as tax law requires.
           </DialogDescription>
         </DialogHeader>
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-black/60">Type <span className="font-mono text-black">delete</span> to confirm</label>
-          <input
-            value={deleteConfirm}
-            onChange={(e) => setDeleteConfirm(e.target.value)}
-            placeholder="delete"
-            className={inputCls}
-          />
-        </div>
+        <label className="acx-field">
+          <span>Type delete to confirm</span>
+          <input value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} placeholder="delete" />
+        </label>
         <DialogFooter className="gap-2 sm:gap-2">
-          <button type="button" disabled={deletingAccount} onClick={() => setDeleteAccountOpen(false)}
-            className="rounded-lg border border-black/12 px-4 py-2 text-sm font-medium text-black/60 transition-all hover:border-black/25 hover:text-black disabled:opacity-50">
-            Cancel
-          </button>
-          <button type="button" disabled={deletingAccount} onClick={confirmDeleteAccount}
-            className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-red-700 disabled:opacity-60">
-            <Trash2 className="h-3.5 w-3.5" />
-            {deletingAccount ? "Deleting…" : "Delete permanently"}
-          </button>
+          <button type="button" disabled={deletingAccount} onClick={() => setDeleteAccountOpen(false)} className="dbx-ghost">Cancel</button>
+          <button type="button" disabled={deletingAccount} onClick={confirmDeleteAccount} className="dbx-solid acx-danger">{deletingAccount ? "Deleting…" : "Delete permanently"}</button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
