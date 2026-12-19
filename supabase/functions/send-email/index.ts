@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-import { FROM, ADMIN_EMAIL, appEmailCc } from "./delivery.ts";
+import { FROM, ADMIN_EMAIL, ownerCopy } from "./delivery.ts";
 import { shell } from "./template.ts";
 import { isStartupId, readyEmail, submittedEmail } from "./bar-emails.ts";
 
@@ -13,13 +13,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-async function sendEmail(to: string | string[], subject: string, html: string, bccAdmin = false, noCopy = false) {
-  const copy = noCopy ? {} : appEmailCc(to);
-  const copyField = bccAdmin && copy.cc ? { bcc: copy.cc } : copy;
+async function sendEmail(to: string | string[], subject: string, html: string, copyOwner = true) {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to, subject, html, ...copyField }),
+    body: JSON.stringify({ from: FROM, to, subject, html, ...(copyOwner ? ownerCopy(to) : {}) }),
   });
   if (!res.ok) throw new Error(await res.text());
 }
@@ -136,7 +134,7 @@ serve(async (req) => {
         <p style="margin:0 0 20px;font-size:14px;font-weight:600;">2. Finish your application (your details are saved)</p>
         <a href="${escapeHtml(resumeUrl)}" style="display:inline-block;background:#111111;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 22px;border-radius:8px;">Continue my application →</a>
         <p style="margin:20px 0 0;font-size:13px;line-height:1.7;color:#666666;">You'll sign in with Google or email in one step, then we check the script and you're done. Didn't ask for this? Just ignore it.</p>`;
-      await sendEmail(email, `Your StartupBar snippet for ${name}`, shell({ heading: "Finish on desktop in 30 seconds.", bodyHtml }), false, true);
+      await sendEmail(email, `Your StartupBar snippet for ${name}`, shell({ heading: "Finish on desktop in 30 seconds.", bodyHtml }), false);
       return json({ ok: true });
     }
 
@@ -445,7 +443,6 @@ serve(async (req) => {
             subject: subj,
             html: htmlBody,
             headers: extraHeaders,
-            ...appEmailCc(toAddr),
           }),
         });
         let res = await doFetch();
@@ -822,7 +819,7 @@ serve(async (req) => {
       return new Response("Unknown email type", { status: 400, headers: corsHeaders });
     }
 
-    await sendEmail(to, subject, html, type === "startup-rejected" && data?.reason === "track_mode");
+    await sendEmail(to, subject, html);
     return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
     console.error("send-email error:", e);

@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { escapeHtml, shell, section } from "./template.ts";
-import { FROM, appEmailCc } from "./delivery.ts";
+import { FROM } from "./delivery.ts";
 import { getOrCreateUnsubToken } from "./unsubscribe.ts";
 import { pauseMissingBars } from "./pause.ts";
 import { remindWaitingFounders } from "./reminder.ts";
@@ -29,7 +29,6 @@ async function sendEmail(to: string, html: string, unsubUrl: string, idempotency
     body: JSON.stringify({
       from: FROM,
       to,
-      ...appEmailCc(to),
       subject: firstVerified ? 'Your first verified StartupBar signup — and weekly stats' : SUBJECT,
       html,
       headers: {

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { FROM, appEmailCc } from "./delivery.ts";
+import { FROM } from "./delivery.ts";
 import { findBar } from "./find-bar.ts";
 import { emailLink } from "./unsubscribe.ts";
 import { reachableFounder } from "./founder.ts";
@@ -44,7 +44,7 @@ async function tellFounder(admin: SupabaseClient, resendKey: string, s: Candidat
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json", "Idempotency-Key": `bar-paused/${s.id}/${new Date().toISOString().slice(0, 10)}` },
-    body: JSON.stringify({ from: FROM, to: email, ...appEmailCc(email), subject, html, headers: link.headers }),
+    body: JSON.stringify({ from: FROM, to: email, subject, html, headers: link.headers }),
   });
   const body = await res.json().catch(() => null);
   await admin.from("email_send_log").insert({

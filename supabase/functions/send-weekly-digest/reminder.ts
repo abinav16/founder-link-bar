@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { FROM, appEmailCc } from "./delivery.ts";
+import { FROM } from "./delivery.ts";
 import { findBar } from "./find-bar.ts";
 import { reachableFounder } from "./founder.ts";
 import { emailLink } from "./unsubscribe.ts";
@@ -43,7 +43,7 @@ export async function remindWaitingFounders(admin: SupabaseClient, resendKey: st
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json", "Idempotency-Key": `${TEMPLATE}/${s.id}/${round}` },
-        body: JSON.stringify({ from: FROM, to: founder.email, ...appEmailCc(founder.email), subject, html, headers: link.headers }),
+        body: JSON.stringify({ from: FROM, to: founder.email, subject, html, headers: link.headers }),
       });
       const body = await res.json().catch(() => null);
       await admin.from("email_send_log").update({ status: res.ok ? "sent" : "failed", message_id: res.ok ? body?.id ?? null : null, error_message: res.ok ? null : `Resend ${res.status}` }).eq("id", row.id);
