@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { isApprovedHost } from "@/lib/host-check";
 import { isBotRequest, isOverHostCap } from "@/lib/bot-filter";
+import { isLocalTraffic } from "@/lib/local-traffic";
 import { randomReferralToken, sha256 } from "@/lib/signup-tracking";
 
 const STARTUPBAR_SITE_ID = "0d2db708-f4e9-4b77-bd83-c446826c76b1";
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/api/public/widget/click")({
         const hostOk =
           (await isApprovedHost(supabase, host)) &&
           !isBotRequest(request) &&
+          !isLocalTraffic(request, via) &&
           !(await isOverHostCap(supabase, host, "clicks"));
         const hostId = hostOk ? (host ?? null) : null;
 

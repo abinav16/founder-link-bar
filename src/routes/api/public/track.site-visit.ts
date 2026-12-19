@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { isLocalTraffic } from "@/lib/local-traffic";
 import { parseUA, extractCountry, extractIp, lookupCountry } from "@/lib/ua";
 
 // The StartupBar marketing site is represented as an approved startup row so
@@ -17,6 +18,14 @@ export const Route = createFileRoute("/api/public/track/site-visit")({
           const body = await request.json().catch(() => ({}));
           const path = typeof body?.path === "string" ? body.path.slice(0, 500) : "/";
           let referrer = typeof body?.referrer === "string" ? body.referrer.slice(0, 500) : null;
+
+          // Our own site running on a computer (or opened from one) is testing.
+          if (isLocalTraffic(request, referrer)) {
+            return Response.json(
+              { ok: true },
+              { headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } }
+            );
+          }
 
           // If the landing URL carries StartupBar attribution (utm_source=startupbar
           // or _sbvia=<host>), override referrer so the homepage globe classifies

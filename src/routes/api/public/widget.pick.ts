@@ -5,6 +5,7 @@ import { parseUA, extractCountry, extractIp, lookupCountry } from "@/lib/ua";
 import { getPickWeights, weightedPick } from "@/lib/pick-weights";
 import { isApprovedHost } from "@/lib/host-check";
 import { isBotRequest, isOverHostCap } from "@/lib/bot-filter";
+import { isLocalTraffic } from "@/lib/local-traffic";
 
 const STARTUPBAR_SITE_ID = "0d2db708-f4e9-4b77-bd83-c446826c76b1";
 
@@ -99,10 +100,12 @@ export const Route = createFileRoute("/api/public/widget/pick")({
         const pick = weightedPick(filtered, weights);
         const shown = withFounder(supabase, pick);
 
-        // Bots and floods still get the bar, they just never get counted.
+        // Bots, floods and founders testing on localhost still get the bar,
+        // they just never get counted.
         const countable =
           !preview &&
           !isBotRequest(request) &&
+          !isLocalTraffic(request, domain, pref) &&
           !(await isOverHostCap(supabase, host, "impressions"));
 
         if (countable) {
