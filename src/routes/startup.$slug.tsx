@@ -3,6 +3,7 @@ import { queryOptions, useSuspenseQuery, useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react";
 import { getStartupPage, getStartupPulse } from "@/lib/startup-page.functions";
 import { StartupEmbed } from "@/components/StartupEmbed";
+import { StartupNotFound } from "@/components/StartupNotFound";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { BannerSlot } from "@/components/BannerAd";
 import { ProfileMomentum, FounderVouches, RelatedStartups, OwnerStatsShare } from '@/components/StartupProfileInsights';
@@ -114,17 +115,7 @@ export const Route = createFileRoute("/startup/$slug")({
     }
     return { meta, links: [{ rel: "canonical", href: url }] };
   },
-  notFoundComponent: () => (
-    <div className="min-h-screen flex items-center justify-center bg-white px-4">
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold text-black">Startup not found</h1>
-        <p className="mt-2 text-sm text-black/50">This startup may have been removed.</p>
-        <Link to="/network" className="mt-6 inline-flex items-center gap-1.5 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white">
-          Explore the network
-        </Link>
-      </div>
-    </div>
-  ),
+  notFoundComponent: StartupNotFound,
   errorComponent: ({ reset }) => (
     <div className="min-h-screen flex items-center justify-center bg-white px-4">
       <div className="text-center">
