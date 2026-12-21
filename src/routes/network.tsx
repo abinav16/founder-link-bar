@@ -127,7 +127,7 @@ function StartupProfileLink({ slug, children, className }: { slug: string; child
 function StartupCard({ s }: { s: Card }) {
 
   const sponsored = s.sponsored;
-  const supporter = Boolean((s as any).supporter) && !sponsored;
+  const supporter = s.supporter && !sponsored;
   const profileHref = s.slug ? `/startup/${s.slug}` : undefined;
   const visitHref = `/api/public/widget/click?id=${s.id}&source=dashboard`;
   return (
@@ -171,8 +171,9 @@ function StartupCard({ s }: { s: Card }) {
                 "min-w-0 flex-1 [overflow-wrap:anywhere] text-[15px] font-bold leading-snug",
                 sponsored ? "text-white" : "text-black",
               ].join(" ")}>{s.name}</h3>
-
-
+              {supporter && (
+                <span className="shrink-0 rounded-full border border-[oklch(0.72_0.13_75_/_0.6)] bg-[oklch(0.9_0.1_85_/_0.5)] px-1.5 py-0.5 text-[10px] font-bold text-[oklch(0.45_0.1_70)] uppercase tracking-wide">Supporter</span>
+              )}
             </div>
             <div className="mt-1 min-w-0">
               <FounderChip s={s} sponsored={sponsored} />
@@ -283,8 +284,13 @@ function Metric({ value, label }: { value: string; label: string }) {
 function StartupRow({ s }: { s: Card }) {
   const visitHref = `/api/public/widget/click?id=${s.id}&source=dashboard`;
   const sponsored = s.sponsored;
+  // Supporters get the same highlight as on the grid cards and the leaderboard.
+  const supporter = s.supporter && !sponsored;
   return (
-    <div className={`network-listing group relative py-4 border-b last:border-0 transition-colors duration-150 overflow-hidden ${sponsored ? "sb-featured-row rounded-xl border-b-0 my-1 px-3 border" : "border-black/[0.05]"}`}>
+    <div
+      className={`network-listing group relative py-4 border-b last:border-0 transition-colors duration-150 overflow-hidden ${sponsored || supporter ? "sb-featured-row rounded-xl border-b-0 my-1 px-3 border" : "border-black/[0.05]"}`}
+      title={supporter ? "Supporter: funds the network instead of showing the bar" : undefined}
+    >
       {s.slug && (
         <StartupProfileLink slug={s.slug} className="absolute inset-0 z-0">
           <span className="sr-only">View {s.name} profile</span>
@@ -297,10 +303,13 @@ function StartupRow({ s }: { s: Card }) {
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <span className="text-[17px] font-semibold text-black truncate">{s.name}</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 sm:gap-x-2.5">
+            <span className="min-w-0 text-[17px] font-semibold text-black [overflow-wrap:anywhere]">{s.name}</span>
             {sponsored && (
               <span className="shrink-0 rounded-full bg-[oklch(0.65_0.15_68)] px-1.5 py-0.5 text-[10px] font-bold text-white uppercase tracking-wide">Featured</span>
+            )}
+            {supporter && (
+              <span className="shrink-0 rounded-full border border-[oklch(0.72_0.13_75_/_0.6)] bg-[oklch(0.9_0.1_85_/_0.5)] px-1.5 py-0.5 text-[10px] font-bold text-[oklch(0.45_0.1_70)] uppercase tracking-wide">Supporter</span>
             )}
             <a
               href={visitHref}
