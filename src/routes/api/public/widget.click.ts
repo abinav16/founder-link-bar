@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { isApprovedHost } from "@/lib/host-check";
-import { isBotRequest, isOverHostCap } from "@/lib/bot-filter";
+import { isBotRequest, isOverHostCap, isUserClick } from "@/lib/bot-filter";
 import { isLocalTraffic } from "@/lib/local-traffic";
 import { randomReferralToken, sha256 } from "@/lib/signup-tracking";
 
@@ -21,10 +21,12 @@ export const Route = createFileRoute("/api/public/widget/click")({
         const supabase = createClient<Database>(process.env.SUPABASE_URL!, key, { auth: { storage: undefined, persistSession: false, autoRefreshToken: false }, global: { fetch: (input, init) => { const h = new Headers(init?.headers); h.set('apikey',key); if (key.startsWith('sb_')) h.delete('Authorization'); return fetch(input,{...init,headers:h}); } } });
 
         // Clicks only count when the host site is an approved member (or the
-        // click came from StartupBar's own pages, where there is no host id).
+        // click came from StartupBar's own pages, where there is no host id)
+        // and a person really clicked. Everyone still gets redirected.
         const hostOk =
           (await isApprovedHost(supabase, host)) &&
           !isBotRequest(request) &&
+          isUserClick(request) &&
           !isLocalTraffic(request, via) &&
           !(await isOverHostCap(supabase, host, "clicks"));
         const hostId = hostOk ? (host ?? null) : null;

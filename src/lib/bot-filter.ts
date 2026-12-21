@@ -22,6 +22,19 @@ export function isBotRequest(request: Request): boolean {
   return false;
 }
 
+/**
+ * True only when a person clicked (or tapped) the link. Browsers mark those
+ * navigations with Sec-Fetch-User: ?1, including window.open from a click and
+ * clicks inside the bar's iframe. Link checkers, scrapers, app previews,
+ * prefetching and scripted clicks don't send it. Very old browsers without
+ * these headers aren't counted either: a small loss, traded for honest stats.
+ */
+export function isUserClick(request: Request): boolean {
+  const purpose = `${request.headers.get("sec-purpose") ?? ""} ${request.headers.get("purpose") ?? ""}`;
+  if (/prefetch|prerender/i.test(purpose)) return false;
+  return request.headers.get("sec-fetch-user") === "?1";
+}
+
 // Per-host hourly cap on *counted* traffic. A genuinely busy member site
 // rarely exceeds this; an automated flood does so within minutes.
 export const HOST_HOURLY_CAP = 400;
