@@ -54,3 +54,82 @@ export function readyEmail(s: { name: string; websiteUrl: string }): { subject: 
     ].join(""),
   };
 }
+
+/**
+ * Sent when a Supporter listing is approved. Supporters show no bar, so this
+ * never asks for the code; it says what they get instead. A trial end date is
+ * passed only while the free week is still running. From 1 December to
+ * 6 January it adds snow and a Christmas card; the layout stays the same.
+ */
+export function supporterLiveEmail(s: { firstName: string; name: string; startupId: string; slug: string | null; trialEnds: Date | null; now?: Date }): { subject: string; heading: string; bodyHtml: string; topHtml?: string } {
+  const festive = isHolidaySeason(s.now ?? new Date());
+  const name = `<strong style="color:#0a0a0a;">${esc(s.name)}</strong>`;
+  const li = (title: string, text: string) =>
+    `<tr><td style="padding:0 0 14px;font-size:15px;line-height:1.6;color:#27272a;"><strong style="color:#0a0a0a;">${title}</strong><br>${text}</td></tr>`;
+  const profile = s.slug ? `https://startupbar.co/startup/${encodeURIComponent(s.slug)}` : `https://startupbar.co/dashboard?startup=${s.startupId}`;
+  const when = s.trialEnds?.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+  return {
+    subject: `${s.name} is live, and you are our Supporter`,
+    heading: "You're live.",
+    topHtml: festive ? snowfall() : undefined,
+    bodyHtml: [
+      p(`Hi ${esc(s.firstName)},`),
+      p(`${name} is now showing across the StartupBar network. Founders put a small bar on their sites to send each other visitors, and from today their visitors can find you too.`),
+      p("You chose to support the network instead of showing the bar, and that means a lot to me. Here is what that gives you:"),
+      `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 10px;">${[
+        li("No bar on your site", "Nothing is shown to your visitors. If an earlier email asked you to add the bar, you can ignore it."),
+        li("A fair share of the network", "Your startup is shown about as often as an average member's."),
+        li("A Supporter tag", "Your listing is highlighted so people know you back the network."),
+        li("Your full listing and dashboard", "Your profile page, plus views and clicks as they come in. These fill in by themselves."),
+        li("Your visitor map, if you want it", `Add one small tracking line from <a href="https://startupbar.co/dashboard?startup=${s.startupId}" style="color:#0a0a0a;">your dashboard</a> to see where your visitors come from. It shows nothing on your site and is completely optional.`),
+        li("A spot in our weekly email", when
+          ? `Once your free week ends and your first year starts, ${esc(s.name)} is featured in our weekly email to founders that same week.`
+          : `${esc(s.name)} is featured in our weekly email to founders this week.`),
+      ].join("")}</table>`,
+      button(profile, "See your listing"),
+      when ? p(`Your free week runs until ${when}. If it is not right for you, you can cancel from your account before then and you will not pay anything.`) : "",
+      p("And if you ever have a question, just reply. I read every email."),
+      festive ? christmasCard(s.name) : "",
+    ].join(""),
+  };
+}
+
+/** 1 December to 6 January, so the greeting never arrives in February. */
+export function isHolidaySeason(d: Date): boolean {
+  const m = d.getUTCMonth(), day = d.getUTCDate();
+  return m === 11 || (m === 0 && day <= 6);
+}
+
+const flake = (size: number, color: string) => `<span style="font-size:${size}px;line-height:1;color:${color};">&#10052;</span>`;
+
+/** Rows of soft snowflakes in a fixed grid, so every mail app draws the same snowfall. */
+function snowRows(rows: Array<Array<number>>, color: string, cellHeight: number): string {
+  return rows.map((row) => `<tr>${row.map((size) => `<td align="center" valign="middle" style="height:${cellHeight}px;">${size ? flake(size, color) : "&nbsp;"}</td>`).join("")}</tr>`).join("");
+}
+
+/** Falling snow between the logo line and the heading. */
+function snowfall(): string {
+  const rows = [
+    [11, 0, 0, 16, 0, 0, 9, 0, 0, 14, 0, 0],
+    [0, 0, 8, 0, 0, 12, 0, 0, 0, 0, 10, 0],
+    [0, 14, 0, 0, 9, 0, 0, 0, 15, 0, 0, 8],
+  ];
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;margin:-14px 0 14px;">${snowRows(rows, "#c9d6e8", 22)}</table>`;
+}
+
+function christmasCard(startup: string): string {
+  const top = snowRows([[10, 0, 0, 14, 0, 0, 0, 9, 0, 0, 13, 0], [0, 0, 8, 0, 0, 0, 11, 0, 0, 0, 0, 9]], "#c3d1e6", 18);
+  const lights = ["#c8102e", "#1f7a4d", "#e0a400", "#2563eb", "#c8102e", "#1f7a4d", "#e0a400", "#2563eb", "#c8102e"]
+    .map((c) => `<td align="center" valign="top" style="height:18px;line-height:0;font-size:0;"><span style="display:inline-block;width:4px;height:4px;background:#52525b;"></span><br><span style="display:inline-block;width:10px;height:13px;border-radius:50%;background:${c};"></span></td>`).join("");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:26px 0 4px;border:1px solid #e3e9f2;border-radius:18px;background:#f6f9fd;border-collapse:separate;">
+<tr><td style="padding:14px 18px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;border-top:2px solid #3f3f46;"><tr>${lights}</tr></table></td></tr>
+<tr><td style="padding:2px 14px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">${top}</table></td></tr>
+<tr><td align="center" style="padding:6px 26px 8px;">
+<p style="margin:0 0 12px;font-size:44px;line-height:1;">&#127876;</p>
+<p style="margin:0 0 10px;font-size:22px;line-height:1.3;font-weight:800;color:#0a0a0a;letter-spacing:-0.3px;">Merry Christmas and a happy new year</p>
+<p style="margin:0;font-size:15px;line-height:1.7;color:#52525b;">Thank you for making this Christmas a special one for us. I hope the new year brings ${esc(startup)} lots of new customers.</p>
+<p style="margin:18px 0 0;"><span style="display:inline-block;background:#0a0a0a;color:#ffffff;font-size:11px;font-weight:700;letter-spacing:1.2px;padding:6px 13px;border-radius:99px;">FROM ALL OF US AT STARTUPBAR</span></p>
+</td></tr>
+<tr><td style="padding:4px 14px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">${snowRows([[0, 9, 0, 0, 0, 12, 0, 0, 8, 0, 0, 0], [13, 0, 0, 8, 0, 0, 0, 10, 0, 0, 14, 0]], "#c3d1e6", 18)}</table></td></tr>
+</table>`;
+}

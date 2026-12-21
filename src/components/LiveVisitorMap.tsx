@@ -6,6 +6,7 @@ import { COUNTRY_CENTROIDS, COUNTRY_NAMES, flagEmoji, pinPosition } from "@/lib/
 import { funName, avatarUrl, avatarFallback } from "@/lib/fun-name";
 import { MAP_THEMES, MapControls, MapKey, VisitorFeed, VisitorStats, matchesFilter, sourceLabel, type ActiveFilter, type FeedEvent, type FilterType } from "./LiveMapPanels";
 import { LIVE_VISITOR_LIMIT, prependVisitor, uniqueVisitors, visitorKey } from "@/lib/live-visitor-history";
+import { getMySiteVisits } from "@/lib/supporter-visits.functions";
 
 // Global error hook for avatar <img> tags inside raw HTML strings (map pins/popups).
 // Swaps a failed DiceBear request for a locally generated initial badge.
@@ -77,9 +78,11 @@ interface LiveVisitorMapProps {
   devSimulate?: boolean;
   startupName?: string;
   startupLogoUrl?: string;
+  /** Supporters have no bar, so their map draws visits from their tracking line instead. */
+  siteVisits?: boolean;
 }
 
-export function LiveVisitorMap({ scopeStartupId, title = "Live network activity", networkMode = false, devSimulate = false, startupName, startupLogoUrl }: LiveVisitorMapProps) {
+export function LiveVisitorMap({ scopeStartupId, title = "Live network activity", networkMode = false, devSimulate = false, startupName, startupLogoUrl, siteVisits = false }: LiveVisitorMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const pinsRef = useRef<LivePin[]>([]);
@@ -543,7 +546,7 @@ export function LiveVisitorMap({ scopeStartupId, title = "Live network activity"
   // reflects actual daily activity instead of only what streamed in live
   // since this page happened to be open.
   const refreshData = useCallback(async () => {
-    const scope = scopeStartupId ?? (networkMode ? "startupbar" : "network");
+    const scope = (scopeStartupId ?? (networkMode ? "startupbar" : "network")) + (siteVisits ? ":visits" : "");
     const clear = () => {
       for (const pin of pinsRef.current) {
         pin.popup?.remove();
@@ -585,7 +588,9 @@ export function LiveVisitorMap({ scopeStartupId, title = "Live network activity"
       // not widget impressions on partner startups.
       else if (networkMode) query = query.eq("shown_startup_id", STARTUPBAR_SITE_ID);
 
-      const { data } = await query;
+      const data = siteVisits && scopeStartupId
+        ? await getMySiteVisits({ data: { startupId: scopeStartupId, since: startOfDay.toISOString() } }).catch(() => null)
+        : (await query).data;
       // Failed, or the viewer moved to another startup while this was loading.
       if (!data || loadedScopeRef.current !== scope) return;
       if (data.length === 0) { clear(); return; }
@@ -699,7 +704,7 @@ export function LiveVisitorMap({ scopeStartupId, title = "Live network activity"
           );
         }
       }
-  }, [scopeStartupId, networkMode]);
+  }, [scopeStartupId, networkMode, siteVisits]);
 
   useEffect(() => {
     if (!mapReady) return;

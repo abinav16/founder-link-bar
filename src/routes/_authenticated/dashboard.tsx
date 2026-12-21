@@ -672,7 +672,7 @@ function DashboardPage() {
             {mapLocked ? (
               <div className="relative overflow-hidden rounded-xl border border-black/8 bg-white">
                 <div className="pointer-events-none select-none blur-[5px] opacity-60" aria-hidden="true">
-                  <LiveVisitorMap scopeStartupId={startup.id} title="Live visitors on your startup" startupName={startup.name} startupLogoUrl={startup.logo_url ?? undefined} />
+                  <LiveVisitorMap scopeStartupId={startup.id} siteVisits={isSupporter} title="Live visitors on your startup" startupName={startup.name} startupLogoUrl={startup.logo_url ?? undefined} />
                 </div>
                 <div className="absolute inset-0 grid place-items-center bg-white/55 px-6 text-center">
                   <div className="max-w-sm">
@@ -706,7 +706,7 @@ function DashboardPage() {
                 </div>
               </div>
             ) : (
-              <LiveVisitorMap scopeStartupId={startup.id} title="Live visitors on your startup" startupName={startup.name} startupLogoUrl={startup.logo_url ?? undefined} />
+              <LiveVisitorMap scopeStartupId={startup.id} siteVisits={isSupporter} title="Live visitors on your startup" startupName={startup.name} startupLogoUrl={startup.logo_url ?? undefined} />
             )}
             </section>
 

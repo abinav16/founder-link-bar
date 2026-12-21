@@ -6,7 +6,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 import { FROM, ADMIN_EMAIL, ownerCopy } from "./delivery.ts";
 import { shell } from "./template.ts";
-import { isStartupId, readyEmail, submittedEmail } from "./bar-emails.ts";
+import { isStartupId, readyEmail, submittedEmail, supporterLiveEmail } from "./bar-emails.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -646,7 +646,7 @@ serve(async (req) => {
     // ---- Founder-targeted types that DO need a startup lookup ----
     const { data: startup } = await supabase
       .from("startups")
-      .select("name, website_url, user_id")
+      .select("name, website_url, user_id, slug, membership_mode, supporter_until")
       .eq("id", data.startupId)
       .single();
 
@@ -661,7 +661,20 @@ serve(async (req) => {
     const site = startup.website_url;
     to = email;
 
-    if (type === "startup-approved") {
+    if (type === "startup-approved" && (startup as any).membership_mode === "supporter") {
+      // Supporters show no bar, so they get their benefits instead of a "keep the code" line.
+      const until = (startup as any).supporter_until ? new Date((startup as any).supporter_until) : null;
+      const inTrial = !!until && until.getTime() - Date.now() < 8 * 24 * 60 * 60 * 1000 && until.getTime() > Date.now();
+      const live = supporterLiveEmail({
+        firstName: founderName === "Founder" ? "there" : founderName,
+        name: String(name),
+        startupId: data.startupId,
+        slug: (startup as any).slug ?? null,
+        trialEnds: inTrial ? until : null,
+      });
+      subject = live.subject;
+      html = shell({ heading: live.heading, bodyHtml: live.bodyHtml, topHtml: live.topHtml });
+    } else if (type === "startup-approved") {
       subject = `${name} is now live on StartupBar`;
       html = shell({
         heading: "You're live.",
