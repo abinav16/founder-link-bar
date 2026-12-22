@@ -21,6 +21,7 @@ import { Route as McpRouteImport } from './routes/mcp'
 import { Route as NetworkRouteImport } from './routes/network'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StartupbidRouteImport } from './routes/startupbid'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -113,6 +114,11 @@ const PricingRoute = PricingRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -301,6 +307,7 @@ export interface FileRoutesByFullPath {
   '/network': typeof NetworkRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/startupbid': typeof StartupbidRoute
   '/terms': typeof TermsRoute
@@ -348,6 +355,7 @@ export interface FileRoutesByTo {
   '/network': typeof NetworkRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/startupbid': typeof StartupbidRoute
   '/terms': typeof TermsRoute
@@ -397,6 +405,7 @@ export interface FileRoutesById {
   '/network': typeof NetworkRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/startupbid': typeof StartupbidRoute
   '/terms': typeof TermsRoute
@@ -446,6 +455,7 @@ export interface FileRouteTypes {
     | '/network'
     | '/pricing'
     | '/privacy'
+    | '/reset-password'
     | '/sitemap.xml'
     | '/startupbid'
     | '/terms'
@@ -493,6 +503,7 @@ export interface FileRouteTypes {
     | '/network'
     | '/pricing'
     | '/privacy'
+    | '/reset-password'
     | '/sitemap.xml'
     | '/startupbid'
     | '/terms'
@@ -541,6 +552,7 @@ export interface FileRouteTypes {
     | '/network'
     | '/pricing'
     | '/privacy'
+    | '/reset-password'
     | '/sitemap.xml'
     | '/startupbid'
     | '/terms'
@@ -590,6 +602,7 @@ export interface RootRouteChildren {
   NetworkRoute: typeof NetworkRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StartupbidRoute: typeof StartupbidRoute
   TermsRoute: typeof TermsRoute
@@ -708,6 +721,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -977,6 +997,7 @@ const rootRouteChildren: RootRouteChildren = {
   NetworkRoute: NetworkRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StartupbidRoute: StartupbidRoute,
   TermsRoute: TermsRoute,

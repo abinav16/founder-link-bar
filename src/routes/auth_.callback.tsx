@@ -49,6 +49,8 @@ function AuthCallback() {
       if (session) finish();
     });
 
+    // A dead email link comes back with an error instead of a session.
+    const linkFailed = new URLSearchParams(window.location.hash.slice(1)).has("error") || params.has("error");
     const started = Date.now();
     const poll = window.setInterval(async () => {
       if (done) return;
@@ -57,9 +59,11 @@ function AuthCallback() {
         finish();
         return;
       }
-      if (Date.now() - started > 8000) {
+      if (linkFailed || Date.now() - started > 8000) {
+        if (done) return;
         done = true;
         window.clearInterval(poll);
+        if (next === "/reset-password") { navigate({ href: "/auth?reset=expired", replace: true }); return; }
         toast.error("Sign-in didn't complete. Please try again.");
         navigate({ href: `/auth?next=${encodeURIComponent(next)}`, replace: true });
       }

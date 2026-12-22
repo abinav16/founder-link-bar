@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
-import { ArrowRight, Eye, EyeOff, Loader2, MailCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, MailCheck } from "lucide-react";
 import { AuthCity } from "@/components/AuthCity";
+import { PasswordField } from "@/components/PasswordField";
 import { measureOpenAIRegistration } from "@/lib/openai-measurement";
 import { isNewEmailRegistration } from "@/lib/openai-registration";
 
@@ -27,15 +28,33 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+const TITLES = {
+  signin: ["Welcome back", "Sign in to see your visitors, views and clicks."],
+  signup: ["Join the network", "Create your account, then list your startup for free."],
+  forgot: ["Reset password", "Enter your email and we'll send you a link to set a new one."],
+  code: ["Check your email", ""],
+} as const;
+const RESEND_SECONDS = 60;
+
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<keyof typeof TITLES>("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [sentTo, setSentTo] = useState("");
+  const [resetSentTo, setResetSentTo] = useState("");
+  const [linkExpired, setLinkExpired] = useState(false);
+  const [byCode, setByCode] = useState(false);
+  const [code, setCode] = useState("");
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = window.setTimeout(() => setWait((n) => n - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [wait]);
 
   function returnPath(): string {
     if (typeof window === "undefined") return "/dashboard";
@@ -49,10 +68,39 @@ function AuthPage() {
 
   useEffect(() => { supabase.auth.getUser().then(({ data }) => { if (data.user) navigate({ to: consumeNext() }); }); }, [navigate]);
 
+  // A reset link that is too old, or was already used, lands here.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("reset") !== "expired") return;
+    setLinkExpired(true); setMode("forgot");
+  }, []);
+
+  /** The same emailed code the application uses. It signs in, or creates the account if there is none. */
+  async function sendCode() {
+    const { error } = await supabase.auth.signInWithOtp({ email, options: {
+      emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(returnPath())}`,
+      ...(mode === "signup" && name ? { data: { full_name: name } } : {}),
+    } });
+    if (error) throw new Error(error.status === 429 ? "We just sent you an email. Wait a minute, then try again." : "We couldn't send that email. Check the address and try again.");
+    setCode(""); setWait(RESEND_SECONDS); setMode("code");
+  }
+
+  async function resend() {
+    setLoading(true);
+    try { await sendCode(); toast.success("A new code is on its way."); }
+    catch (err: unknown) { toast.error(err instanceof Error ? err.message : "Something went wrong"); }
+    finally { setLoading(false); }
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault(); setLoading(true);
     try {
-      if (mode === "signup") {
+      if (mode === "code") {
+        const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
+        if (error) throw new Error("That code didn't work. Check it, or send a new one.");
+        navigate({ to: consumeNext() });
+      } else if (byCode && mode !== "forgot") {
+        await sendCode();
+      } else if (mode === "signup") {
         const redirectPath = returnPath();
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectPath)}`, data: { full_name: name } } });
         if (error) throw error;
@@ -63,6 +111,10 @@ function AuthPage() {
 
         if (data.session) { navigate({ to: consumeNext() }); return; }
         setSentTo(email); setPassword(""); setMode("signin");
+      } else if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/reset-password")}` });
+        if (error) throw error;
+        setLinkExpired(false); setResetSentTo(email);
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -72,20 +124,30 @@ function AuthPage() {
     finally { setLoading(false); }
   }
 
+  const submitLabel = mode === "code" ? "Continue"
+    : mode === "forgot" ? (resetSentTo ? "Send it again" : "Send reset link")
+    : byCode ? "Email me a code"
+    : mode === "signin" ? "Sign in" : "Create account";
+
   return (
     <div>
       <SiteHeader />
       <div className="au">
         <main className="au-side">
           <div className="au-form" key={mode}>
-            <h1>{mode === "signin" ? "Welcome back" : "Join the network"}</h1>
-            <p className="au-sub">{mode === "signin" ? "Sign in to see your visitors, views and clicks." : "Create your account, then list your startup for free."}</p>
+            <h1>{TITLES[mode][0]}</h1>
+            <p className="au-sub">{mode === "code" ? <>We sent a code to <strong>{email}</strong>. Enter it here, or tap the button in the email.</> : TITLES[mode][1]}</p>
 
             {sentTo && mode === "signin" && (
               <p className="au-sent" role="status"><MailCheck aria-hidden="true" /><span>We sent a link to <strong>{sentTo}</strong>. Open it to finish creating your account.</span></p>
             )}
 
-            <button
+            {mode === "forgot" && linkExpired && <p className="au-sent" role="status"><span>That link has expired or was already used. Send yourself a new one here.</span></p>}
+            {mode === "forgot" && resetSentTo && (
+              <p className="au-sent" role="status"><MailCheck aria-hidden="true" /><span>If <strong>{resetSentTo}</strong> has an account, a reset link is on its way. Check your spam folder too.</span></p>
+            )}
+
+            {(mode === "signin" || mode === "signup") && <><button
               type="button"
               className="au-google"
             onClick={async () => {
@@ -111,30 +173,45 @@ function AuthPage() {
             </button>
 
             <div className="au-or"><span>or use your email</span></div>
+            <div className="au-ways" role="group" aria-label="How to sign in with your email">
+              <button type="button" aria-pressed={!byCode} onClick={() => setByCode(false)}>Password</button>
+              <button type="button" aria-pressed={byCode} onClick={() => setByCode(true)}>One-time code</button>
+            </div></>}
 
-            <form onSubmit={onSubmit}>
+            <form onSubmit={onSubmit} className={mode === "forgot" || mode === "code" ? "au-alone" : undefined}>
               {mode === "signup" && (
                 <label>Your name
                   <input type="text" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
                 </label>
               )}
-              <label>Email
-                <input type="email" required autoComplete="email" placeholder="you@startup.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </label>
-              <div className="au-field">
-                <label htmlFor="au-password">Password</label>
-                <input id="au-password" type={showPassword ? "text" : "password"} required minLength={6} autoComplete={mode === "signin" ? "current-password" : "new-password"} placeholder={mode === "signin" ? "Your password" : "At least 6 characters"} value={password} onChange={(e) => setPassword(e.target.value)} />
-                <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff /> : <Eye />}</button>
-              </div>
+              {mode === "code" ? (
+                <label>Your code
+                  <input className="au-code" required autoFocus inputMode="numeric" autoComplete="one-time-code" minLength={6} maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+                </label>
+              ) : (
+                <label>Email
+                  <input type="email" required autoComplete="email" placeholder="you@startup.com" value={email} onChange={(e) => setEmail(e.target.value.trim())} />
+                </label>
+              )}
+              {(mode === "signin" || mode === "signup") && !byCode && (
+                <PasswordField label="Password" value={password} onChange={setPassword} isNew={mode === "signup"} aside={mode === "signin" && <button type="button" onClick={() => setMode("forgot")}>Forgot password?</button>} />
+              )}
               <button type="submit" className="au-submit" disabled={loading}>
-                {loading ? <Loader2 className="animate-spin" aria-label="Please wait" /> : <>{mode === "signin" ? "Sign in" : "Create account"}<ArrowRight aria-hidden="true" /></>}
+                {loading ? <Loader2 className="animate-spin" aria-label="Please wait" /> : <>{submitLabel}<ArrowRight aria-hidden="true" /></>}
               </button>
             </form>
 
-            <p className="au-switch">
-              {mode === "signin" ? "New to StartupBar?" : "Already have an account?"}{" "}
-              <button type="button" onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>{mode === "signin" ? "Create an account" : "Sign in"}</button>
-            </p>
+            {mode === "code" ? (
+              <div className="au-again">
+                <button type="button" onClick={() => setMode("signin")}><ArrowLeft aria-hidden="true" />Change email</button>
+                <button type="button" onClick={resend} disabled={wait > 0 || loading}>{wait > 0 ? `Send again in ${wait}s` : "Send again"}</button>
+              </div>
+            ) : (
+              <p className="au-switch">
+                {mode === "signin" ? "New to StartupBar?" : mode === "signup" ? "Already have an account?" : "Remembered it?"}{" "}
+                <button type="button" onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>{mode === "signin" ? "Create an account" : "Sign in"}</button>
+              </p>
+            )}
           </div>
           <p className="au-foot"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link></p>
         </main>
