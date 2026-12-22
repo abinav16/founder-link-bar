@@ -758,10 +758,12 @@ function ProofPanel({ startups, milestones, totalClicks, totalImpressions }: { s
           <ul className="nw-milestone-list mt-3 space-y-0.5" aria-label="Founder milestones from the last 7 days" tabIndex={0}>
             {feed.map((f, i) => (
               <li key={f.key} style={{ animationDelay: `${i * 50}ms` }} className="nw-row-wrap">
-                <ProofLink slug={f.s.slug}>
+                <ProofLink slug={f.s.slug} supporter={f.s.supporter}>
                   <StartupFavicon url={f.s.website_url} name={f.s.name} logoUrl={f.s.logo_url} size={28} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-medium">{f.s.name}</p>
+                    {f.s.supporter
+                      ? <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-medium">{f.s.name}<span className="nw-supporter-tag">Supporter</span></p>
+                      : <p className="truncate text-[15px] font-medium">{f.s.name}</p>}
                     <p className="truncate text-[13px] text-muted-foreground">{f.text}</p>
                   </div>
                   <span className={f.fresh ? "nw-badge" : "text-[13px] text-muted-foreground tabular-nums"}>{f.when}</span>
@@ -777,10 +779,10 @@ function ProofPanel({ startups, milestones, totalClicks, totalImpressions }: { s
         <ul className="mt-3 space-y-1">
           {joined.map((s, i) => (
             <li key={s.id} className="nw-row-wrap" style={{ animationDelay: `${i * 80}ms` }}>
-              <ProofLink slug={s.slug}>
+              <ProofLink slug={s.slug} supporter={s.supporter}>
                 <StartupFavicon url={s.website_url} name={s.name} logoUrl={s.logo_url} size={28} />
                 <p className="min-w-0 flex-1 truncate text-[15px] font-medium">{s.name}</p>
-                <span className="text-[13px] text-muted-foreground tabular-nums">{joinedLabel(s.created_at)}</span>
+                <span className="text-[13px] text-muted-foreground tabular-nums">{joinedLabel(s.created_at)}{s.supporter && <span className="nw-supporter-tag ml-1.5">Supporter</span>}</span>
               </ProofLink>
             </li>
           ))}
@@ -791,8 +793,9 @@ function ProofPanel({ startups, milestones, totalClicks, totalImpressions }: { s
   );
 }
 
-function ProofLink({ slug, children }: { slug: string | null; children: ReactNode }) {
-  if (!slug) return <div className="nw-row">{children}</div>;
-  return <Link to="/startup/$slug" params={{ slug }} className="nw-row nw-row-link">{children}</Link>;
+function ProofLink({ slug, supporter, children }: { slug: string | null; supporter: boolean; children: ReactNode }) {
+  const row = supporter ? "nw-row nw-row-supporter" : "nw-row";
+  if (!slug) return <div className={row}>{children}</div>;
+  return <Link to="/startup/$slug" params={{ slug }} className={`${row} nw-row-link`}>{children}</Link>;
 }
 

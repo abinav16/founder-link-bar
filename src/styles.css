@@ -1866,6 +1866,10 @@ html:has(.sb-widget-dark) { color-scheme: dark; }
 @media (min-width: 1024px) and (max-height: 800px) { .nw-proof { gap: 10px; } .nw-proof > .nw-card { padding: 12px; } .nw-proof > .nw-card:last-child .nw-row { padding-top: 3px; padding-bottom: 3px; } }
 .nw-row-wrap { animation: adx-up .5s both; list-style: none; }
 .nw-row-link { cursor: pointer; }
+/* Supporters: the same gold as their row in the network list */
+.nw-row-supporter, .nw-row-supporter:hover { background: oklch(0.9 0.1 85 / 0.38); box-shadow: inset 0 0 0 1px oklch(0.72 0.13 75 / 0.55); }
+@media (min-width: 1024px) { .nw-proof > .nw-card:last-child .nw-row.nw-row-supporter { margin-inline: -6px; padding: 5px 6px; } }
+.nw-supporter-tag { display: inline-block; flex: none; padding: 1px 6px; border: 1px solid oklch(0.72 0.13 75 / 0.6); border-radius: 99px; background: oklch(0.9 0.1 85 / 0.5); color: oklch(0.45 0.1 70); font-size: 9px; font-weight: 700; line-height: 1.4; letter-spacing: .04em; text-transform: uppercase; }
 .nw-row-link:hover p:first-child { text-decoration: underline; text-underline-offset: 3px; }
 .nw-ms-icon { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 9px; background: var(--muted); font-size: 14px; }
 .nw-live-dark { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
