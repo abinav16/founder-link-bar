@@ -16,6 +16,8 @@ export type CityStartup = {
   logo_url: string | null;
   description?: string | null;
   impressions?: number;
+  /** Funds the network instead of showing the bar: wears gold, sits right behind the front row. */
+  supporter?: boolean;
 };
 type Startup = CityStartup;
 
@@ -96,6 +98,7 @@ const CLAY_TOWER = new THREE.MeshStandardMaterial({ color: "#f7f6f3", roughness:
 const CLAY_DARK = new THREE.MeshStandardMaterial({ color: "#2a2a2a", roughness: 0.6, map: floorLines });
 const BAR = new THREE.MeshPhysicalMaterial({ color: "#0d0d0d", roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.15 });
 const BAR_ON = new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.3, clearcoat: 1 });
+const GOLD = new THREE.MeshPhysicalMaterial({ color: "#eeb73c", roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.2 });
 const POOL = new THREE.MeshStandardMaterial({ color: "#030303", roughness: 0.55, metalness: 0, envMapIntensity: 0.1 });
 const GLASS = new THREE.MeshPhysicalMaterial({ color: "#1a1a1a", roughness: 0.1, clearcoat: 1 });
 
@@ -109,14 +112,16 @@ function useSign(s: Startup, selected: boolean) {
     const W = 1024;
     const H = 256;
     const bg = selected ? "#ffffff" : "#0d0d0d";
-    const fg = selected ? "#0d0d0d" : "#ffffff";
+    const fg = s.supporter || selected ? "#0d0d0d" : "#ffffff";
     const c = document.createElement("canvas");
     c.width = W;
     c.height = H;
     const g = c.getContext("2d")!;
     const paint = (img?: HTMLImageElement) => {
+      g.clearRect(0, 0, W, H);
       g.fillStyle = bg;
-      g.fillRect(0, 0, W, H);
+      // Supporters' names sit straight on the gold band, so no plate shows.
+      if (!s.supporter) g.fillRect(0, 0, W, H);
       let x = 48;
       if (img) {
         g.save();
@@ -190,7 +195,11 @@ function layoutCity(startups: Startup[]): Layout {
   }
   // Fill each row from the middle outwards; busiest startups get the best seats.
   slots.sort((p, q) => p.row - q.row || Math.abs(p.a) - Math.abs(q.a));
-  const sorted = [...startups].sort((a, b) => (b.impressions ?? 0) - (a.impressions ?? 0) || a.name.localeCompare(b.name));
+  const busiest = [...startups].sort((a, b) => (b.impressions ?? 0) - (a.impressions ?? 0) || a.name.localeCompare(b.name));
+  // The front row is earned by traffic; Supporters come next, so their gold towers are easy to spot.
+  const front = busiest.slice(0, slots.filter((p) => p.row === 0).length);
+  const behind = busiest.slice(front.length);
+  const sorted = [...front, ...behind.filter((s) => s.supporter), ...behind.filter((s) => !s.supporter)];
   const maxImp = Math.max(1, ...sorted.map((s) => s.impressions ?? 0));
   const rows = Math.max(1, slots.length ? slots[Math.max(0, sorted.length - 1)]?.row + 1 : 1);
   const outerR = R0 + (rows - 1) * ROW_GAP;
@@ -200,7 +209,8 @@ function layoutCity(startups: Startup[]): Layout {
   const towers = sorted.map((s, i) => {
     const { row: r, a } = slots[i];
     const R = R0 + r * ROW_GAP;
-    const fame = Math.log10(1 + (s.impressions ?? 0)) / Math.log10(1 + maxImp);
+    // Height follows views; Supporters always stand at full height for their row.
+    const fame = s.supporter ? 1 : Math.log10(1 + (s.impressions ?? 0)) / Math.log10(1 + maxImp);
     return {
       s,
       x: focal.x + Math.sin(a) * R,
@@ -217,25 +227,38 @@ function layoutCity(startups: Startup[]): Layout {
 // A startup tower
 // ---------------------------------------------------------------------------
 const _tagPos = new THREE.Vector3();
-/** Place a tower's name tag above it, but never past the top of the visible frame. */
+/** Place a tower's name tag above it, but always whole inside the pill-shaped frame. */
 function tagPosition(tag: HTMLElement | null, el: THREE.Object3D, camera: THREE.Camera, size: { width: number; height: number }) {
   _tagPos.setFromMatrixPosition(el.matrixWorld).project(camera);
   const x = (_tagPos.x + 1) * size.width / 2;
   const y = (1 - _tagPos.y) * size.height / 2;
   // The frame can be shorter than the canvas: its top is trimmed (see --city-keep).
   const frame = tag?.closest(".city-stage")?.clientHeight ?? size.height;
-  return [x, Math.max(y, size.height - frame + (tag?.offsetHeight ?? 34) / 2 + 12)];
+  const w = tag?.offsetWidth ?? 120;
+  const h = tag?.offsetHeight ?? 34;
+  const top = size.height - frame;
+  const cy = Math.max(y, top + h / 2 + 12);
+  // The frame's ends are round: the nearer the tag is to the top or bottom, the further in it must stay.
+  const radius = frame / 2;
+  const reach = Math.min(radius, Math.abs(cy - top - radius) + h / 2);
+  const inset = radius - Math.sqrt(radius * radius - reach * reach) + w / 2 + 6;
+  const cx = inset < size.width / 2 ? Math.min(Math.max(x, inset), size.width - inset) : size.width / 2;
+  // Keep the little arrow over the tower when the tag has to shift sideways.
+  const tip = Math.min(Math.max(x - cx, 16 - w / 2), w / 2 - 16);
+  tag?.style.setProperty("--tip", `${Math.round(tip)}px`);
+  return [cx, cy];
 }
 
 const TowerMesh = memo(function TowerMesh({
-  t, selected, hovered, onSelect, onHover,
+  t, selected, tagged, onSelect, onHover,
 }: {
-  t: Tower; selected: boolean; hovered: boolean;
+  t: Tower; selected: boolean; tagged: boolean;
   onSelect: (id: string) => void; onHover: (id: string | null) => void;
 }) {
   const body = useMemo(() => pillBlock(T_LEN, T_R, t.h, T_BEVEL), [t.h]);
   const band = useMemo(() => pillBlock(T_LEN, T_OUT + 0.06, 1.45, 0.1), []);
   const base = useMemo(() => pillBlock(T_LEN + 1.2, T_OUT + 0.7, 0.16, 0.06), []);
+  const roof = useMemo(() => (t.s.supporter ? pillBlock(T_LEN, T_OUT + 0.1, 0.42, 0.12) : null), [t.s.supporter]);
   useEffect(() => () => body.dispose(), [body]);
   const sign = useSign(t.s, selected);
   const tag = useRef<HTMLDivElement>(null);
@@ -247,14 +270,15 @@ const TowerMesh = memo(function TowerMesh({
         onPointerOver={(e) => { e.stopPropagation(); onHover(t.s.id); document.body.style.cursor = "pointer"; }}
         onPointerOut={() => { onHover(null); document.body.style.cursor = ""; }}
       >
-        <mesh geometry={base} material={selected ? CLAY_DARK : CLAY_TOWER} receiveShadow castShadow />
+        <mesh geometry={base} material={t.s.supporter ? GOLD : selected ? CLAY_DARK : CLAY_TOWER} receiveShadow castShadow />
         <mesh geometry={body} material={selected ? CLAY_DARK : CLAY_TOWER} castShadow receiveShadow />
         {/* The StartupBar bar, wrapped round the tower */}
-        <mesh geometry={band} position={[0, barY, 0]} material={selected ? BAR_ON : BAR} castShadow />
+        <mesh geometry={band} position={[0, barY, 0]} material={t.s.supporter ? GOLD : selected ? BAR_ON : BAR} castShadow />
+        {roof && <mesh geometry={roof} position={[0, t.h - 0.2, 0]} material={GOLD} castShadow />}
         {sign && (
           <mesh position={[0, barY + 0.725, T_OUT + 0.21]}>
             <planeGeometry args={[T_LEN + 0.9, (T_LEN + 0.9) / 4]} />
-            <meshBasicMaterial map={sign} toneMapped={false} />
+            <meshBasicMaterial map={sign} toneMapped={false} transparent={Boolean(t.s.supporter)} />
           </mesh>
         )}
       </group>
@@ -264,12 +288,13 @@ const TowerMesh = memo(function TowerMesh({
           <meshBasicMaterial color="#0d0d0d" />
         </mesh>
       )}
-      {(selected || hovered) && (
+      {tagged && (
         <Html position={[0, t.h + 2.6, 0]} center zIndexRange={[30, 0]} calculatePosition={(el, camera, size) => tagPosition(tag.current, el, camera, size)}>
           <div ref={tag} className={`city-tag${selected ? " city-tag--on" : ""}`}>
             <StartupFavicon url={t.s.website_url ?? ""} logoUrl={t.s.logo_url} name={t.s.name} size={t.s.description ? 34 : 24} />
             <span className="city-tag-text">
               <strong>{t.s.name}</strong>
+              {t.s.supporter && <small>Supporter</small>}
               {t.s.description && <small>{t.s.description}</small>}
             </span>
           </div>
@@ -1387,7 +1412,8 @@ export default function CityScene({
           key={t.s.id}
           t={t}
           selected={t.s.id === selectedId}
-          hovered={t.s.id === hovered}
+          // One tag at a time: the hovered tower, else the selected one.
+          tagged={t.s.id === (hovered ?? selectedId)}
           onSelect={onSelect}
           onHover={setHovered}
         />

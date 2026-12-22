@@ -2381,7 +2381,7 @@ a.lb-side-row:hover span:nth-child(2) { text-decoration: underline; text-underli
 .city-tag--on { box-shadow:var(--city-panel-shadow), 0 0 0 2px var(--foreground); }
 .city-tag { background:var(--background); padding:5px 14px 5px 5px; }
 .city-tag > * { flex-shrink:0; }
-.city-tag::after { content:""; position:absolute; left:50%; bottom:-6px; width:10px; height:10px; transform:translateX(-50%) rotate(45deg); background:var(--background); border-right:1px solid var(--border); border-bottom:1px solid var(--border); }
+.city-tag::after { content:""; position:absolute; left:calc(50% + var(--tip,0px)); bottom:-6px; width:10px; height:10px; transform:translateX(-50%) rotate(45deg); background:var(--background); border-right:1px solid var(--border); border-bottom:1px solid var(--border); }
 .city-tag { position:relative; }
 
 /* Billboard call to action under a focused city billboard */
@@ -2409,13 +2409,13 @@ a.lb-side-row:hover span:nth-child(2) { text-decoration: underline; text-underli
 .city-tag-text { display:flex; flex-direction:column; min-width:0; line-height:1.2; }
 .city-tag-text strong { font-size:13px; font-weight:650; }
 .city-tag-text small { width:max-content; max-width:280px; margin-top:3px; white-space:normal; overflow-wrap:break-word; font-size:11.5px; font-weight:500; line-height:1.35; color:var(--muted-foreground); }
-/* Phones: a small label, so it never hides the city behind it. */
+/* Phones: a compact label that still shows the whole one-liner. */
 @media(max-width:640px) {
  .city-tag, .city-tag:has(small) { align-items:center; gap:6px; padding:3px 9px 3px 4px; border-radius:10px; }
  .city-tag > img, .city-tag > div { width:20px !important; height:20px !important; border-radius:5px; }
  .city-tag-text { line-height:1.15; }
- .city-tag-text strong { font-size:10.5px; }
- .city-tag-text small { max-width:140px; margin-top:1px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:9px; line-height:1.25; }
+ .city-tag-text strong { width:max-content; max-width:190px; white-space:normal; overflow-wrap:break-word; font-size:10.5px; }
+ .city-tag-text small { max-width:190px; margin-top:1px; font-size:9px; line-height:1.25; }
  .city-tag::after { bottom:-4px; width:7px; height:7px; }
 }
 
