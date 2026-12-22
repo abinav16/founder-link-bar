@@ -29,6 +29,11 @@ type Props = {
   name: string;
   url: string;
   desc: string;
+  /** Used outside the application: own wording and picture, and no apply funnel events. */
+  title?: string;
+  sub?: string;
+  art?: string;
+  trackApply?: boolean;
 };
 
 /**
@@ -36,7 +41,7 @@ type Props = {
  * founders: Google, or an emailed code. The apply page watches the session, so
  * this only has to create one.
  */
-export function ApplySignIn({ open, onOpenChange, next, name, url, desc }: Props) {
+export function ApplySignIn({ open, onOpenChange, next, name, url, desc, title, sub, art, trackApply = true }: Props) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [view, setView] = useState<"start" | "code">("start");
@@ -46,6 +51,7 @@ export function ApplySignIn({ open, onOpenChange, next, name, url, desc }: Props
   const [inApp, setInApp] = useState<string | null>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const startup = name.trim();
+  const track = (moment: "auth_google" | "auth_email_sent" | "auth_code_failed") => { if (trackApply) trackFunnel("apply_step", { moment, name, url }); };
   const callback = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
   useEffect(() => { setInApp(detectInAppBrowser(navigator.userAgent)); }, []);
@@ -59,7 +65,7 @@ export function ApplySignIn({ open, onOpenChange, next, name, url, desc }: Props
   async function google() {
     setError("");
     setBusy("google");
-    trackFunnel("apply_step", { moment: "auth_google", name, url });
+    track("auth_google");
     try {
       sessionStorage.setItem("startupbar:auth-next", next);
       const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: callback() });
@@ -81,7 +87,7 @@ export function ApplySignIn({ open, onOpenChange, next, name, url, desc }: Props
       if (err) {
         setError(err.status === 429 ? "We just sent you an email. Wait a minute, then try again." : "We couldn't send that email. Check the address and try again.");
       } else {
-        trackFunnel("apply_step", { moment: "auth_email_sent", name, url });
+        track("auth_email_sent");
         setCode("");
         setView("code");
         setWait(RESEND_SECONDS);
@@ -100,7 +106,7 @@ export function ApplySignIn({ open, onOpenChange, next, name, url, desc }: Props
     try {
       const { error: err } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: "email" });
       if (err) {
-        trackFunnel("apply_step", { moment: "auth_code_failed", name, url });
+        track("auth_code_failed");
         setError("That code didn't work. Check it, or send a new one.");
       }
     } catch {
@@ -114,23 +120,23 @@ export function ApplySignIn({ open, onOpenChange, next, name, url, desc }: Props
       <DialogContent className="asi gap-0 p-0">
         <div className="asi-stage" aria-hidden="true">
           <div className="asi-window">
-            <div className="asi-bar">
+            {art ? <img className="asi-art" src={art} alt="" /> : <div className="asi-bar">
               <b>STARTUPBAR</b>
               <span>
                 {url.trim() ? <StartupFavicon url={url} name={startup} size={18} /> : <i />}
                 <strong>{startup || "Your startup"}</strong>
                 <em>{desc.trim() || "Your one liner goes here"}</em>
               </span>
-            </div>
+            </div>}
             <div className="asi-lines"><i /><i /><i /></div>
           </div>
         </div>
 
         {view === "start" ? (
           <div className="asi-body" key="start">
-            <DialogTitle className="asi-title">{startup ? `Save ${startup} and get your snippet` : "Sign in to StartupBar"}</DialogTitle>
+            <DialogTitle className="asi-title">{title ?? (startup ? `Save ${startup} and get your snippet` : "Sign in to StartupBar")}</DialogTitle>
             <DialogDescription className="asi-sub">
-              {startup ? "Your details are saved. Next, add one line to your site." : "New here? The same buttons create your account."}
+              {sub ?? (startup ? "Your details are saved. Next, add one line to your site." : "New here? The same buttons create your account.")}
             </DialogDescription>
 
             {inApp ? (

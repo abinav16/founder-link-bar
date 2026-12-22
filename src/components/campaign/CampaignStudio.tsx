@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ClickPrice } from "@/components/ClickPrice";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,11 +8,15 @@ import { toast } from "sonner";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { BoostClicksButton } from "@/components/BoostClicksDialog";
 import { StartupFavicon } from "@/components/StartupFavicon";
+import { ApplySignIn } from "@/components/apply/ApplySignIn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CropDialog, SPECS, type Slot } from "@/components/campaign/CropDialog";
 import { BannerStage, GoldStage, NewsletterStage, type Scene } from "@/components/campaign/CampaignStage";
 import { supabase } from "@/integrations/supabase/client";
+import { useViewerId } from "@/hooks/use-viewer";
+import { clearArt, dropArt, loadArt, saveArt } from "@/lib/banner-art-store";
+import { findListedStartup, siteHost } from "@/lib/listed-startup";
 import {
   BANNER_MAX_WEEKS, BANNER_WEEK_PRESETS, BANNER_WEEKLY_CENTS,
   bannerTotalCents, fitsBannerSize, isValidWeeks, normalizeDestination,
@@ -33,16 +37,39 @@ const DRAFT_KEY = "startupbar:banner-draft";
 const usd = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const weeksLabel = (n: number) => `${n} ${n === 1 ? "week" : "weeks"}`;
 
-function useMyStartups() {
+/** `undefined` while checking, `null` when signed out. */
+type Viewer = string | null | undefined;
+type SignInAsk = { title: string; sub: string; art?: string; pay?: boolean };
+type AskSignIn = (ask: SignInAsk) => void;
+
+function useMyStartups(viewer: Viewer) {
   return useQuery({
-    queryKey: ["my-startups-ads"],
+    queryKey: ["my-startups-ads", viewer],
+    enabled: Boolean(viewer),
     queryFn: async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return [];
-      const { data } = await supabase.from("startups").select("id, name, status, website_url, logo_url, description").eq("user_id", u.user.id);
+      const { data, error } = await supabase.from("startups").select("id, name, status, website_url, logo_url, description").eq("user_id", viewer!).neq("status", "rejected").order("created_at");
+      if (error) throw error;
       return data ?? [];
     },
   });
+}
+
+/** The approved listing a link belongs to, whoever owns it. Listings are public. */
+function useListedStartup(link: string | null) {
+  const host = link ? siteHost(link) : "";
+  const [settled, setSettled] = useState(host);
+  useEffect(() => { const t = window.setTimeout(() => setSettled(host), 400); return () => window.clearTimeout(t); }, [host]);
+  const { data } = useQuery({
+    queryKey: ["listed-startup", settled],
+    enabled: Boolean(settled),
+    staleTime: 300_000,
+    queryFn: async () => {
+      const { data: rows, error } = await supabase.from("startups").select("id, name, website_url, logo_url").eq("status", "approved").ilike("website_url", `%${settled}%`).limit(50);
+      if (error) throw error;
+      return rows ?? [];
+    },
+  });
+  return link && settled === host ? findListedStartup(link, data ?? []) : null;
 }
 
 /** Click-pack checkouts return with ?boost=1; open that tab so the payment gets confirmed. */
@@ -51,15 +78,31 @@ function initialFrom(requested?: Section): Section {
   return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("boost") === "1" ? "gold" : "banner";
 }
 
-export function CampaignStudio({ initialSection }: { initialSection?: Section }) {
+export function CampaignStudio({ initialSection, continueToPay = false }: { initialSection?: Section; continueToPay?: boolean }) {
   const [section, setSection] = useState<Section>(() => initialFrom(initialSection));
   const qc = useQueryClient();
   const confirmPayment = useServerFn(confirmBannerPayment);
+  const viewer = useViewerId();
+  const [ask, setAsk] = useState<SignInAsk | null>(null);
+  const [askOpen, setAskOpen] = useState(false);
+  // Set when sign-in was the only thing between the visitor and checkout.
+  const [payNext, setPayNext] = useState(continueToPay);
+  const askSignIn = useCallback<AskSignIn>((a) => { setAsk(a); setAskOpen(true); setPayNext(Boolean(a.pay)); }, []);
+  const onPayNext = useCallback(() => setPayNext(false), []);
+
+  useEffect(() => { if (viewer) setAskOpen(false); }, [viewer]);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("continue")) return;
+    url.searchParams.delete("continue");
+    window.history.replaceState(null, "", url.toString());
+  }, []);
 
   useEffect(() => {
     const url = new URL(window.location.href);
     const id = url.searchParams.get("banner");
-    if (!id) return;
+    if (!id || viewer === undefined) return;
+    if (!viewer) { setSection("campaigns"); askSignIn({ title: "Sign in to see your banner", sub: "Use the email you booked it with." }); return; }
     url.searchParams.delete("banner"); url.searchParams.delete("payment_id"); url.searchParams.delete("status");
     window.history.replaceState(null, "", url.toString());
     setSection("campaigns");
@@ -70,7 +113,7 @@ export function CampaignStudio({ initialSection }: { initialSection?: Section })
       else toast.error("We couldn't confirm that payment.");
       qc.invalidateQueries({ queryKey: ["my-banners"] });
     }).catch(() => toast.error("Payment confirmation is delayed. Your campaign will update once it clears."));
-  }, [qc, confirmPayment]);
+  }, [qc, confirmPayment, viewer, askSignIn]);
 
   return (
     <DashboardLayout fullWidth>
@@ -89,13 +132,18 @@ export function CampaignStudio({ initialSection }: { initialSection?: Section })
           </nav>
         </header>
         <div key={section} className="cs-body">
-          {section === "banner" && <BannerSection />}
-          {section === "gold" && <GoldSection />}
-          {section === "newsletter" && <NewsletterSection />}
-          {section === "campaigns" && <CampaignsSection onCreate={setSection} />}
+          {section === "banner" && <BannerSection viewer={viewer} askSignIn={askSignIn} payNext={payNext} onPayNext={onPayNext} />}
+          {section === "gold" && <GoldSection viewer={viewer} askSignIn={askSignIn} />}
+          {section === "newsletter" && <NewsletterSection viewer={viewer} askSignIn={askSignIn} />}
+          {section === "campaigns" && <CampaignsSection viewer={viewer} askSignIn={askSignIn} onCreate={setSection} />}
         </div>
         <p className="cs-help">Questions about a campaign? <a href="mailto:hello@startupbar.co">hello@startupbar.co</a></p>
       </div>
+      <ApplySignIn
+        open={askOpen} onOpenChange={(open) => { setAskOpen(open); if (!open) setPayNext(false); }}
+        next={`/advertise/new?type=${section}${ask?.pay ? "&continue=1" : ""}`}
+        name="" url="" desc="" title={ask?.title} sub={ask?.sub} art={ask?.art} trackApply={false}
+      />
     </DashboardLayout>
   );
 }
@@ -107,19 +155,19 @@ export function CampaignStudio({ initialSection }: { initialSection?: Section })
 type Draft = { name: string; alt: string; dest: string; desktop: string; mobile: string; weeks: number };
 const EMPTY: Draft = { name: "", alt: "", dest: "", desktop: "", mobile: "", weeks: 1 };
 
-function clearDraft() { try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked */ } }
+function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked */ } void clearArt(); }
 
-/** Keeps the form through a reload or a trip back from checkout, in this tab only. */
+/** Keeps the form through a reload, checkout, or an emailed sign-in link that opens a new tab. */
 function useDraft() {
   const [draft, setDraft] = useState<Draft>(() => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null") as Partial<Draft> | null;
+      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? sessionStorage.getItem(DRAFT_KEY) ?? "null") as Partial<Draft> | null;
       const text = (v: unknown) => (typeof v === "string" ? v : "");
       if (saved) return { name: text(saved.name), alt: text(saved.alt), dest: text(saved.dest), desktop: text(saved.desktop), mobile: text(saved.mobile), weeks: isValidWeeks(Number(saved.weeks)) ? Number(saved.weeks) : 1 };
     } catch { /* storage blocked or unreadable */ }
     return EMPTY;
   });
-  useEffect(() => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* storage blocked */ } }, [draft]);
+  useEffect(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* storage blocked */ } }, [draft]);
   return [draft, (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))] as const;
 }
 
@@ -131,6 +179,31 @@ function readSize(file: File): Promise<{ w: number; h: number }> {
     img.onerror = () => { rej(new Error("unreadable")); URL.revokeObjectURL(url); };
     img.src = url;
   });
+}
+
+type LocalArt = Partial<Record<Slot, { file: File; url: string }>>;
+
+/** Images picked but not uploaded yet, kept in this browser until payment. */
+function useLocalArt() {
+  const [art, setArt] = useState<LocalArt>({});
+  const [ready, setReady] = useState(false);
+  const urls = useRef(new Set<string>());
+  const toUrl = (file: File) => { const url = URL.createObjectURL(file); urls.current.add(url); return url; };
+  useEffect(() => {
+    let live = true;
+    void Promise.all([loadArt("desktop"), loadArt("mobile")]).then(([desktop, mobile]) => {
+      if (!live) return;
+      setArt((a) => ({ ...(desktop && { desktop: { file: desktop, url: toUrl(desktop) } }), ...(mobile && { mobile: { file: mobile, url: toUrl(mobile) } }), ...a }));
+      setReady(true);
+    });
+    const made = urls.current;
+    return () => { live = false; made.forEach((url) => URL.revokeObjectURL(url)); made.clear(); };
+  }, []);
+  return {
+    art, ready,
+    keep: (slot: Slot, file: File) => { setArt((a) => ({ ...a, [slot]: { file, url: toUrl(file) } })); void saveArt(slot, file); },
+    forget: (slot: Slot) => { setArt((a) => ({ ...a, [slot]: undefined })); void dropArt(slot); },
+  };
 }
 
 async function uploadBanner(file: File): Promise<string> {
@@ -179,21 +252,29 @@ function ArtSlot({ slot, value, busy, onFiles, onAdjust }: { slot: Slot; value: 
 
 type CropJob = { file: File; slot: Slot; followUp: boolean };
 
-function BannerSection() {
+function BannerSection({ viewer, askSignIn, payNext, onPayNext }: { viewer: Viewer; askSignIn: AskSignIn; payNext: boolean; onPayNext: () => void }) {
   const [draft, update] = useDraft();
-  const { name, alt, dest, desktop, mobile, weeks } = draft;
+  const { name, alt, dest, weeks } = draft;
+  const { art, ready: artReady, keep, forget } = useLocalArt();
+  // An uploaded image belongs to the account that uploaded it.
+  const uploaded = (url: string) => (viewer && !url.includes(`/${viewer}/`) ? "" : url);
+  const desktop = art.desktop?.url ?? uploaded(draft.desktop);
+  const mobile = art.mobile?.url ?? uploaded(draft.mobile);
+  const { data: mine = [] } = useMyStartups(viewer);
   const checkout = useServerFn(createBannerCheckout);
   const [scene, setScene] = useState<Scene>("network");
-  const [uploading, setUploading] = useState<Record<Slot, boolean>>({ desktop: false, mobile: false });
   const [artErrors, setArtErrors] = useState<string[]>([]);
   const [jobs, setJobs] = useState<CropJob[]>([]);
   const [sources, setSources] = useState<Partial<Record<Slot, File>>>({});
   const [linkTouched, setLinkTouched] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [paying, setPaying] = useState(false);
-  const suggested = useRef("");
 
   const link = normalizeDestination(`https://${dest}`);
+  const chosen = link ? findListedStartup(link, mine) : null;
+  const listed = useListedStartup(link);
+  // Names we filled in ourselves can be replaced; names people typed can't.
+  const ourName = !name || (link !== null && name === nameFromLink(link).slice(0, 60)) || mine.some((s) => s.name.slice(0, 60) === name);
   const linkError = linkTouched && dest !== "" && !link;
   const todo = [
     { id: "cs-dest", ok: Boolean(link), label: "Add your link" },
@@ -203,23 +284,24 @@ function BannerSection() {
   ];
   const next = todo.find((t) => !t.ok);
   const doneCount = todo.filter((t) => t.ok).length;
-  const busy = uploading.desktop || uploading.mobile;
-
   const leaveLink = () => {
     setLinkTouched(true);
-    if (!link || (name && name !== suggested.current)) return;
-    suggested.current = nameFromLink(link).slice(0, 60);
-    update({ name: suggested.current });
+    if (link && ourName) update({ name: (chosen?.name ?? nameFromLink(link)).slice(0, 60) });
   };
+  const choose = (s: (typeof mine)[number] | null) => {
+    setLinkTouched(false);
+    update(s ? { dest: s.website_url.replace(/^\s*(https?:\/\/)+/i, "").trim(), name: s.name.slice(0, 60) } : { dest: "", name: "" });
+    if (!s) document.getElementById("cs-dest")?.focus();
+  };
+  // Signed in after typing the link of their own listing: use its real name.
+  useEffect(() => {
+    if (chosen && ourName && name !== chosen.name.slice(0, 60)) update({ name: chosen.name.slice(0, 60) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chosen?.id]);
 
-  const store = async (slot: Slot, file: File, focusScene: boolean) => {
-    setUploading((u) => ({ ...u, [slot]: true }));
-    try {
-      const url = await uploadBanner(file);
-      update({ [slot]: url });
-      if (focusScene) setScene((s) => (slot === "mobile" ? "phone" : s === "phone" ? "network" : s));
-    } catch { setArtErrors((e) => [...e, `Your ${slot === "desktop" ? "wide" : "phone"} banner didn't upload. Check your connection and try again.`]); }
-    setUploading((u) => ({ ...u, [slot]: false }));
+  const store = (slot: Slot, file: File, focusScene: boolean) => {
+    keep(slot, file);
+    if (focusScene) setScene((s) => (slot === "mobile" ? "phone" : s === "phone" ? "network" : s));
   };
 
   // Images already in the right shape go straight in. Anything else opens the cropper.
@@ -251,7 +333,7 @@ function BannerSection() {
     }
     setSources((s) => ({ ...s, ...Object.fromEntries([...ready, ...crop].map((j) => [j.slot, j.file])) }));
     setJobs(crop);
-    await Promise.all(ready.map((j) => store(j.slot, j.file, single)));
+    ready.forEach((j) => store(j.slot, j.file, single));
   };
 
   const job = jobs[0];
@@ -260,10 +342,10 @@ function BannerSection() {
     const other: Slot = job.slot === "desktop" ? "mobile" : "desktop";
     const rest = jobs.slice(1);
     // One image is enough for both: offer it for the empty slot next.
-    const reuse = !rest.length && !job.followUp && !(other === "desktop" ? desktop : mobile) && !uploading[other];
+    const reuse = !rest.length && !job.followUp && !(other === "desktop" ? desktop : mobile);
     if (reuse) setSources((s) => ({ ...s, [other]: job.file }));
     setJobs(reuse ? [{ file: job.file, slot: other, followUp: true }] : rest);
-    void store(job.slot, cropped, !reuse && !rest.length && !job.followUp);
+    store(job.slot, cropped, !reuse && !rest.length && !job.followUp);
   };
 
   const goTo = (id: string) => {
@@ -276,16 +358,42 @@ function BannerSection() {
 
   const pay = async () => {
     if (next) { goTo(next.id); return; }
-    if (!link) return;
+    if (!link || viewer === undefined) return;
+    if (!viewer) { askSignIn({ title: "Your banner is ready", sub: "Sign in so we can tell you when it's approved. Checkout is next.", art: desktop, pay: true }); return; }
     setPaying(true);
+    setArtErrors([]);
+    const urls = { desktop, mobile };
+    for (const slot of ["desktop", "mobile"] as const) {
+      const waiting = art[slot];
+      if (!waiting) continue;
+      try {
+        urls[slot] = await uploadBanner(waiting.file);
+        update({ [slot]: urls[slot] });
+        forget(slot);
+      } catch {
+        setArtErrors([`Your ${slot === "desktop" ? "wide" : "phone"} banner didn't upload. Check your connection and try again.`]);
+        goTo(`cs-${slot}`);
+        setPaying(false);
+        return;
+      }
+    }
     try {
       const ret = new URL(window.location.href); ret.search = "";
-      const r = await checkout({ data: { advertiserName: name, headline: alt, destinationUrl: link, desktopImageUrl: desktop, mobileImageUrl: mobile, weeks, returnUrl: ret.toString() } });
+      const r = await checkout({ data: { advertiserName: name, headline: alt, destinationUrl: link, desktopImageUrl: urls.desktop, mobileImageUrl: urls.mobile, weeks, returnUrl: ret.toString() } });
       if (r.ok) { window.location.href = r.paymentLink; return; }
       toast.error(r.reason);
     } catch { toast.error("Couldn't open checkout. Please try again."); }
     setPaying(false);
   };
+
+  // Signed in on the way to checkout: carry on from there.
+  useEffect(() => {
+    if (!payNext || !viewer || !artReady) return;
+    onPayNext();
+    // The emailed link signs in every open tab; only the one in front goes on.
+    if (document.visibilityState === "visible") void pay();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payNext, viewer, artReady]);
 
   const setWeeks = (n: number) => update({ weeks: Math.min(BANNER_MAX_WEEKS, Math.max(1, Math.round(n) || 1)) });
 
@@ -294,6 +402,12 @@ function BannerSection() {
       <div className="cs-form">
         <section className="cs-step">
           <StepHead done={Boolean(link && name.trim())} title="Your link">Where people land when they click.</StepHead>
+          {mine.length > 0 && (
+            <div className="cs-mine" role="group" aria-label="Choose what to advertise">
+              {mine.map((s) => <button type="button" key={s.id} onClick={() => choose(s)} aria-pressed={chosen?.id === s.id}><StartupFavicon url={s.website_url} name={s.name} logoUrl={s.logo_url} size={24} className="cs-row-logo" />{s.name}</button>)}
+              <button type="button" onClick={() => choose(null)} aria-pressed={Boolean(dest) && !chosen}><Plus size={16} />Something else</button>
+            </div>
+          )}
           <div className="cs-fields">
             <div>
               <label htmlFor="cs-dest">Website</label>
@@ -310,6 +424,13 @@ function BannerSection() {
               <Input id="cs-name" maxLength={60} value={name} onChange={(e) => update({ name: e.target.value })} placeholder="Your company" autoComplete="organization" />
             </div>
           </div>
+          {listed && !chosen && viewer !== undefined && (
+            <div className="cs-listed" role="status">
+              <StartupFavicon url={listed.website_url ?? ""} name={listed.name} logoUrl={listed.logo_url} size={36} className="cs-row-logo" />
+              <p><strong>{listed.name} is already on StartupBar</strong><span>{viewer ? "It's listed under another account. You can still advertise it here." : "If it's yours, sign in to use your listing. If not, just carry on."}</span></p>
+              {!viewer && <button type="button" onClick={() => askSignIn({ title: `Is ${listed.name} yours?`, sub: "Sign in with the email you listed it with, and we'll fill in the details." })}>It's mine</button>}
+            </div>
+          )}
         </section>
 
         <section className="cs-step">
@@ -318,9 +439,9 @@ function BannerSection() {
             onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false); }}
             onDrop={(e) => { e.preventDefault(); setDragging(false); void addFiles(Array.from(e.dataTransfer.files)); }}>
-            <ArtSlot slot="desktop" value={desktop} busy={uploading.desktop} onFiles={addFiles} onAdjust={sources.desktop && (() => setJobs([{ file: sources.desktop!, slot: "desktop", followUp: false }]))} />
+            <ArtSlot slot="desktop" value={desktop} busy={paying && Boolean(art.desktop)} onFiles={addFiles} onAdjust={sources.desktop && (() => setJobs([{ file: sources.desktop!, slot: "desktop", followUp: false }]))} />
             <div className="cs-arts-row">
-              <ArtSlot slot="mobile" value={mobile} busy={uploading.mobile} onFiles={addFiles} onAdjust={sources.mobile && (() => setJobs([{ file: sources.mobile!, slot: "mobile", followUp: false }]))} />
+              <ArtSlot slot="mobile" value={mobile} busy={paying && Boolean(art.mobile)} onFiles={addFiles} onAdjust={sources.mobile && (() => setJobs([{ file: sources.mobile!, slot: "mobile", followUp: false }]))} />
               <div className="cs-alt">
                 <label htmlFor="cs-alt">Image description <span>Optional</span></label>
                 <textarea id="cs-alt" maxLength={120} rows={3} value={alt} onChange={(e) => update({ alt: e.target.value.replace(/\n/g, " ") })} placeholder="What your banner says, for people using screen readers" />
@@ -348,8 +469,8 @@ function BannerSection() {
         <div className="cs-dock" role="region" aria-label="Order summary">
           <div className="cs-dock-price"><strong>{usd(offerCents(bannerTotalCents(weeks)))}</strong><span>{weeksLabel(weeks)}<small>Paid once, plus any tax</small></span></div>
           <div className="cs-dock-progress" aria-label={`${doneCount} of ${todo.length} details added`} role="img">{todo.map((t) => <i key={t.id} className={t.ok ? "is-done" : ""} />)}</div>
-          <button type="button" className="cs-dock-go" onClick={pay} disabled={paying || busy}>
-            {paying ? <><Loader2 className="animate-spin" />Opening checkout…</> : busy ? <><Loader2 className="animate-spin" />Uploading…</> : next ? <>{next.label}<ArrowRight /></> : <>Continue to payment<ArrowRight /></>}
+          <button type="button" className="cs-dock-go" onClick={pay} disabled={paying}>
+            {paying ? <><Loader2 className="animate-spin" />Opening checkout…</> : next ? <>{next.label}<ArrowRight /></> : <>Continue to payment<ArrowRight /></>}
           </button>
         </div>
       </div>
@@ -363,7 +484,17 @@ function BannerSection() {
 // Gold highlight and newsletter: both need a listed startup
 // ---------------------------------------------------------------------------
 
-function NeedsListing({ what }: { what: string }) {
+function NeedsListing({ what, viewer, askSignIn }: { what: string; viewer: Viewer; askSignIn: AskSignIn }) {
+  if (!viewer) return (
+    <div className="cs-panel">
+      <strong>Is your startup already listed?</strong>
+      <p>{what} promotes a startup that's on StartupBar. Sign in to choose yours, or list it first. Your first listing is free.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" className="h-11 rounded-full px-5" onClick={() => askSignIn({ title: "Choose your startup", sub: "Sign in with the email you listed it with." })}>Choose my startup</Button>
+        <Button asChild variant="outline" className="h-11 rounded-full px-5"><Link to="/apply">List my startup <ArrowRight /></Link></Button>
+      </div>
+    </div>
+  );
   return (
     <div className="cs-panel">
       <strong>List your startup first</strong>
@@ -373,8 +504,8 @@ function NeedsListing({ what }: { what: string }) {
   );
 }
 
-function GoldSection() {
-  const { data = [], isLoading } = useMyStartups();
+function GoldSection({ viewer, askSignIn }: { viewer: Viewer; askSignIn: AskSignIn }) {
+  const { data = [], isLoading } = useMyStartups(viewer);
   const approved = data.filter((s) => s.status === "approved");
   return (
     <div className="cs-work">
@@ -387,7 +518,7 @@ function GoldSection() {
         </section>
         <section className="cs-step">
           <h3>Choose a startup</h3>
-          {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : approved.length === 0 ? <NeedsListing what="The gold highlight" /> : (
+          {isLoading || viewer === undefined ? <Loader2 className="h-5 w-5 animate-spin" /> : approved.length === 0 ? <NeedsListing what="The gold highlight" viewer={viewer} askSignIn={askSignIn} /> : (
             <ul className="cs-startups">{approved.map((s) => <li key={s.id}><StartupFavicon url={s.website_url} name={s.name} logoUrl={s.logo_url} size={36} className="cs-row-logo" /><strong>{s.name}</strong><BoostClicksButton startupId={s.id} startupName={s.name} /></li>)}</ul>
           )}
         </section>
@@ -397,8 +528,8 @@ function GoldSection() {
   );
 }
 
-function NewsletterSection() {
-  const { data = [], isLoading } = useMyStartups();
+function NewsletterSection({ viewer, askSignIn }: { viewer: Viewer; askSignIn: AskSignIn }) {
+  const { data = [], isLoading } = useMyStartups(viewer);
   const { data: founders } = useQuery({
     queryKey: ["newsletter-audience"],
     queryFn: async () => { const { data: n, error } = await supabase.rpc("public_newsletter_audience"); if (error) throw error; return Number(n); },
@@ -418,7 +549,7 @@ function NewsletterSection() {
         </section>
         <section className="cs-step">
           <h3>Book it</h3>
-          {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : data.length === 0 ? <NeedsListing what="The newsletter spot" /> : (
+          {isLoading || viewer === undefined ? <Loader2 className="h-5 w-5 animate-spin" /> : data.length === 0 ? <NeedsListing what="The newsletter spot" viewer={viewer} askSignIn={askSignIn} /> : (
             <div className="cs-panel">
               <p>Newsletter spots are booked together with a listing. Supporters get one free from their dashboard.</p>
               <div className="flex flex-wrap gap-2">
@@ -470,10 +601,22 @@ function Group({ title, action, onAction, query, count, empty, children }: {
   );
 }
 
-function CampaignsSection({ onCreate }: { onCreate: (section: Section) => void }) {
-  const banners = useQuery({ queryKey: ["my-banners"], queryFn: () => getMyBannerCampaigns() });
-  const placements = useQuery({ queryKey: ["my-placements"], queryFn: getMyPlacements });
-  const { data: startups = [] } = useMyStartups();
+function CampaignsSection({ viewer, askSignIn, onCreate }: { viewer: Viewer; askSignIn: AskSignIn; onCreate: (section: Section) => void }) {
+  if (viewer === undefined) return <div className="cs-group-empty"><Loader2 className="h-5 w-5 animate-spin" aria-label="Loading" /></div>;
+  if (!viewer) return (
+    <div className="cs-panel">
+      <strong>See how your ads are doing</strong>
+      <p>Sign in to check review status, views and clicks for everything you've booked.</p>
+      <Button type="button" className="h-11 rounded-full px-5" onClick={() => askSignIn({ title: "See your campaigns", sub: "Sign in with the email you booked with." })}>Sign in</Button>
+    </div>
+  );
+  return <MyCampaigns viewer={viewer} onCreate={onCreate} />;
+}
+
+function MyCampaigns({ viewer, onCreate }: { viewer: string; onCreate: (section: Section) => void }) {
+  const banners = useQuery({ queryKey: ["my-banners", viewer], queryFn: () => getMyBannerCampaigns() });
+  const placements = useQuery({ queryKey: ["my-placements", viewer], queryFn: getMyPlacements });
+  const { data: startups = [] } = useMyStartups(viewer);
   const clicks = placements.data?.clicks ?? [];
   const newsletters = placements.data?.newsletters ?? [];
   const who = (id: string, detail: string) => {

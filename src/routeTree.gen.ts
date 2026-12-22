@@ -27,13 +27,13 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AdvertiseNewRouteImport } from './routes/advertise_.new'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as DocsMcpRouteImport } from './routes/docs.mcp'
 import { Route as StartupSlugRouteImport } from './routes/startup.$slug'
 import { Route as UTokenRouteImport } from './routes/u.$token'
 import { Route as WidgetBarRouteImport } from './routes/widget.bar'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
-import { Route as AuthenticatedAdvertiseNewRouteImport } from './routes/_authenticated/advertise.new'
 import { Route as ApiPublicBidCheckoutRouteImport } from './routes/api/public/bid-checkout'
 import { Route as ApiPublicBidEnrichRouteImport } from './routes/api/public/bid-enrich'
 import { Route as ApiPublicBidStatusRouteImport } from './routes/api/public/bid-status'
@@ -146,6 +146,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AdvertiseNewRoute = AdvertiseNewRouteImport.update({
+  id: '/advertise_/new',
+  path: '/advertise/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth_/callback',
   path: '/auth/callback',
@@ -176,12 +181,6 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAdvertiseNewRoute =
-  AuthenticatedAdvertiseNewRouteImport.update({
-    id: '/advertise/new',
-    path: '/advertise/new',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const ApiPublicBidCheckoutRoute = ApiPublicBidCheckoutRouteImport.update({
   id: '/api/public/bid-checkout',
   path: '/api/public/bid-checkout',
@@ -308,13 +307,13 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/account': typeof AuthenticatedAccountRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/advertise/new': typeof AdvertiseNewRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/docs/mcp': typeof DocsMcpRoute
   '/startup/$slug': typeof StartupSlugRoute
   '/u/$token': typeof UTokenRoute
   '/widget/bar': typeof WidgetBarRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/advertise/new': typeof AuthenticatedAdvertiseNewRoute
   '/api/public/bid-checkout': typeof ApiPublicBidCheckoutRoute
   '/api/public/bid-enrich': typeof ApiPublicBidEnrichRoute
   '/api/public/bid-status': typeof ApiPublicBidStatusRoute
@@ -355,13 +354,13 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/account': typeof AuthenticatedAccountRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/advertise/new': typeof AdvertiseNewRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/docs/mcp': typeof DocsMcpRoute
   '/startup/$slug': typeof StartupSlugRoute
   '/u/$token': typeof UTokenRoute
   '/widget/bar': typeof WidgetBarRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/advertise/new': typeof AuthenticatedAdvertiseNewRoute
   '/api/public/bid-checkout': typeof ApiPublicBidCheckoutRoute
   '/api/public/bid-enrich': typeof ApiPublicBidEnrichRoute
   '/api/public/bid-status': typeof ApiPublicBidStatusRoute
@@ -404,13 +403,13 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/advertise_/new': typeof AdvertiseNewRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/docs/mcp': typeof DocsMcpRoute
   '/startup/$slug': typeof StartupSlugRoute
   '/u/$token': typeof UTokenRoute
   '/widget/bar': typeof WidgetBarRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/_authenticated/advertise/new': typeof AuthenticatedAdvertiseNewRoute
   '/api/public/bid-checkout': typeof ApiPublicBidCheckoutRoute
   '/api/public/bid-enrich': typeof ApiPublicBidEnrichRoute
   '/api/public/bid-status': typeof ApiPublicBidStatusRoute
@@ -453,13 +452,13 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/account'
     | '/dashboard'
+    | '/advertise/new'
     | '/auth/callback'
     | '/docs/mcp'
     | '/startup/$slug'
     | '/u/$token'
     | '/widget/bar'
     | '/.lovable/oauth/consent'
-    | '/advertise/new'
     | '/api/public/bid-checkout'
     | '/api/public/bid-enrich'
     | '/api/public/bid-status'
@@ -500,13 +499,13 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/account'
     | '/dashboard'
+    | '/advertise/new'
     | '/auth/callback'
     | '/docs/mcp'
     | '/startup/$slug'
     | '/u/$token'
     | '/widget/bar'
     | '/.lovable/oauth/consent'
-    | '/advertise/new'
     | '/api/public/bid-checkout'
     | '/api/public/bid-enrich'
     | '/api/public/bid-status'
@@ -548,13 +547,13 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/account'
     | '/_authenticated/dashboard'
+    | '/advertise_/new'
     | '/auth_/callback'
     | '/docs/mcp'
     | '/startup/$slug'
     | '/u/$token'
     | '/widget/bar'
     | '/.lovable/oauth/consent'
-    | '/_authenticated/advertise/new'
     | '/api/public/bid-checkout'
     | '/api/public/bid-enrich'
     | '/api/public/bid-status'
@@ -595,6 +594,7 @@ export interface RootRouteChildren {
   StartupbidRoute: typeof StartupbidRoute
   TermsRoute: typeof TermsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  AdvertiseNewRoute: typeof AdvertiseNewRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   DocsMcpRoute: typeof DocsMcpRoute
   StartupSlugRoute: typeof StartupSlugRoute
@@ -752,6 +752,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/advertise_/new': {
+      id: '/advertise_/new'
+      path: '/advertise/new'
+      fullPath: '/advertise/new'
+      preLoaderRoute: typeof AdvertiseNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth_/callback': {
       id: '/auth_/callback'
       path: '/auth/callback'
@@ -793,13 +800,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/.lovable/oauth/consent'
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/advertise/new': {
-      id: '/_authenticated/advertise/new'
-      path: '/advertise/new'
-      fullPath: '/advertise/new'
-      preLoaderRoute: typeof AuthenticatedAdvertiseNewRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/bid-checkout': {
       id: '/api/public/bid-checkout'
@@ -954,13 +954,11 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
-  AuthenticatedAdvertiseNewRoute: typeof AuthenticatedAdvertiseNewRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
-  AuthenticatedAdvertiseNewRoute: AuthenticatedAdvertiseNewRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -984,6 +982,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  AdvertiseNewRoute: AdvertiseNewRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   DocsMcpRoute: DocsMcpRoute,
   StartupSlugRoute: StartupSlugRoute,
