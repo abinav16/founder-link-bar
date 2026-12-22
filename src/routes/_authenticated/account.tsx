@@ -1,10 +1,12 @@
 import { StartupCategorySelect } from "@/components/StartupCategorySelect";
 import { OfferPrice, XmasTag } from "@/components/ClickPrice";
-import { supporterAfterTrial } from "@/lib/checkout-plans";
+import { supporterAfterTrial, usd } from "@/lib/checkout-plans";
+import { getNextSupporterPayment } from "@/lib/supporter-payment.functions";
 import { isStartupCategory } from "@/lib/startup-categories";
 import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -86,6 +88,9 @@ function MembershipSection({ startup, onUpdate }: {
   const isSupporter = startup.membership_mode === "supporter";
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const renewing = isSupporter && !startup.supporter_cancel_at_period_end;
+  // The charge can be discounted, so it comes from Dodo. Without an answer only the date shows.
+  const { data: next } = useQuery({ queryKey: ["supporter-next-payment", startup.id], queryFn: () => getNextSupporterPayment({ data: { startupId: startup.id } }), enabled: renewing, staleTime: 300_000 });
 
   async function goBarFree() {
     if (busy) return;
@@ -165,7 +170,10 @@ function MembershipSection({ startup, onUpdate }: {
           <p>No bar on your site. You're shown across the network at an average member's share.</p>
         </div>
         {renews && (
-          <p className="acx-renews"><strong>{renews}</strong>{cancelling ? "Ends, renewal is off" : `Next payment, $${SUPPORTER_PRICE_USD} a year`}</p>
+          <p className="acx-renews"><strong>{renews}</strong>{cancelling ? "Ends, renewal is off"
+            : !next ? "Next payment"
+            : next.thenFull ? <>Next payment, {usd(next.usd)}<br />Then {usd(SUPPORTER_PRICE_USD)} a year</>
+            : `Next payment, ${usd(next.usd)} a year`}</p>
         )}
       </div>
       <p className="acx-note">
