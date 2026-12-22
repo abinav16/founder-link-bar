@@ -4,6 +4,7 @@ import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-ro
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminBannerReview } from "@/components/AdminBannerReview";
+import { AdminAttemptsPanel } from "@/components/AdminAttemptsPanel";
 import { checkIsAdmin } from "@/lib/admin-auth.functions";
 import { toast } from "sonner";
 import { barSeenRecently } from "@/lib/bar-seen";
@@ -26,12 +27,9 @@ export const Route = createFileRoute("/admin")({
   }),
   ssr: false,
   beforeLoad: async () => {
-    // Fast path: no session at all -> bounce before paying for a round trip.
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/" });
-
     // Authoritative check happens on the server against the verified bearer
     // token, so a devtools breakpoint on this client code can't fake it.
+    // Signed-out visitors go through it too, because it logs who was turned away.
     let ok = false;
     try {
       ok = await checkIsAdmin();
@@ -355,6 +353,7 @@ function AdminPage() {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         <AdminBannerReview />
         <DraftApplicationsPanel />
+        <AdminAttemptsPanel />
         <BroadcastPanel />
         <UnsubReasonsPanel />
        <OrphanPaymentsPanel />
