@@ -87,6 +87,52 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_access_attempts: {
+        Row: {
+          browser: string | null
+          city: string | null
+          country: string | null
+          device: string | null
+          email: string | null
+          first_at: string
+          id: string
+          last_at: string
+          os: string | null
+          region: string | null
+          tries: number
+          visitor_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          browser?: string | null
+          city?: string | null
+          country?: string | null
+          device?: string | null
+          email?: string | null
+          first_at?: string
+          id?: string
+          last_at?: string
+          os?: string | null
+          region?: string | null
+          tries?: number
+          visitor_key: string
+        }
+        Update: {
+          browser?: string | null
+          city?: string | null
+          country?: string | null
+          device?: string | null
+          email?: string | null
+          first_at?: string
+          id?: string
+          last_at?: string
+          os?: string | null
+          region?: string | null
+          tries?: number
+          visitor_key?: string
+        }
+        Relationships: []
+      }
       application_drafts: {
         Row: {
           category: string | null
@@ -2109,6 +2155,19 @@ export type Database = {
       }
       record_ad_event: {
         Args: { _campaign: string; _kind: string }
+        Returns: undefined
+      }
+      record_admin_attempt: {
+        Args: {
+          _browser: string
+          _city: string
+          _country: string
+          _device: string
+          _email: string
+          _os: string
+          _region: string
+          _visitor_key: string
+        }
         Returns: undefined
       }
       record_signup_conversion: {

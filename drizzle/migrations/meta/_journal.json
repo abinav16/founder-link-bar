@@ -169,6 +169,13 @@
       "when": 1797569207204,
       "tag": "0023_pause_missing_bars",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797950163259,
+      "tag": "0024_admin_access_attempts",
+      "breakpoints": true
     }
   ]
 }
