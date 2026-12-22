@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
+import { supporterAfterTrial } from "@/lib/checkout-plans";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
@@ -40,7 +41,7 @@ const FAQS: Faq[] = [
     id: "supporter-tier",
     cat: "Membership & approval",
     q: "Can I be listed without showing the bar on my site?",
-    a: `Yes — that's the Supporter membership: ${SUPPORTER_TRIAL_DAYS} days free, then $${SUPPORTER_PRICE_USD} per year including tax. A card is required. Cancel before the trial ends to avoid the first charge. You pay instead of contributing impressions, and you're shown across the network at an average member's share: never more than an average contributing member, never starved. Nothing is rendered on your own site. You keep your listing, profile page, leaderboard presence and dashboard, plus a subtle Supporter badge. It does not buy extra reach, featured spots or leaderboard position.`,
+    a: `Yes — that's the Supporter membership: ${SUPPORTER_TRIAL_DAYS} days free, then ${supporterAfterTrial(SUPPORTER_PRICE_USD)} including tax. A card is required. Cancel before the trial ends to avoid the first charge. You pay instead of contributing impressions, and you're shown across the network at an average member's share: never more than an average contributing member, never starved. Nothing is rendered on your own site. You keep your listing, profile page, leaderboard presence and dashboard, plus a subtle Supporter badge. It does not buy extra reach, featured spots or leaderboard position.`,
   },
   {
     id: "supporter-tracking-code",

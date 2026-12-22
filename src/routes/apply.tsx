@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { ADDITIONAL_LISTING_PRICE_USD, LISTING_REFUND_DAYS, offerUsd, supporterAfterTrial, usd } from "@/lib/checkout-plans";
+import { OfferPrice } from "@/components/ClickPrice";
 import { Button } from "@/components/ui/button";
 import { StartupCategorySelect } from "@/components/StartupCategorySelect";
 import { STARTUP_CATEGORIES, isStartupCategory } from "@/lib/startup-categories";
@@ -200,7 +201,7 @@ function SupporterStory() {
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-black/8 bg-black/[0.018] px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase text-black/35 sm:text-[11px]">Supporter membership</p>
-          <h3 className="mt-0.5 truncate text-base font-semibold text-black sm:text-lg">Supporter — ${SUPPORTER_PRICE_USD} / year</h3>
+          <h3 className="mt-0.5 truncate text-base font-semibold text-black sm:text-lg">Supporter — <OfferPrice full={SUPPORTER_PRICE_USD} /> / year</h3>
         </div>
         <span className="shrink-0 rounded-full border border-emerald-700/15 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold uppercase text-emerald-800">No bar</span>
       </div>

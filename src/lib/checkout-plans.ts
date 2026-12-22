@@ -59,9 +59,9 @@ export function supporterAfterTrial(fullYearUsd: number, d = new Date()): string
   return first === fullYearUsd ? `${usd(fullYearUsd)}/year` : `${usd(first)} for your first year, then ${usd(fullYearUsd)}/year`;
 }
 
-/** $49 or $24.50: whole dollars stay whole. */
+/** $49, $24.50 or $1,274: whole dollars stay whole. */
 export function usd(n: number): string {
-  return `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+  return `$${n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 
 export function perClick(pack: ClickPack): number {

@@ -26,6 +26,7 @@ describe("Christmas click offer", () => {
   it("formats whole and part dollars", () => {
     expect(usd(49)).toBe("$49");
     expect(usd(24.5)).toBe("$24.50");
+    expect(usd(2548)).toBe("$2,548");
   });
 
   it("halves every other product during the offer, never after", () => {

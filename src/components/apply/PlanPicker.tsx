@@ -137,7 +137,7 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
             price={listing === "additional" ? <>{L.price}<span className="block text-[11px] font-normal text-muted-foreground">one-time</span><XmasTag className="mt-1" /></> : L.price}
           >
             <ul className="space-y-2">
-              {listing !== "first" ? <Bullet><span className="font-medium text-foreground">{L.note}</span></Bullet> : guest ? <Bullet>First startup is free. Extra startups are ${ADDITIONAL_LISTING_PRICE_USD} each, confirmed after sign-in.</Bullet> : null}
+              {listing !== "first" ? <Bullet><span className="font-medium text-foreground">{L.note}</span></Bullet> : guest ? <Bullet>First startup is free. Extra startups are {usd(offerUsd(ADDITIONAL_LISTING_PRICE_USD))} each, confirmed after sign-in.</Bullet> : null}
               <Bullet>Your startup rotates across every site in the network.</Bullet>
               <Bullet>One small bar on your site in return, fully automatic.</Bullet>
               <Bullet>{listing === "additional" ? "Remove the script anytime. No lock-in." : "Remove the script anytime. No card, no lock-in."}</Bullet>
@@ -207,7 +207,7 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
               </>}
             </div>
             <ul className="mt-4 space-y-2">
-              {isSupporter ? <Bullet>One complimentary sponsorship after your first ${SUPPORTER_PRICE_USD} annual payment.</Bullet> : <><Bullet>{perFounderLabel()} per founder · {audience ? `${audience.toLocaleString()} founders on the list today` : "priced from the live list"}.</Bullet>
+              {isSupporter ? <Bullet>One complimentary sponsorship after your first annual payment.</Bullet> : <><Bullet>{perFounderLabel()} per founder · {audience ? `${audience.toLocaleString()} founders on the list today` : "priced from the live list"}.</Bullet>
               <Bullet>Price locks in at checkout. Works with Free or Guaranteed clicks.</Bullet></>}
             </ul>
           </PlanCard>

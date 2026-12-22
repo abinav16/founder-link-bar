@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ClickPrice } from "@/components/ClickPrice";
+import { ClickPrice, OfferPrice, XmasTag } from "@/components/ClickPrice";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -455,13 +455,14 @@ function BannerSection({ viewer, askSignIn, payNext, onPayNext }: { viewer: View
 
         <section className="cs-step">
           <StepHead done title="How long it runs">Your time starts when we approve the banner, not when you pay.</StepHead>
+          <XmasTag className="cs-xmas" />
           <div className="cs-weeks">
             <div className="cs-stepper">
               <button type="button" onClick={() => setWeeks(weeks - 1)} disabled={weeks <= 1} aria-label="One week less"><Minus size={18} /></button>
               <output aria-live="polite"><strong>{weeks}</strong> {weeks === 1 ? "week" : "weeks"}</output>
               <button type="button" onClick={() => setWeeks(weeks + 1)} disabled={weeks >= BANNER_MAX_WEEKS} aria-label="One week more"><Plus size={18} /></button>
             </div>
-            <div className="cs-presets">{BANNER_WEEK_PRESETS.map((p) => <button type="button" key={p} onClick={() => setWeeks(p)} aria-pressed={weeks === p}><strong>{weeksLabel(p)}</strong><small>{usd(bannerTotalCents(p))}</small></button>)}</div>
+            <div className="cs-presets">{BANNER_WEEK_PRESETS.map((p) => <button type="button" key={p} onClick={() => setWeeks(p)} aria-pressed={weeks === p}><strong>{weeksLabel(p)}</strong><small><OfferPrice full={bannerTotalCents(p) / 100} /></small></button>)}</div>
           </div>
           <p className="cs-note">Your banner shares its spots with other live ads in random rotation. You'll see real views and clicks; neither is guaranteed.</p>
         </section>
@@ -543,7 +544,7 @@ function NewsletterSection({ viewer, askSignIn }: { viewer: Viewer; askSignIn: A
           <h3>What it costs</h3>
           <ul className="cs-packs">
             <li><strong>Per founder</strong><span>on the mailing list</span><em>{perFounderLabel()}</em></li>
-            {founders ? <li><strong>One Sunday today</strong><span>{founders.toLocaleString()} founders</span><em>${offerUsd(newsletterPriceUsd(founders)).toFixed(2)}</em></li> : null}
+            {founders ? <li><strong>One Sunday today</strong><span>{founders.toLocaleString()} founders</span><em><OfferPrice full={newsletterPriceUsd(founders)} /></em></li> : null}
           </ul>
           <p className="cs-note">The final price uses the list size at checkout. Opens and clicks aren't guaranteed.</p>
         </section>
