@@ -25,14 +25,28 @@ describe("reject reasons", () => {
 });
 
 describe("the code removed email", () => {
-  const mail = codeRemovedEmail({ name: "Move <Chat>", websiteUrl: "https://movechat.app" });
-  it("asks for feedback and invites a reply", () => {
-    expect(mail.body).toContain("what made you remove it?");
-    expect(mail.body).toContain("Just reply to this email");
+  const base = { name: "Move <Chat> & Co", websiteUrl: "https://www.movechat.app/", startupId: "a41aeaab-aa19-4159-bb8f-08d44802517e" };
+  const mail = codeRemovedEmail({ ...base, views: 1330, clicks: 16 });
+  it("offers five answers that open a written reply", () => {
+    const links = [...mail.body.matchAll(/href="(mailto:[^"]+)"/g)].map((m) => new URL(m[1].replace(/&amp;/g, "&")));
+    expect(links).toHaveLength(5);
+    for (const l of links) expect(l.pathname).toBe("hello@startupbar.co");
+    expect(links[1].searchParams.get("subject")).toBe("Move <Chat> & Co: It did not bring enough visitors");
+    expect(links[1].searchParams.get("body")).toContain("It did not bring enough visitors.");
+  });
+  it("links back to their own saved application", () => {
+    expect(mail.body).toContain(`https://startupbar.co/apply?resubmit=${base.startupId}`);
+  });
+  it("shows their results only when they got clicks", () => {
+    expect(mail.body).toContain("1,330");
+    expect(codeRemovedEmail({ ...base, views: 1, clicks: 1 }).body.replace(/<[^>]+>/g, "")).toContain("shown 1 time and 1 person clicked");
+    expect(codeRemovedEmail({ ...base, views: 90, clicks: 0 }).body).not.toContain("While it was here");
+    expect(codeRemovedEmail(base).body).not.toContain("While it was here");
   });
   it("uses no dashes and escapes names", () => {
     const words = `${mail.subject} ${mail.heading} ${mail.reasonLine} ${mail.body.replace(/<[^>]+>/g, " ")}`;
     expect(words).not.toMatch(/[-–—]/);
-    expect(mail.body).toContain("Move &lt;Chat&gt;");
+    expect(mail.body).toContain("Move &lt;Chat&gt; &amp; Co");
+    expect(mail.body).not.toContain("<Chat>");
   });
 });

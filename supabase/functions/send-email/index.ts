@@ -6,7 +6,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 import { FROM, ADMIN_EMAIL, ownerCopy } from "./delivery.ts";
 import { shell } from "./template.ts";
-import { codeRemovedEmail, isStartupId, readyEmail, submittedEmail, supporterLiveEmail } from "./bar-emails.ts";
+import { codeRemovedEmail, isStartupId, readyEmail, reasonBlock, submittedEmail, supporterLiveEmail } from "./bar-emails.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -687,6 +687,15 @@ serve(async (req) => {
     } else if (type === "startup-rejected") {
       const reason: string = data?.reason ?? "generic";
       const customNote: string = (data?.note ?? "").toString().trim();
+      let views = 0, clicks = 0;
+      if (reason === "code_removed") {
+        // Without these numbers the email simply leaves that sentence out.
+        const { data: days } = await supabase.from("startup_stats_daily").select("impressions_received, clicks_received").eq("startup_id", data.startupId);
+        for (const d of (days ?? []) as { impressions_received: number | null; clicks_received: number | null }[]) {
+          views += Number(d.impressions_received ?? 0);
+          clicks += Number(d.clicks_received ?? 0);
+        }
+      }
 
       const REASONS: Record<string, { subject: string; heading: string; reasonLine: string; body: string }> = {
         not_allowed_type: {
@@ -736,7 +745,7 @@ serve(async (req) => {
             ${p(`Once your CSP is updated and deployed, please ${strong("reapply")} at <a href="https://startupbar.co/apply" style="color:#0a0a0a;">startupbar.co/apply</a> — we'll re-check within a few hours and approve you as soon as the bar renders properly.`)}
           `,
         },
-        code_removed: codeRemovedEmail({ name: String(name), websiteUrl: String(site) }),
+        code_removed: codeRemovedEmail({ name: String(name), websiteUrl: String(site), startupId: String(data.startupId), views, clicks }),
         widget_not_installed: {
           subject: `${name} — StartupBar widget not installed`,
           heading: "Widget snippet not found",
@@ -796,12 +805,11 @@ serve(async (req) => {
       };
 
       const r = REASONS[reason] ?? REASONS.generic;
-      const reasonBlock = `<div style="margin:0 0 20px 0;background:#fafafa;border:1px solid #e4e4e7;border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.5;color:#27272a;"><span style="display:inline-block;background:#0a0a0a;color:#ffffff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;border-radius:4px;padding:3px 8px;margin-right:8px;vertical-align:middle;">Reason</span>${r.reasonLine}</div>`;
       const noteBlock = customNote
         ? `<div style="margin:0 0 16px 0;border-left:3px solid #0a0a0a;background:#fafafa;padding:12px 14px;border-radius:6px;font-size:14px;line-height:1.6;color:#27272a;">${customNote.replace(/</g, "&lt;").replace(/\n/g, "<br>")}</div>`
         : "";
       subject = r.subject;
-      html = shell({ heading: r.heading, bodyHtml: p(`Hi ${founderName},`) + reasonBlock + r.body + noteBlock });
+      html = shell({ heading: r.heading, bodyHtml: p(`Hi ${founderName},`) + reasonBlock(r.reasonLine) + r.body + noteBlock });
     } else if (type === "startup-warning") {
       const snippet = `&lt;script async src="https://startupbar.co/widget/loader.js" data-startup-id="YOUR_ID"&gt;&lt;/script&gt;`;
       subject = `Action required: StartupBar widget not detected on ${site}`;

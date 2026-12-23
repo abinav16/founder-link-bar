@@ -38,19 +38,41 @@ export function submittedEmail(s: { firstName: string; name: string; startupId: 
   };
 }
 
-/** Sent when a member took the bar off their site. It asks why, so the next founder has a better time. */
-export function codeRemovedEmail(s: { name: string; websiteUrl: string }): { subject: string; heading: string; reasonLine: string; body: string } {
+/** The one line reason near the top of every reject email. A table, so Outlook keeps the line on the left. */
+export function reasonBlock(html: string): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 26px;"><tr><td width="3" style="width:3px;background:#111111;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td style="padding:2px 0 2px 18px;"><p style="margin:0 0 4px;font-size:13px;line-height:1.4;color:#71717a;">Reason</p><p style="margin:0;font-size:18px;line-height:1.4;font-weight:600;color:#0a0a0a;">${html}</p></td></tr></table>`;
+}
+
+const REMOVAL_ANSWERS = ["It did not look right on my site", "It did not bring enough visitors", "It got lost in a site update", "I would rather pay and not show the bar", "Something else"];
+
+/**
+ * Sent when a member took the bar off their site. Each answer opens a reply that
+ * is already written, so one tap and send is enough. What they got from the
+ * network is shown only when they got clicks.
+ */
+export function codeRemovedEmail(s: { name: string; websiteUrl: string; startupId: string; views?: number; clicks?: number }): { subject: string; heading: string; reasonLine: string; body: string } {
   const strong = (v: string) => `<strong style="color:#0a0a0a;">${esc(v)}</strong>`;
+  let site = s.websiteUrl;
+  try { site = new URL(/^https?:\/\//i.test(s.websiteUrl) ? s.websiteUrl : `https://${s.websiteUrl}`).hostname.replace(/^www\./, ""); } catch { /* Show it as saved. */ }
+  const answer = (label: string) => {
+    const href = `mailto:hello@startupbar.co?subject=${encodeURIComponent(`${s.name}: ${label}`)}&body=${encodeURIComponent(`${label}.\n\nA little more, if you like:\n`)}`;
+    return `<a href="${esc(href)}" style="display:block;margin:0 0 10px;padding:14px 18px;border:1px solid #d4d4d8;border-radius:12px;color:#0a0a0a;text-decoration:none;font-size:15px;font-weight:600;line-height:1.4;">${label}</a>`;
+  };
+  const { views = 0, clicks = 0 } = s;
+  const results = views > 0 && clicks > 0
+    ? ` While it was here, it was shown ${strong(views.toLocaleString("en-US"))} ${views === 1 ? "time" : "times"} and ${strong(clicks.toLocaleString("en-US"))} ${clicks === 1 ? "person" : "people"} clicked through to you.`
+    : "";
   return {
     subject: `Can I ask what happened with ${s.name}?`,
     heading: "I would love your feedback.",
     reasonLine: "The bar was removed from your site",
     body: [
-      p(`When you added ${strong(s.name)} to StartupBar, other founders started showing it on their sites, and you showed theirs. I noticed the bar is no longer on ${strong(s.websiteUrl)}, so I have taken ${strong(s.name)} out of the network for now.`),
-      p("There are no hard feelings at all. I would just love to know, what made you remove it?"),
-      p("Maybe it did not look right on your site, maybe it did not bring enough visitors, or maybe something broke. Whatever it was, I would like to hear it."),
-      p("Just reply to this email, even one line helps. I read every answer myself, and it shapes what I fix next."),
-      p(`And if you ever want to come back, you are welcome. Add the bar again and apply at <a href="https://startupbar.co/apply" style="color:#0a0a0a;">startupbar.co/apply</a>.`),
+      p(`When you added ${strong(s.name)} to StartupBar, other founders started showing it on their sites, and you showed theirs.${results}`),
+      p(`I noticed the bar is no longer on ${strong(site)}, so I have taken ${strong(s.name)} out of the network for now. There are no hard feelings at all. I would just love to know, what made you remove it?`),
+      `<div style="margin:0 0 20px;">${REMOVAL_ANSWERS.map(answer).join("")}</div>`,
+      p("Tap one and a reply opens with your answer already written. I read every one myself."),
+      p("If it got lost in an update, or you would like the bar at the bottom of your site instead, you can bring it back here. Your details are still saved."),
+      button(`https://startupbar.co/apply?resubmit=${encodeURIComponent(s.startupId)}`, `Bring ${esc(s.name)} back`),
     ].join(""),
   };
 }
