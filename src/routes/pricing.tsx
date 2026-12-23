@@ -119,7 +119,7 @@ function PricingPage() {
   const plans = [
     { tag: "Start here", name: "First listing", price: "$0", unit: "forever", icon: Rocket, cta: freeCta, items: ["One startup in the network", "Your bar shown on every member site", "Public startup profile", "Impressions and clicks dashboard", "Leaderboard and network listing"] },
     { tag: "More startups", name: "Extra listing", price: <OfferPrice full={9.99} />, unit: "one time, per listing", icon: Layers, cta: extraCta, items: ["Everything in the first listing", "Another startup on the same account", "Paid once, no subscription", "Reviewed before it goes live"] },
-    { tag: "No bar needed", name: "Supporter", price: <OfferPrice full={SUPPORTER_PRICE_USD} />, unit: clickOfferActive() ? `first year after ${SUPPORTER_TRIAL_DAYS} days free, then $${SUPPORTER_PRICE_USD}/year` : `per year after ${SUPPORTER_TRIAL_DAYS} days free`, icon: Crown, gold: true, cta: <Link to="/apply" className="pr-btn">Start free trial <ArrowRight className="size-4" /></Link>, items: ["Nothing shown on your site", "Full listing, profile and dashboard", "Gold highlight with a Supporter tag", "Average member's share of the network", "Cancel during the trial for free"] },
+    { tag: "No bar needed", name: "Supporter", price: <OfferPrice full={SUPPORTER_PRICE_USD} />, unit: clickOfferActive() ? `first year after ${SUPPORTER_TRIAL_DAYS} days free, then $${SUPPORTER_PRICE_USD}/year` : `per year after ${SUPPORTER_TRIAL_DAYS} days free`, icon: Crown, gold: true, cta: <Link to="/apply" className="pr-btn">Start free trial <ArrowRight className="size-4" /></Link>, items: ["Nothing shown on your site", "Full listing, profile and dashboard", "Gold highlight with a Supporter tag", "Top share of the network, like our biggest free members", "Extra turns in the bar on startupbar.co", "Cancel during the trial for free"] },
   ];
 
   return (
@@ -205,7 +205,7 @@ function PricingPage() {
         <section className="adx-wrap adx-faq"><h2>Questions</h2><div>{[
           ["How do I pay for an extra listing?", `Sign in, open Apply and add your startup. If you already have a listing, you pay ${usd(offerUsd(9.99))} at a secure Dodo checkout and it is submitted for review automatically.`],
           ["When do guaranteed clicks start?", "Delivery starts when your startup is approved. Your gold highlight stays on until the full pack is delivered."],
-          ["What does Supporter include?", "You are listed without showing the bar on your site. You get an average member's share of the network and a gold highlight, not extra reach or leaderboard position."],
+          ["What does Supporter include?", "You are listed without showing the bar on your site. You get the same top share of the network as our biggest free members, shown most on sites where people click, plus extra turns in the bar on startupbar.co and a gold highlight. It does not change your leaderboard position or promise a number of clicks."],
           ["Can I get a refund?", "Payments are final, with one exception: if an extra listing has not gone live within 30 days, we refund its listing fee in full. If something you paid for did not appear, email hello@startupbar.co with your receipt and we will fix it at no extra cost."],
         ].map(([q, a]) => <details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>
 

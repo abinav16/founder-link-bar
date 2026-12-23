@@ -41,7 +41,7 @@ const FAQS: Faq[] = [
     id: "supporter-tier",
     cat: "Membership & approval",
     q: "Can I be listed without showing the bar on my site?",
-    a: `Yes — that's the Supporter membership: ${SUPPORTER_TRIAL_DAYS} days free, then ${supporterAfterTrial(SUPPORTER_PRICE_USD)} including tax. A card is required. Cancel before the trial ends to avoid the first charge. You pay instead of contributing impressions, and you're shown across the network at an average member's share: never more than an average contributing member, never starved. Nothing is rendered on your own site. You keep your listing, profile page, leaderboard presence and dashboard, plus a subtle Supporter badge. It does not buy extra reach, featured spots or leaderboard position.`,
+    a: `Yes — that's the Supporter membership: ${SUPPORTER_TRIAL_DAYS} days free, then ${supporterAfterTrial(SUPPORTER_PRICE_USD)} including tax. A card is required. Cancel before the trial ends to avoid the first charge. You pay instead of contributing impressions, and you get the same top share of the network as our biggest free members, shown most on sites where people click, plus extra turns in the bar on startupbar.co. Nothing is rendered on your own site. You keep your listing, profile page, leaderboard presence and dashboard, plus a subtle Supporter badge. It does not buy featured spots or leaderboard position, and it does not promise a number of clicks.`,
   },
   {
     id: "supporter-tracking-code",

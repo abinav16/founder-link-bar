@@ -2,7 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { parseUA, extractCountry, extractIp, lookupCountry } from "@/lib/ua";
-import { getPickWeights, weightedPick } from "@/lib/pick-weights";
+import { getPickWeights } from "@/lib/pick-weights";
+import { getHostFactors, pickForBar } from "@/lib/supporter-boost";
+import { isSupporterNow } from "@/lib/supporter-status";
 import { isApprovedHost } from "@/lib/host-check";
 import { isBotRequest, isOverHostCap } from "@/lib/bot-filter";
 import { isLocalTraffic } from "@/lib/local-traffic";
@@ -71,7 +73,7 @@ export const Route = createFileRoute("/api/public/widget/pick")({
 
         let query = supabase
           .from("startups")
-          .select("id, name, website_url, description, logo_url, founder_quote, user_id")
+          .select("id, name, website_url, description, logo_url, founder_quote, user_id, membership_mode, supporter_until")
           .eq("status", "approved");
 
         if (host) query = query.neq("id", host);
@@ -96,8 +98,18 @@ export const Route = createFileRoute("/api/public/widget/pick")({
         // Reciprocity-weighted delivery: startups that send more impressions
         // into the network get shown proportionally more often (capped at 4x),
         // while small/new startups keep a guaranteed 1x baseline.
-        const weights = await getPickWeights(supabase);
-        const pick = weightedPick(filtered, weights);
+        // Supporters get the top share, steered to sites where people click.
+        const supporters = new Set(filtered.filter((s) => isSupporterNow(s)).map((s) => s.id));
+        const [weights, factors] = await Promise.all([
+          getPickWeights(supabase),
+          supporters.size && host ? getHostFactors(supabase, [...data.map((s) => s.id), host]) : {},
+        ]);
+        const { membership_mode: _mode, supporter_until: _until, ...pick } = pickForBar(filtered, {
+          weights,
+          supporters,
+          hostFactor: host ? (factors as Record<string, number>)[host] : undefined,
+          ownSite: host === STARTUPBAR_SITE_ID,
+        });
         const shown = withFounder(supabase, pick);
 
         // Bots, floods and founders testing on localhost still get the bar,

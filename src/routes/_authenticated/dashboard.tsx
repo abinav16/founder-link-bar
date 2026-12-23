@@ -721,7 +721,7 @@ function DashboardPage() {
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-black/45">
-                      You fund the network instead of showing the bar. Your listing rotates on member sites at an average share.
+                      You fund the network instead of showing the bar. Your listing gets a top share of member sites, plus extra turns on startupbar.co.
                     </p>
                   </div>
                   <div className="text-right">

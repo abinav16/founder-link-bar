@@ -221,7 +221,8 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
           >
             <ul className="space-y-2">
               <Bullet>{SUPPORTER_TRIAL_DAYS} days free, then {supporterAfterTrial(SUPPORTER_PRICE_USD)}. Cancel anytime.</Bullet>
-              <Bullet>Shown across the network at an average member's share.</Bullet>
+              <Bullet>Top share of the network, like our biggest free members.</Bullet>
+              <Bullet>Extra turns in the bar on startupbar.co.</Bullet>
               <Bullet>Gold highlight on the network page and leaderboard.</Bullet>
               <Bullet>One complimentary Sunday newsletter sponsorship, unlocked after your first annual payment clears.</Bullet>
             </ul>

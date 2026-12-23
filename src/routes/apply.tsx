@@ -148,7 +148,7 @@ const supporterSlides = [
     icon: Globe2,
     eyebrow: "Visibility included",
     title: "Your startup still appears across the network.",
-    body: "Get a fair, average member’s share of exposure without placing StartupBar on your own website.",
+    body: "Get the same top share as our biggest free members, without placing StartupBar on your own website.",
   },
   {
     icon: ChartNoAxesCombined,

@@ -117,7 +117,7 @@ function MembershipSection({ startup, onUpdate }: {
         <div className="acx-cell-head">
           <div>
             <h3>Go Bar Free</h3>
-            <p>Keep your listing in the network without showing the bar on your site. You stay visible at an average member's share, stand out on the network page and the leaderboard, and keep your full dashboard.</p>
+            <p>Keep your listing in the network without showing the bar on your site. You get the same top share as our biggest free members, stand out on the network page and the leaderboard, and keep your full dashboard.</p>
           </div>
           <span className="acx-price"><span><OfferPrice full={SUPPORTER_PRICE_USD} /> / year</span><XmasTag className="shrink-0" /></span>
         </div>
@@ -167,7 +167,7 @@ function MembershipSection({ startup, onUpdate }: {
       <div className="acx-cell-head">
         <div>
           <h3>Supporter membership</h3>
-          <p>No bar on your site. You're shown across the network at an average member's share.</p>
+          <p>No bar on your site. You get the same top share of the network as our biggest free members.</p>
         </div>
         {renews && (
           <p className="acx-renews"><strong>{renews}</strong>{cancelling ? "Ends, renewal is off"

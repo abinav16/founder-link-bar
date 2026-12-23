@@ -78,7 +78,7 @@ export function supporterLiveEmail(s: { firstName: string; name: string; startup
       p("You chose to support the network instead of showing the bar, and that means a lot to me. Here is what that gives you:"),
       `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 10px;">${[
         li("No bar on your site", "Nothing is shown to your visitors. If an earlier email asked you to add the bar, you can ignore it."),
-        li("A fair share of the network", "Your startup is shown about as often as an average member's."),
+        li("A top share of the network", "Your startup gets the same share as our biggest free members, plus extra turns in the bar on startupbar.co."),
         li("A Supporter tag", "Your listing is highlighted so people know you back the network."),
         li("Your full listing and dashboard", "Your profile page, plus views and clicks as they come in. These fill in by themselves."),
         li("Your visitor map, if you want it", `Add one small tracking line from <a href="https://startupbar.co/dashboard?startup=${s.startupId}" style="color:#0a0a0a;">your dashboard</a> to see where your visitors come from. It shows nothing on your site and is completely optional.`),
