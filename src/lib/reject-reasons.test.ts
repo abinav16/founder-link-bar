@@ -27,9 +27,10 @@ describe("reject reasons", () => {
 describe("the code removed email", () => {
   const base = { name: "Move <Chat> & Co", websiteUrl: "https://www.movechat.app/", startupId: "a41aeaab-aa19-4159-bb8f-08d44802517e" };
   const mail = codeRemovedEmail({ ...base, views: 1330, clicks: 16 });
-  it("offers five answers that open a written reply", () => {
+  it("asks why, then about a premium feature, with answers that open a written reply", () => {
     const links = [...mail.body.matchAll(/href="(mailto:[^"]+)"/g)].map((m) => new URL(m[1].replace(/&amp;/g, "&")));
-    expect(links).toHaveLength(5);
+    expect(links).toHaveLength(6);
+    expect(mail.body).toContain("Would you rather stay if we offered you a premium feature?");
     for (const l of links) expect(l.pathname).toBe("hello@startupbar.co");
     expect(links[1].searchParams.get("subject")).toBe("Move <Chat> & Co: It did not bring enough visitors");
     expect(links[1].searchParams.get("body")).toContain("It did not bring enough visitors.");

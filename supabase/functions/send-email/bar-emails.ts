@@ -43,7 +43,8 @@ export function reasonBlock(html: string): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 26px;"><tr><td width="3" style="width:3px;background:#111111;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td style="padding:2px 0 2px 18px;"><p style="margin:0 0 4px;font-size:13px;line-height:1.4;color:#71717a;">Reason</p><p style="margin:0;font-size:18px;line-height:1.4;font-weight:600;color:#0a0a0a;">${html}</p></td></tr></table>`;
 }
 
-const REMOVAL_ANSWERS = ["It did not look right on my site", "It did not bring enough visitors", "It got lost in a site update", "I would rather pay and not show the bar", "Something else"];
+const REMOVAL_ANSWERS = ["It did not look right on my site", "It did not bring enough visitors", "It got lost in a site update", "Something else"];
+const PREMIUM_ANSWERS = ["Yes, a premium feature would make me stay", "No, it would not change my mind"];
 
 /**
  * Sent when a member took the bar off their site. Each answer opens a reply that
@@ -70,7 +71,9 @@ export function codeRemovedEmail(s: { name: string; websiteUrl: string; startupI
       p(`When you added ${strong(s.name)} to StartupBar, other founders started showing it on their sites, and you showed theirs.${results}`),
       p(`I noticed the bar is no longer on ${strong(site)}, so I have taken ${strong(s.name)} out of the network for now. There are no hard feelings at all. I would just love to know, what made you remove it?`),
       `<div style="margin:0 0 20px;">${REMOVAL_ANSWERS.map(answer).join("")}</div>`,
-      p("Tap one and a reply opens with your answer already written. I read every one myself."),
+      p("One more thing I am curious about. Would you rather stay if we offered you a premium feature?"),
+      `<div style="margin:0 0 20px;">${PREMIUM_ANSWERS.map(answer).join("")}</div>`,
+      p("Tap any answer and a reply opens with it already written. If there is a feature you wish we had, tell me there. I read every one myself."),
       p("If it got lost in an update, or you would like the bar at the bottom of your site instead, you can bring it back here. Your details are still saved."),
       button(`https://startupbar.co/apply?resubmit=${encodeURIComponent(s.startupId)}`, `Bring ${esc(s.name)} back`),
     ].join(""),
