@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { StartupFavicon } from "@/components/StartupFavicon";
 import { supabase } from "@/integrations/supabase/client";
+import { isSupporterNow } from "@/lib/supporter-status";
 
 const SHOWN = 6;
 // StartupBar has its own listing, which would be an odd pick here.
@@ -13,7 +14,7 @@ const STARTUPBAR_SITE_ID = "0d2db708-f4e9-4b77-bd83-c446826c76b1";
 async function liveStartups() {
   const { data, error } = await supabase
     .from("startups")
-    .select("id, name, description, website_url, logo_url")
+    .select("id, name, description, website_url, logo_url, membership_mode, supporter_until")
     .eq("status", "approved")
     .neq("id", STARTUPBAR_SITE_ID);
   if (error) throw error;
@@ -57,13 +58,13 @@ export function StartupNotFound() {
                       href={`/api/public/widget/click?id=${s.id}&source=profile`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group flex h-full min-h-[132px] gap-3.5 rounded-2xl border border-black/[0.08] bg-white p-4 transition hover:border-black/20 hover:shadow-[0_12px_40px_rgba(0,0,0,0.07)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black sm:p-5"
+                      className={`${isSupporterNow(s) ? "nw-row-supporter " : ""}group flex h-full min-h-[132px] gap-3.5 rounded-2xl border border-black/[0.08] bg-white p-4 transition hover:border-black/20 hover:shadow-[0_12px_40px_rgba(0,0,0,0.07)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black sm:p-5`}
                     >
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/[0.08] bg-white">
                         <StartupFavicon url={s.website_url} name={s.name} logoUrl={s.logo_url} size={36} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[16px] font-semibold leading-snug [overflow-wrap:anywhere]">{s.name}</span>
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-semibold leading-snug [overflow-wrap:anywhere]">{s.name}{isSupporterNow(s) && <span className="nw-supporter-tag">Supporter</span>}</span>
                         <span className="mt-1 block text-[14px] leading-relaxed text-black/60 [overflow-wrap:anywhere]">{s.description}</span>
                       </span>
                       <ArrowUpRight className="h-4 w-4 shrink-0 text-black/35 transition group-hover:text-black" aria-hidden="true" />

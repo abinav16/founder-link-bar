@@ -6,7 +6,7 @@ export const vouchTags: { value: VouchTag; label: string }[] = [
   { value: 'great_concept', label: 'Great concept' },
 ];
 export interface ProfileDay { date: string; day_offset: number; impressions: number; clicks: number }
-export interface RelatedStartup { id: string; slug: string; name: string; description: string; website_url: string; logo_url: string | null }
+export interface RelatedStartup { id: string; slug: string; name: string; description: string; website_url: string; logo_url: string | null; supporter?: boolean }
 export interface VouchStartup { name: string; slug: string; website_url: string; logo_url: string | null }
 export interface FounderVouch extends VouchStartup { tag: VouchTag; founder_name: string; startups?: VouchStartup[] }
 export function vouchStartups(vouch: FounderVouch): VouchStartup[] {

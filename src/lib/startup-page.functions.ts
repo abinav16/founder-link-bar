@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { ProfileInsights } from './profile-insights';
+import { isSupporterNow } from './supporter-status';
 
 function getClient() {
   const key = process.env.SUPABASE_PUBLISHABLE_KEY!;
@@ -25,6 +26,7 @@ export interface StartupReferrer {
   logo_url: string | null;
   website_url: string;
   cnt: number;
+  supporter?: boolean;
 }
 
 export interface StartupPageData {
@@ -108,6 +110,13 @@ export const getStartupPage = createServerFn({ method: "GET" })
     const t = ((totalsRes.data as any) ?? [])[0] ?? {};
     const refs = ((referrersRes.data as any) ?? []) as StartupReferrer[];
     const pulse = Number(pulseRes.data ?? 0);
+    const insights = insightsRes.data as unknown as ProfileInsights;
+
+    // Which of the startups listed on this page are Supporters. The page still works without it.
+    const listedIds = [...refs.map((r) => r.startup_id), ...insights.related.map((r) => r.id)];
+    const supportersQuery = listedIds.length
+      ? supabase.from("startups").select("id, membership_mode, supporter_until").in("id", listedIds).eq("membership_mode", "supporter")
+      : null;
 
     // Derive founder identity from the owner's auth account (name + avatar).
     // The per-startup founder_quote remains the only startup-scoped field.
@@ -130,6 +139,7 @@ export const getStartupPage = createServerFn({ method: "GET" })
       } catch { /* non-fatal */ }
     }
 
+    const supporters = new Set(((await supportersQuery)?.data ?? []).filter((r) => isSupporterNow(r)).map((r) => r.id));
 
     return {
       id: row.id,
@@ -152,9 +162,9 @@ export const getStartupPage = createServerFn({ method: "GET" })
       clicks: Number(t.clicks ?? 0),
       impressions_given: Number(t.impressions_given ?? 0),
       clicks_given: Number(t.clicks_given ?? 0),
-      referrers: refs.map((r) => ({ ...r, cnt: Number(r.cnt) })),
+      referrers: refs.map((r) => ({ ...r, cnt: Number(r.cnt), supporter: supporters.has(r.startup_id) })),
       pulse,
-      insights: insightsRes.data as unknown as ProfileInsights,
+      insights: { ...insights, related: insights.related.map((r) => ({ ...r, supporter: supporters.has(r.id) })) },
     };
   });
 

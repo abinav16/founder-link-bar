@@ -6,6 +6,7 @@ import { StartupEmbed } from "@/components/StartupEmbed";
 import { StartupNotFound } from "@/components/StartupNotFound";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { BannerSlot } from "@/components/BannerAd";
+import { isSupporterNow } from '@/lib/supporter-status';
 import { ProfileMomentum, FounderVouches, RelatedStartups, OwnerStatsShare } from '@/components/StartupProfileInsights';
 
 import { StartupFavicon } from "@/components/StartupFavicon";
@@ -169,8 +170,7 @@ function StartupPage() {
   const joined = new Date(s.created_at).toLocaleDateString('en-US', { month: "long", year: "numeric", timeZone: 'UTC' });
   const ctr = s.impressions > 0 ? ((s.clicks / s.impressions) * 100).toFixed(1) : "0.0";
   const external = s.website_url.startsWith("http") ? s.website_url : `https://${s.website_url}`;
-  const isSupporter =
-    s.membership_mode === "supporter" && (!s.supporter_until || new Date(s.supporter_until).getTime() > Date.now());
+  const isSupporter = isSupporterNow(s);
 
   return (
     <DashboardLayout>
@@ -195,6 +195,7 @@ function StartupPage() {
               </h1>
               <p className="mt-2 max-w-xl text-[14px] sm:text-[15px] leading-relaxed text-black/60">{s.description}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-black/45">
+                {isSupporter && <span className="nw-supporter-tag is-lg">Supporter</span>}
                 {s.category && <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-foreground">{s.category}</span>}
                 <span className="inline-flex items-center gap-1 rounded-full bg-black/5 px-2.5 py-1">
                   <Calendar className="h-3 w-3" /> Joined {joined}
@@ -264,12 +265,14 @@ function StartupPage() {
                 <Link key={r.startup_id}
                   to="/startup/$slug"
                   params={{ slug: r.slug }}
-                  className="group flex items-center gap-3 rounded-xl border border-black/8 bg-white p-4 hover:border-black/20 hover:shadow-sm transition">
+                  className={`group flex items-center gap-3 rounded-xl border border-black/8 bg-white p-4 hover:border-black/20 hover:shadow-sm transition ${r.supporter ? "nw-row-supporter" : ""}`}>
                   <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-black/[0.03] border border-black/6">
                     <StartupFavicon url={r.website_url} name={r.name} logoUrl={r.logo_url} size={40} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-black">{r.name}</p>
+                    {r.supporter
+                      ? <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-black">{r.name}<span className="nw-supporter-tag">Supporter</span></p>
+                      : <p className="truncate text-sm font-medium text-black">{r.name}</p>}
                     <p className="text-xs text-black/45">{r.cnt} referral{r.cnt === 1 ? "" : "s"} today</p>
                   </div>
                   <ArrowUpRight className="h-4 w-4 text-black/20 group-hover:text-black transition" />

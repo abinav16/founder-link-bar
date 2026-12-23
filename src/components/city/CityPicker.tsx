@@ -42,7 +42,7 @@ export function CityPicker({ startups, selectedId, onSelect }: { startups: Start
             <span className="city-menu-all"><Building2 /></span><span className="city-menu-name">Whole city</span>{!selected && <Check />}
           </CommandItem>
           {startups.map((s) => <CommandItem key={s.id} value={s.id} keywords={[s.name, hostOf(s.website_url)]} onSelect={() => pick(s.id)}>
-            <StartupFavicon url={s.website_url} logoUrl={s.logo_url} name={s.name} size={28} className="shrink-0 rounded-[7px]" /><span className="city-menu-name">{s.name}</span>{s.id === selectedId && <Check />}
+            <StartupFavicon url={s.website_url} logoUrl={s.logo_url} name={s.name} size={28} className="shrink-0 rounded-[7px]" /><span className="city-menu-name">{s.name}</span>{s.supporter && <span className="nw-supporter-tag">Supporter</span>}{s.id === selectedId && <Check />}
           </CommandItem>)}
         </CommandList>
       </Command>

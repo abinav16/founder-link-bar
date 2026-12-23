@@ -351,14 +351,17 @@ function LeaderboardPage() {
     const inner = (
       <>
         <StartupFavicon url={r.website_url} name={r.name} logoUrl={r.logo_url} size={26} className="rounded-lg ring-1 ring-black/8 bg-white shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{r.name}</span>
+        {r.supporter
+          ? <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] font-medium">{r.name}<span className="nw-supporter-tag">Supporter</span></span>
+          : <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{r.name}</span>}
         {right}
       </>
     );
+    const rowClass = r.supporter ? "lb-side-row nw-row-supporter" : "lb-side-row";
     return r.slug ? (
-      <Link key={r.id} to="/startup/$slug" params={{ slug: r.slug }} className="lb-side-row" style={{ animationDelay: `${i * 70}ms` }}>{inner}</Link>
+      <Link key={r.id} to="/startup/$slug" params={{ slug: r.slug }} className={rowClass} style={{ animationDelay: `${i * 70}ms` }}>{inner}</Link>
     ) : (
-      <div key={r.id} className="lb-side-row" style={{ animationDelay: `${i * 70}ms` }}>{inner}</div>
+      <div key={r.id} className={rowClass} style={{ animationDelay: `${i * 70}ms` }}>{inner}</div>
     );
   };
 

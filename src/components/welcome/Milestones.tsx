@@ -78,18 +78,19 @@ function Total({ clicks, total, startups }: { clicks: number; total: number; sta
 
 function Milestone({ milestone: m }: { milestone: MilestoneHighlight<StartupCard> }) {
   const s = m.startup;
+  const row = s.supporter ? "wl-mile nw-row-supporter" : "wl-mile";
   const body = (
     <>
       <span className="wl-mile-logo"><StartupFavicon url={s.website_url} name={s.name} logoUrl={s.logo_url} size={26} /></span>
-      <span className="wl-mile-name"><strong>{s.name}</strong>{s.founder_name && <small><Face startup={s} />{s.founder_name}</small>}</span>
+      <span className="wl-mile-name"><strong>{s.name}{s.supporter && <> <span className="nw-supporter-tag">Supporter</span></>}</strong>{s.founder_name && <small><Face startup={s} />{s.founder_name}</small>}</span>
       <span className="wl-mile-figure"><strong>{m.text}</strong><small>{m.when}</small></span>
     </>
   );
   return (
     <li>
       {s.slug
-        ? <Link to="/startup/$slug" params={{ slug: s.slug }} className="wl-mile">{body}</Link>
-        : <div className="wl-mile">{body}</div>}
+        ? <Link to="/startup/$slug" params={{ slug: s.slug }} className={row}>{body}</Link>
+        : <div className={row}>{body}</div>}
     </li>
   );
 }
