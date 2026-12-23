@@ -8,6 +8,8 @@ import { AdminAttemptsPanel } from "@/components/AdminAttemptsPanel";
 import { checkIsAdmin } from "@/lib/admin-auth.functions";
 import { toast } from "sonner";
 import { barSeenRecently } from "@/lib/bar-seen";
+import { rejectReasonsFor, suggestedReason } from "@/lib/reject-reasons";
+import { isSupporterNow } from "@/lib/supporter-status";
 import { heartbeatProvesInstall } from "@/lib/widget-install-evidence";
 import { Check, X, ExternalLink, LogOut, Clock, RefreshCw, Radio, CircleSlash, Loader2, Eye, EyeOff, ShieldOff, Ban, Send, Users, Mail } from "lucide-react";
 
@@ -61,6 +63,7 @@ interface Startup {
   rejection_reason: string | null;
   banned: boolean;
   membership_mode?: string;
+  supporter_until?: string | null;
   pending_name?: string | null;
   pending_description?: string | null;
   edit_status?: string;
@@ -318,7 +321,7 @@ function AdminPage() {
   // by our own check or by the running bar itself.
   const barFound = (s: Startup) => {
     const e = embed[s.id];
-    return s.membership_mode === "supporter"
+    return isSupporterNow(s)
       || (e?.state === "installed" && !e.idMismatch && !e.trackMode && !e.cspBlocked)
       || barSeenRecently(s.widget_last_heartbeat_at, now);
   };
@@ -458,8 +461,10 @@ function AdminPage() {
                     // Wrong-ID takes top priority: the loader is pinging a
                     // different startup, so our heartbeats will never match
                     // this row no matter what the site looks like.
-                    const badge: "checking" | "live" | "hidden" | "csp-blocked" | "wrong-id" | "track-mode" | "consent-blocked" | "conditional" | "installed-unseen" | "removed" | "missing" | "error" | "idle" =
-                      e.state === "checking" ? "checking"
+                    const supporter = isSupporterNow(s);
+                    const badge: "supporter" | "checking" | "live" | "hidden" | "csp-blocked" | "wrong-id" | "track-mode" | "consent-blocked" | "conditional" | "installed-unseen" | "removed" | "missing" | "error" | "idle" =
+                      supporter ? "supporter"
+                      : e.state === "checking" ? "checking"
                       : scriptIdMismatch ? "wrong-id"
                       : scriptTrackMode && !(s as { supporter_subscription_id?: string | null }).supporter_subscription_id ? "track-mode"
                       : scriptCspBlocked ? "csp-blocked"
@@ -478,6 +483,7 @@ function AdminPage() {
                       <td className="px-4 py-4 sm:px-5">
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-black">{s.name}</span>
+                          {supporter && <span className="nw-supporter-tag">Supporter</span>}
                           <a href={s.website_url?.startsWith("http") ? s.website_url : `https://${s.website_url}`} target="_blank" rel="noopener noreferrer"
                             className="text-black/25 hover:text-black transition-colors">
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -573,7 +579,8 @@ function AdminPage() {
                           onClick={() => checkEmbed(s.id, s.website_url)}
                           disabled={!s.website_url || badge === "checking"}
                           title={
-                            badge === "live" ? "Script installed and widget visible to visitors"
+                            badge === "supporter" ? "Supporters pay instead of showing the bar, so no code is needed"
+                            : badge === "live" ? "Script installed and widget visible to visitors"
                             : badge === "csp-blocked" ? "Site's Content Security Policy blocks startupbar.co/widget/loader.js. Ask the founder to add https://startupbar.co to their script-src directive."
                             : badge === "wrong-id" ? `Loader is installed with a different data-startup-id${installedIdValue ? ` (${installedIdValue})` : ""}. Heartbeats will never match this startup — ask the founder to re-copy their snippet.`
                             : badge === "consent-blocked" ? `${consentVendorName ?? "A cookie-consent"} auto-blocker on this site stops third-party scripts, so the widget never loads until a visitor accepts cookies. Ask the founder to allowlist startupbar.co in their consent tool.`
@@ -590,7 +597,9 @@ function AdminPage() {
                             : "Click to re-check"
                           }
                           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors disabled:opacity-60 ${
-                            badge === "live"
+                            badge === "supporter"
+                              ? "border-black/10 bg-black/[0.02] text-black/60 hover:bg-black/[0.04]"
+                              : badge === "live"
                               ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                               : badge === "csp-blocked"
                               ? "border-red-300 bg-red-50 text-red-700 hover:bg-red-100"
@@ -616,7 +625,9 @@ function AdminPage() {
                               : "border-black/10 bg-black/[0.02] text-black/45 hover:bg-black/[0.04]"
                           }`}
                         >
-                          {badge === "checking" ? (
+                          {badge === "supporter" ? (
+                            <><Check className="h-3 w-3" /> No bar needed</>
+                          ) : badge === "checking" ? (
                             <><Loader2 className="h-3 w-3 animate-spin" /> Checking</>
                           ) : badge === "live" ? (
                             <><Radio className="h-3 w-3" /> Live</>
@@ -696,7 +707,7 @@ function AdminPage() {
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-black/25">No heartbeat yet</span>
+                          <span className="text-xs text-black/25">{supporter ? "Not needed" : "No heartbeat yet"}</span>
                         )}
                       </td>
                       <td className="hidden px-5 py-4 text-xs text-black/35 sm:table-cell">
@@ -723,17 +734,7 @@ function AdminPage() {
                             const warnExpired = !!s.warn_expires_at && new Date(s.warn_expires_at).getTime() <= now;
                             const isWidgetRemoval = warnExpired || (!!s.warn_expires_at && s.status === "approved");
                             const openModal = () => {
-                              const defaultReason = isWidgetRemoval
-                                ? "widget_not_installed"
-                                : badge === "csp-blocked"
-                                  ? "csp_blocked"
-                                  : badge === "hidden"
-                                    ? "widget_hidden"
-                                    : badge === "missing"
-                                      ? "widget_not_installed"
-                                      : badge === "error"
-                                        ? "broken_site"
-                                        : "not_allowed_type";
+                              const defaultReason = suggestedReason({ badge, supporter, warned: isWidgetRemoval, everSeen: !!s.widget_last_heartbeat_at });
                               setRejectReason(defaultReason);
                               setRejectNote("");
                               setRejectTarget(s);
@@ -764,17 +765,7 @@ function AdminPage() {
 
 
       {rejectTarget && (() => {
-        const REASONS: { value: string; label: string; hint: string }[] = [
-          { value: "not_allowed_type", label: "Site type not allowed", hint: "Directory, affiliate, adult, gambling, scraper, link farm, etc." },
-          { value: "widget_hidden", label: "Widget bar is hidden", hint: "Script is installed but bar is hidden via CSS or wrapped in a 0-height element." },
-          { value: "csp_blocked", label: "CSP blocks our widget script", hint: "script-src refuses to load startupbar.co/widget/loader.js." },
-          { value: "csp_frame_blocked", label: "CSP blocks the widget iframe", hint: "Script loads, but frame-src / default-src blocks the startupbar.co iframe — visitor sees a broken frame icon." },
-          { value: "widget_not_installed", label: "Widget not installed", hint: "Embed script is missing from the site's <head>." },
-          { value: "low_quality", label: "Site not ready / low quality", hint: "Placeholder content, broken pages, coming-soon, no real product." },
-          { value: "duplicate", label: "Duplicate submission", hint: "We already have this startup or domain on file." },
-          { value: "broken_site", label: "Site unreachable", hint: "Site returned an error, timed out, or wouldn't load." },
-          { value: "generic", label: "Other (generic rejection)", hint: "Use the note field below to add context." },
-        ];
+        const supporter = isSupporterNow(rejectTarget);
         const target = rejectTarget;
         const close = () => setRejectTarget(null);
         const submit = async () => {
@@ -787,14 +778,15 @@ function AdminPage() {
               <div className="px-5 py-4 border-b border-black/8 flex items-center justify-between">
                 <div>
                   <div className="text-[11px] uppercase tracking-[0.15em] text-black/40 font-semibold">Reject application</div>
-                  <div className="text-base font-semibold text-black mt-0.5">{target.name}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-base font-semibold text-black">{target.name}{supporter && <span className="nw-supporter-tag">Supporter</span>}</div>
                 </div>
                 <button onClick={close} className="text-black/40 hover:text-black p-1"><X className="h-4 w-4" /></button>
               </div>
               <div className="px-5 py-4 max-h-[60vh] overflow-y-auto">
                 <p className="text-xs text-black/50 mb-3">Pick a reason — the founder gets a branded email matching it.</p>
+                {supporter && <p className="mb-3 rounded-lg border border-black/10 bg-black/[0.03] px-3 py-2 text-xs text-black/70">Supporters don't need the bar, so the bar reasons are hidden. Rejecting here does not cancel their plan in Dodo.</p>}
                 <div className="space-y-2">
-                  {REASONS.map((r) => (
+                  {rejectReasonsFor(supporter).map((r) => (
                     <label key={r.value} className={`flex gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${rejectReason === r.value ? "border-black bg-black/[0.03]" : "border-black/10 hover:bg-black/[0.02]"}`}>
                       <input type="radio" name="reject-reason" value={r.value} checked={rejectReason === r.value} onChange={() => setRejectReason(r.value)} className="mt-0.5 accent-black" />
                       <div className="flex-1">

@@ -8,6 +8,7 @@ import { BoostClicksButton } from "@/components/BoostClicksDialog";
 import { StartupFavicon } from "@/components/StartupFavicon";
 import { LiveVisitorMap } from "@/components/LiveVisitorMap";
 import { SignupTrackingPanel } from "@/components/SignupTrackingPanel";
+import { rejectReasonText } from "@/lib/reject-reasons";
 import { SupporterNewsletter } from "@/components/SupporterNewsletter";
 import { StartupLogo } from "@/components/apply/StartupLogo";
 import { PerformancePanel, type RangeKey } from "@/components/dashboard/PerformancePanel";
@@ -579,7 +580,7 @@ function DashboardPage() {
                     <p className="font-semibold text-red-900">Not approved</p>
                     {startup.rejection_reason ? (
                       <p className="mt-1 text-red-800/90">
-                        <span className="font-medium">Reason:</span> {startup.rejection_reason}
+                        <span className="font-medium">Reason:</span> {rejectReasonText(startup.rejection_reason)}
                       </p>
                     ) : (
                       <p className="mt-1 text-red-800/80">

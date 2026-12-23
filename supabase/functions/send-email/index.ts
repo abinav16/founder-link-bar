@@ -6,7 +6,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 import { FROM, ADMIN_EMAIL, ownerCopy } from "./delivery.ts";
 import { shell } from "./template.ts";
-import { isStartupId, readyEmail, submittedEmail, supporterLiveEmail } from "./bar-emails.ts";
+import { codeRemovedEmail, isStartupId, readyEmail, submittedEmail, supporterLiveEmail } from "./bar-emails.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -736,6 +736,7 @@ serve(async (req) => {
             ${p(`Once your CSP is updated and deployed, please ${strong("reapply")} at <a href="https://startupbar.co/apply" style="color:#0a0a0a;">startupbar.co/apply</a> — we'll re-check within a few hours and approve you as soon as the bar renders properly.`)}
           `,
         },
+        code_removed: codeRemovedEmail({ name: String(name), websiteUrl: String(site) }),
         widget_not_installed: {
           subject: `${name} — StartupBar widget not installed`,
           heading: "Widget snippet not found",

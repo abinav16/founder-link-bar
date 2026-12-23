@@ -38,6 +38,23 @@ export function submittedEmail(s: { firstName: string; name: string; startupId: 
   };
 }
 
+/** Sent when a member took the bar off their site. It asks why, so the next founder has a better time. */
+export function codeRemovedEmail(s: { name: string; websiteUrl: string }): { subject: string; heading: string; reasonLine: string; body: string } {
+  const strong = (v: string) => `<strong style="color:#0a0a0a;">${esc(v)}</strong>`;
+  return {
+    subject: `Can I ask what happened with ${s.name}?`,
+    heading: "I would love your feedback.",
+    reasonLine: "The bar was removed from your site",
+    body: [
+      p(`When you added ${strong(s.name)} to StartupBar, other founders started showing it on their sites, and you showed theirs. I noticed the bar is no longer on ${strong(s.websiteUrl)}, so I have taken ${strong(s.name)} out of the network for now.`),
+      p("There are no hard feelings at all. I would just love to know, what made you remove it?"),
+      p("Maybe it did not look right on your site, maybe it did not bring enough visitors, or maybe something broke. Whatever it was, I would like to hear it."),
+      p("Just reply to this email, even one line helps. I read every answer myself, and it shapes what I fix next."),
+      p(`And if you ever want to come back, you are welcome. Add the bar again and apply at <a href="https://startupbar.co/apply" style="color:#0a0a0a;">startupbar.co/apply</a>.`),
+    ].join(""),
+  };
+}
+
 /** To the admin, once, when an applicant's bar is first seen. */
 export function readyEmail(s: { name: string; websiteUrl: string }): { subject: string; heading: string; bodyHtml: string } {
   let href = "https://startupbar.co/admin";
