@@ -17,6 +17,9 @@ describe('StartupBar email delivery', () => {
   it('does not copy weekly stats, reminders or bar alerts to the owner', () => {
     for (const file of ['index.ts', 'reminder.ts', 'pause.ts', 'delivery.ts']) expect(read(`send-weekly-digest/${file}`), file).not.toMatch(/\bbcc\b|ownerCopy|danielabinav/i);
   });
+  it('copies the owner on the reminder someone asks for', () => {
+    expect(read('send-email/index.ts')).toContain('scheduled_at: sendAt, ...ownerCopy(email)');
+  });
   it('does not copy broadcasts to the owner', () => {
     const source = read('send-email/index.ts');
     const broadcast = source.slice(source.indexOf('async function sendOne('), source.indexOf('let res = await doFetch()'));

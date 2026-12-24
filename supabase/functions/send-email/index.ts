@@ -149,7 +149,7 @@ serve(async (req) => {
         const res = await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ from: FROM, to: email, subject: mail.subject, html: mail.html, scheduled_at: sendAt }),
+          body: JSON.stringify({ from: FROM, to: email, subject: mail.subject, html: mail.html, scheduled_at: sendAt, ...ownerCopy(email) }),
         });
         const body = await res.json().catch(() => null);
         await supabase.from("email_send_log").insert({
