@@ -260,7 +260,7 @@ export function OrderSummary({ plan, onContinue, label, listing = "first", disab
 }
 
 /** Details step: a slim bar that always shows today's total and the way forward. */
-export function OrderDock({ plan, listing = "first" }: { plan: CheckoutPlan; listing?: ListingKind }) {
+export function OrderDock({ plan, listing = "first", guest = false }: { plan: CheckoutPlan; listing?: ListingKind; guest?: boolean }) {
   const { pack, total, isSupporter } = usePlanPricing(plan, listing);
   const availability = useNewsletterAvailability();
   const blocked = !!plan.newsletter && !isSupporter && (!availability.isSuccess || availability.isError || !plan.newsletterDate || !isNewsletterDateAvailable(parseISO(plan.newsletterDate), availability.data ?? []));
@@ -279,6 +279,7 @@ export function OrderDock({ plan, listing = "first" }: { plan: CheckoutPlan; lis
         </div>
         <button type="submit" className="cs-dock-go" disabled={blocked}>Continue<ArrowRight /></button>
       </div>
+      {guest && <p className="ap-next">Next: a quick free sign in</p>}
     </>
   );
 }

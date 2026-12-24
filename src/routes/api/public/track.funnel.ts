@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isLeaveReason, sourceHost } from "@/lib/sign-in-step";
+import { extractCountry } from "@/lib/ua";
 
 // Anonymous apply-funnel breadcrumbs. Writes go through the service-role
 // client because application_events is admin-read / trigger-write only; the
 // payload is deliberately limited to the funnel step and whatever the visitor
 // already typed into the public form.
 const ALLOWED = new Set(["apply_opened", "apply_step"]);
-const MOMENTS = new Set(["continue_pressed", "auth_opened", "auth_google", "auth_email_sent", "auth_code_failed", "auth_done", "auth_closed"]);
+const MOMENTS = new Set(["continue_pressed", "auth_opened", "auth_google", "auth_email_sent", "auth_code_failed", "auth_done", "auth_closed", "auth_reason", "auth_reminder", "auth_offer"]);
 
 export const Route = createFileRoute("/api/public/track/funnel")({
   server: {
@@ -22,6 +24,10 @@ export const Route = createFileRoute("/api/public/track/funnel")({
           const moment = MOMENTS.has(body?.moment) ? (body.moment as string) : null;
           const name = typeof body?.name === "string" ? body.name.slice(0, 120) : "";
           const url = typeof body?.url === "string" ? body.url.slice(0, 300) : null;
+
+          const reason = moment === "auth_reason" && isLeaveReason(body?.reason) ? body.reason : null;
+          const source = typeof body?.source === "string" ? sourceHost(`https://${body.source}`) : null;
+          const seen = { country: extractCountry(request), source };
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -47,7 +53,7 @@ export const Route = createFileRoute("/api/public/track/funnel")({
             event_type: event,
             applicant_user_id: userId,
             applicant_email: userEmail,
-            metadata: moment ? { step: null, moment } : { step },
+            metadata: { ...(moment ? { step: null, moment } : { step }), ...(reason ? { reason } : {}), ...seen },
           });
           if (error) {
             console.error("funnel insert failed", error);

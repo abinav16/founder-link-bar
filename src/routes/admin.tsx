@@ -4,6 +4,7 @@ import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-ro
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminBannerReview } from "@/components/AdminBannerReview";
+import { AdminSignInPanel } from "@/components/AdminSignInPanel";
 import { AdminAttemptsPanel } from "@/components/AdminAttemptsPanel";
 import { checkIsAdmin } from "@/lib/admin-auth.functions";
 import { toast } from "sonner";
@@ -356,6 +357,7 @@ function AdminPage() {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         <AdminBannerReview />
         <DraftApplicationsPanel />
+        <AdminSignInPanel />
         <AdminAttemptsPanel />
         <BroadcastPanel />
         <UnsubReasonsPanel />

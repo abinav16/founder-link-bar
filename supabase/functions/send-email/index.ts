@@ -6,6 +6,8 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 import { FROM, ADMIN_EMAIL, ownerCopy } from "./delivery.ts";
 import { shell } from "./template.ts";
+import { offerPrice, priceOfferEmail } from "./price-offer.ts";
+import { REMINDER_TEMPLATE, applyReminderEmail, cancelReminders, reminderHours } from "./apply-reminder.ts";
 import { codeRemovedEmail, isStartupId, readyEmail, reasonBlock, submittedEmail, supporterLiveEmail } from "./bar-emails.ts";
 
 const corsHeaders = {
@@ -100,7 +102,9 @@ serve(async (req) => {
     // Public on purpose: in-app browsers (Instagram, X) can't sign in easily.
     // Abuse is bounded: fixed template, 3/hour per email, 6/hour per IP,
     // admin never copied, content is only the founder's own form input.
-    if (type === "save-snippet") {
+    // "apply-reminder" is the same visitor asking for one email later instead, and
+    // "price-offer" is them naming a price, which only ever emails the owner.
+    if (type === "save-snippet" || type === "apply-reminder" || type === "price-offer") {
       const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       const email = String(data?.email ?? "").trim().toLowerCase();
       const sid = String(data?.startupId ?? "");
@@ -111,6 +115,10 @@ serve(async (req) => {
       const placement = data?.placement === "bottom" ? "bottom" : "top";
       if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)) return json({ error: "Enter a valid email" }, 400);
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sid) || !name || !site) return json({ error: "Missing details" }, 400);
+      const hours = type === "apply-reminder" ? reminderHours(data?.hours) : null;
+      if (type === "apply-reminder" && !hours) return json({ error: "Pick a time first" }, 400);
+      const price = type === "price-offer" ? offerPrice(data?.price) : null;
+      if (type === "price-offer" && !price) return json({ error: "Enter a price from $1 to $999" }, 400);
       const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
       const ipHash = ip ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip)))).map((b) => b.toString(16).padStart(2, "0")).join("") : null;
       const since = new Date(Date.now() - 3600_000).toISOString();
@@ -120,6 +128,36 @@ serve(async (req) => {
       await supabase.from("snippet_handoffs").insert({ email, startup_id: sid, name, website_url: site, ip_hash: ipHash });
 
       const q = new URLSearchParams({ resume: "1", sid, name, url: site, desc, cat, placement });
+      if (price) {
+        const mail = priceOfferEmail({ name, site, email, price });
+        const res = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ from: FROM, to: ADMIN_EMAIL, reply_to: email, subject: mail.subject, html: mail.html }),
+        });
+        if (!res.ok) console.error("price offer failed", res.status);
+        return res.ok ? json({ ok: true }) : json({ error: "That didn't send. Please try again." }, 502);
+      }
+      if (hours) {
+        // Unsubscribed and bounced addresses stay untouched, even when asked here.
+        const { data: blocked, error: blockedError } = await supabase.from("suppressed_emails").select("id").eq("email", email).maybeSingle();
+        if (blockedError || blocked) return json({ error: "We can't email this address. Try another one." }, 400);
+        await cancelReminders(supabase, RESEND_API_KEY, email);
+        q.set("step", "1");
+        const sendAt = new Date(Date.now() + hours * 3600_000).toISOString();
+        const mail = applyReminderEmail({ name, desc, resumeUrl: `https://startupbar.co/apply?${q.toString()}` });
+        const res = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ from: FROM, to: email, subject: mail.subject, html: mail.html, scheduled_at: sendAt }),
+        });
+        const body = await res.json().catch(() => null);
+        await supabase.from("email_send_log").insert({
+          template_name: REMINDER_TEMPLATE, recipient_email: email, status: res.ok ? "sent" : "failed", message_id: res.ok ? body?.id ?? null : null,
+          error_message: res.ok ? null : `Resend ${res.status}`, metadata: { startup_id: sid, website_url: site, send_at: sendAt },
+        });
+        return res.ok ? json({ ok: true, sendAt }) : json({ error: "That didn't save. Please try again." }, 502);
+      }
       const resumeUrl = `https://startupbar.co/apply?${q.toString()}`;
       // Must match the snippet shown on /apply Step 2 exactly.
       const script = `<script async src="https://startupbar.co/widget/loader.js" data-startup-id="${sid}"></script>`;
@@ -638,6 +676,8 @@ serve(async (req) => {
       });
 
       await sendEmail(to, subject, html);
+      // They finished, so a reminder to finish would only be noise.
+      if (type === "startup-submitted") await cancelReminders(supabase, RESEND_API_KEY, email.trim().toLowerCase()).catch((e) => console.error("cancel reminder failed", e));
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 

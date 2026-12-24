@@ -6,7 +6,7 @@ import { StartupCategorySelect } from "@/components/StartupCategorySelect";
 import { STARTUP_CATEGORIES, isStartupCategory } from "@/lib/startup-categories";
 import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,6 +32,7 @@ import { IDLE_CHECK, barIsLive, runInstallCheck, type InstallCheck } from "@/lib
 import { SiteFooter } from "@/components/SiteFooter";
 import { EmailSnippetHandoff } from "@/components/EmailSnippetHandoff";
 import { ApplySignIn } from "@/components/apply/ApplySignIn";
+import { WhyLeft } from "@/components/apply/WhyLeft";
 import { getNewsletterBookedDates } from "@/lib/newsletter-availability.functions";
 import { isNewsletterDateAvailable } from "@/lib/newsletter-slots";
 import { INSTALL_ID_RE as UUID_RE, resolvePinnedInstallId, siteInstallKey } from "@/lib/application-install-id";
@@ -385,9 +386,14 @@ function readInitialFromUrl() {
   }
   // Desktop handoff from the "email me my snippet" email: restore the details
   // and pin the emailed install ID so the pasted snippet matches.
-  if (p.get("resume") === "1" && sidFromUrl) {
+  // The "remind me" email opens the details instead. On the same browser the
+  // saved draft is fuller (it knows the plan they picked), so that wins.
+  const toDetails = p.get("step") === "1";
+  if (p.get("resume") === "1" && toDetails && draft && draft.startupId === sidFromUrl) {
+    window.history.replaceState({}, "", "/apply");
+  } else if (p.get("resume") === "1" && sidFromUrl) {
     const resumed = {
-      step: 2 as 1 | 2, name: (p.get("name") ?? "").slice(0, 80), url: (p.get("url") ?? "").slice(0, 200),
+      step: (toDetails ? 1 : 2) as 1 | 2, name: (p.get("name") ?? "").slice(0, 80), url: (p.get("url") ?? "").slice(0, 200),
       desc: (p.get("desc") ?? "").slice(0, 300), category: p.get("cat") ?? "", quote: "",
       placement: p.get("placement") === "bottom" ? "bottom" : "top", mode: "widget", startupId: sidFromUrl,
     };
@@ -399,7 +405,7 @@ function readInitialFromUrl() {
       try { localStorage.setItem(INSTALL_IDS_KEY, JSON.stringify(map)); } catch { /* ignore */ }
     }
     window.history.replaceState({}, "", "/apply");
-    return { step: 2 as 1 | 2, name: resumed.name, url: resumed.url, desc: resumed.desc, paid: false, paymentId: "", resubmitId: "", startupId: sidFromUrl };
+    return { step: resumed.step, name: resumed.name, url: resumed.url, desc: resumed.desc, paid: false, paymentId: "", resubmitId: "", startupId: sidFromUrl };
   }
   const resubmitId = p.get("resubmit") ?? "";
   if (resubmitId) {
@@ -427,6 +433,8 @@ function Apply() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [signInOpen, setSignInOpen] = useState(false);
+  const [askWhy, setAskWhy] = useState(false);
+  const closeWhy = useCallback(() => setAskWhy(false), []);
   const [reminderOpen, setReminderOpen] = useState(false);
   // True once a guest pressed Continue: as soon as they are signed in, go on to
   // the install step. Google and the emailed link come back with ?continue=1.
@@ -798,12 +806,19 @@ function Apply() {
 
   function openSignIn() {
     trackFunnel("apply_step", { moment: "auth_opened", name, url });
+    setAskWhy(false);
     setSignInOpen(true);
   }
 
   function onSignInOpenChange(open: boolean) {
     setSignInOpen(open);
     if (open || authed) return;
+    // Ask once per visit, and only people who had filled in their startup.
+    if (continueAfterSignIn) {
+      try {
+        if (!sessionStorage.getItem("startupbar:why-left")) { sessionStorage.setItem("startupbar:why-left", "1"); setAskWhy(true); }
+      } catch { /* storage blocked: don't ask, it could repeat */ }
+    }
     setContinueAfterSignIn(false);
     trackFunnel("apply_step", { moment: "auth_closed", name, url });
   }
@@ -1099,8 +1114,15 @@ function Apply() {
 
       <ApplySignIn
         open={signInOpen} onOpenChange={onSignInOpenChange} next={continueAfterSignIn ? "/apply?continue=1" : "/apply"}
-        name={continueAfterSignIn ? name : ""} url={url} desc={desc}
+        name={continueAfterSignIn ? name : ""} url={url} desc={desc} noBar={plan.base === "supporter"}
       />
+      {askWhy && !authed && (
+        <WhyLeft
+          details={{ startupId, name, url, desc, category, placement }} noBar={plan.base === "supporter"}
+          onNoBar={() => { setPlan({ base: "supporter" }); setAskWhy(false); requestAnimationFrame(() => document.querySelector(".cs-dock-go")?.scrollIntoView({ block: "center", behavior: "smooth" })); }}
+          onContinue={() => { setAskWhy(false); void confirmPlan(); }} onClose={closeWhy}
+        />
+      )}
 
       {step === 1 && (
         <div className="cs ap">
@@ -1162,7 +1184,7 @@ function Apply() {
                 <FormStep title={`Choose how ${name.trim() || "your startup"} grows`} sub="Free is genuinely free. Paid options only add reach." done>
                   <PlanOptions plan={plan} onChange={setPlan} startupName={name} onFocusPreview={focusSelectedPreview} listing={listing} guest={authed === false} />
                 </FormStep>
-                <OrderDock plan={plan} listing={listing} />
+                <OrderDock plan={plan} listing={listing} guest={authed === false} />
               </form>
               {authed === false && !isSupporter && (
                 <div className="ap-handoff">

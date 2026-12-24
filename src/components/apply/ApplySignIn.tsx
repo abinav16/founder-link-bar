@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { StartupFavicon } from "@/components/StartupFavicon";
 import { detectInAppBrowser } from "@/components/EmailSnippetHandoff";
@@ -34,6 +34,8 @@ type Props = {
   sub?: string;
   art?: string;
   trackApply?: boolean;
+  /** Supporters don't need the bar, so the last step is different. */
+  noBar?: boolean;
 };
 
 /**
@@ -41,7 +43,7 @@ type Props = {
  * founders: Google, or an emailed code. The apply page watches the session, so
  * this only has to create one.
  */
-export function ApplySignIn({ open, onOpenChange, next, name, url, desc, title, sub, art, trackApply = true }: Props) {
+export function ApplySignIn({ open, onOpenChange, next, name, url, desc, title, sub, art, trackApply = true, noBar = false }: Props) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [view, setView] = useState<"start" | "code">("start");
@@ -134,10 +136,18 @@ export function ApplySignIn({ open, onOpenChange, next, name, url, desc, title, 
 
         {view === "start" ? (
           <div className="asi-body" key="start">
-            <DialogTitle className="asi-title">{title ?? (startup ? `Save ${startup} and get your snippet` : "Sign in to StartupBar")}</DialogTitle>
+            <DialogTitle className="asi-title">{title ?? (startup ? `Save ${startup} with a free account` : "Sign in to StartupBar")}</DialogTitle>
             <DialogDescription className="asi-sub">
-              {sub ?? (startup ? "Your details are saved. Next, add one line to your site." : "New here? The same buttons create your account.")}
+              {sub ?? (startup ? "Your account is where you see your views and clicks. No card needed to sign in." : "New here? The same buttons create your account.")}
             </DialogDescription>
+
+            {startup && !title && (
+              <ol className="asi-steps" aria-label="What’s left">
+                <li className="is-done"><i><Check aria-hidden="true" /></i>Details</li>
+                <li aria-current="step"><i>2</i>Sign in</li>
+                <li><i>3</i>{noBar ? "Submit" : "Add one line"}</li>
+              </ol>
+            )}
 
             {inApp ? (
               <p className="asi-note">Google sign in doesn't work inside the {inApp} app. Use your email below.</p>
