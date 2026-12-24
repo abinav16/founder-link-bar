@@ -8,12 +8,14 @@ export async function loadEmailPreferences(admin: Admin, address: string): Promi
   const email = address.trim().toLowerCase();
   const [block, saved] = await Promise.all([
     admin.from("suppressed_emails").select("reason").eq("email", email).maybeSingle(),
-    admin.from("email_preferences").select("weekly_stats, bar_alerts, news").eq("email", email).maybeSingle(),
+    admin.from("email_preferences").select("weekly_stats, bar_alerts, news, news_opted_in_at, news_opted_out_at").eq("email", email).maybeSingle(),
   ]);
   if (block.error) throw block.error;
   if (saved.error) throw saved.error;
-  if (block.data) return { email, status: block.data.reason === "unsubscribe" ? "stopped" : "undeliverable", choices: NO_EMAILS };
-  return { email, status: "active", choices: saved.data ?? DEFAULT_CHOICES };
+  const row = saved.data;
+  const newsAnswered = !!(row?.news_opted_in_at || row?.news_opted_out_at);
+  if (block.data) return { email, status: block.data.reason === "unsubscribe" ? "stopped" : "undeliverable", choices: NO_EMAILS, newsAnswered };
+  return { email, status: "active", choices: row ? { weekly_stats: row.weekly_stats, bar_alerts: row.bar_alerts, news: row.news } : DEFAULT_CHOICES, newsAnswered };
 }
 
 export async function setEmailTopic(admin: Admin, address: string, topic: EmailTopic, on: boolean, source: ConsentSource): Promise<EmailPreferences> {

@@ -1757,6 +1757,18 @@ html:has(.sb-widget-dark) { color-scheme: dark; }
 .dbx-menu i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--cs-stage); } .dbx-menu i svg { width: 15px; height: 15px; }
 .dbx-nudge { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 12px 12px 12px 22px; border: 1px solid var(--border); border-radius: 28px; font-size: 15px; line-height: 1.45; color: var(--muted-foreground); } .dbx-nudge p { flex: 1 1 260px; } .dbx-nudge strong { font-weight: 640; color: var(--foreground); }
 
+/* The offers and news question */
+.nwa { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; padding: 18px 18px 18px 24px; border: 1px solid var(--border); border-radius: 28px; background: #fff; }
+.nwa > p { flex: 1 1 280px; font-size: 15px; line-height: 1.45; color: var(--muted-foreground); } .nwa > p:not(.nwa-done) strong { display: block; font-size: 17px; letter-spacing: -0.015em; } .nwa strong { font-weight: 640; color: var(--foreground); }
+.nwa > div { display: flex; align-items: center; gap: 6px; } .nwa button:disabled { opacity: .5; }
+.nwa-yes { height: 48px; padding: 0 24px; border-radius: 99px; background: var(--foreground); color: var(--background); font-size: 15px; font-weight: 600; white-space: nowrap; transition: background 160ms; } .nwa-yes:not(:disabled):hover { background: oklch(0.3 0 0); }
+.nwa-no { height: 48px; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--muted-foreground); } .nwa-no:hover { color: var(--foreground); }
+.nwa .nwa-done { display: flex; align-items: center; gap: 12px; } .nwa-done i { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--foreground); color: var(--background); } .nwa-done svg { width: 15px; height: 15px; }
+.nwa-float { position: fixed; z-index: 45; left: 20px; bottom: 20px; width: min(400px, calc(100vw - 40px)); animation: nwa-in .35s cubic-bezier(.2,.8,.2,1) both; } .nwa-float .nwa { border-radius: 26px; padding: 22px; box-shadow: 0 18px 50px oklch(0 0 0 / .16); } .nwa-float .nwa > p { flex-basis: 100%; } .nwa-float .nwa > div { width: 100%; } .nwa-float .nwa-yes { flex: 1; }
+@keyframes nwa-in { from { opacity: 0; transform: translateY(14px); } } @media (prefers-reduced-motion: reduce) { .nwa-float { animation: none; } }
+@media (max-width: 640px) { .nwa-float { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; } }
+@media (max-width: 640px) { .nwa { padding: 20px; } .nwa > p { flex-basis: 100%; } .nwa > div { width: 100%; } .nwa-yes { flex: 1; } }
+
 .dbx-switch { display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: color-mix(in oklab, var(--foreground) 6%, var(--cs-stage)); }
 .dbx-switch button { height: 34px; padding: 0 14px; border-radius: 99px; font-size: 13.5px; font-weight: 600; white-space: nowrap; color: var(--muted-foreground); transition: background 160ms, color 160ms; } .dbx-switch button:hover { color: var(--foreground); }
 .dbx-switch button[aria-pressed=true] { background: var(--card); color: var(--foreground); box-shadow: 0 1px 4px oklch(0 0 0 / .1); }

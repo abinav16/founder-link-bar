@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { NewsAskCard } from "@/components/email/NewsAsk";
 import { EmailChoices } from "@/components/email/EmailChoices";
 import { NO_EMAILS, type EmailPreferences, type EmailTopic } from "@/lib/email-preferences";
 import { unsubscribePost } from "@/lib/unsubscribe-request";
@@ -11,6 +12,8 @@ const description = "Choose which emails you get from StartupBar.";
 
 export const Route = createFileRoute("/u/$token")({
   ssr: false,
+  // The weekly email links here with ?news=1. Opening it only asks; mail scanners open links too.
+  validateSearch: (s: Record<string, unknown>): { news?: 1 } => (s.news ? { news: 1 } : {}),
   // Gmail and Apple Mail press "unsubscribe" by posting to the link itself.
   server: { handlers: { POST: ({ request, params }) => unsubscribePost(request, params.token, {}) } },
   head: () => ({
@@ -38,6 +41,8 @@ const REASONS = [
 
 function EmailLinkPage() {
   const { token } = Route.useParams();
+  const { news } = Route.useSearch();
+  const [newsReply, setNewsReply] = useState<"yes" | "no" | null>(null);
   const endpoint = `/api/public/unsubscribe?token=${encodeURIComponent(token)}`;
   const [prefs, setPrefs] = useState<EmailPreferences | null>(null);
   const [problem, setProblem] = useState<"invalid" | "network" | null>(null);
@@ -61,7 +66,7 @@ function EmailLinkPage() {
 
   const post = (body: object) => fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
-  async function save(what: EmailTopic | "all", shown: EmailPreferences, body: object) {
+  async function save(what: EmailTopic | "all", shown: EmailPreferences, body: object): Promise<boolean> {
     const before = prefs;
     setSaving(what); setPrefs(shown); setNotice("");
     try {
@@ -70,10 +75,17 @@ function EmailLinkPage() {
       setPrefs((await res.json()) as EmailPreferences);
       setJustStopped(what === "all"); setThanked(false); setWriting(false); setDetails("");
       setNotice(what === "all" ? "Done. You’re unsubscribed from all of these." : "Saved.");
+      return true;
     } catch {
       setPrefs(before);
       setNotice("That didn’t save. Please try again.");
+      return false;
     } finally { setSaving(null); }
+  }
+
+  async function answerNews(yes: boolean) {
+    if (!prefs) return;
+    if (await save("news", { ...prefs, choices: { ...prefs.choices, news: yes } }, { action: "set", topic: "news", on: yes })) setNewsReply(yes ? "yes" : "no");
   }
 
   async function sendReason(reason: string) {
@@ -99,6 +111,9 @@ function EmailLinkPage() {
           <div aria-label="Loading your emails" className="h-[380px] animate-pulse rounded-3xl bg-[oklch(0.955_0.004_250)]" />
         ) : (
           <>
+            {news && prefs.status === "active" && newsReply !== "no" && (newsReply === "yes" ? prefs.choices.news : saving === "news" || !prefs.choices.news) && (
+              <div className="mb-10"><NewsAskCard said={newsReply} busy={saving !== null} onAnswer={(yes) => void answerNews(yes)} /></div>
+            )}
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Your emails from us</h1>
             <p className="mb-8 mt-3 text-base leading-relaxed text-muted-foreground">Keep what’s useful for <span className="break-all font-medium text-foreground">{prefs.email}</span> and switch off the rest.</p>
             <div className="rounded-[28px] bg-[oklch(0.955_0.004_250)] p-3 sm:rounded-[32px] sm:p-5"><EmailChoices

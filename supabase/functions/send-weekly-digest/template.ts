@@ -31,7 +31,13 @@ export function startupLogo(logoUrl: string | null, websiteUrl: string): string 
   } catch { return "https://startupbar.co/favicon.png"; }
 }
 
-export function shell(firstName: string, intro: string, sections: string, unsubUrl: string, firstVerified = false): string {
+/** One quiet line, only for people who never answered. The link opens a page that asks; it changes nothing by itself. */
+export function newsLine(choice: { news: boolean; news_opted_out_at: string | null } | null, unsubUrl: string): string {
+  if (choice?.news || choice?.news_opted_out_at) return "";
+  return `<p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:${theme.muted};">Want offers and news from us too? <a href="${escapeHtml(unsubUrl)}?news=1" style="color:${theme.foreground};font-weight:600;text-decoration:underline;">Yes, send me offers</a></p>`;
+}
+
+export function shell(firstName: string, intro: string, sections: string, unsubUrl: string, firstVerified = false, news = ""): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -58,6 +64,7 @@ export function shell(firstName: string, intro: string, sections: string, unsubU
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 34px;"><tr><td bgcolor="${theme.foreground}" style="background:${theme.foreground};border-radius:6px;">
         <a href="https://startupbar.co/dashboard" style="display:inline-block;padding:14px 22px;font-size:14px;line-height:20px;font-weight:600;text-decoration:none;color:${theme.background};">View your dashboard &rarr;</a>
       </td></tr></table>
+      ${news}
       <p style="margin:0 0 24px;font-size:14px;font-weight:600;">Founders helping founders.</p>
       <div style="height:1px;background:${theme.border};margin:0 0 22px;"></div>
       <p style="margin:0 0 8px;font-size:12px;line-height:1.7;color:${theme.muted};">You're receiving weekly stats for your startups on StartupBar.</p>

@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { escapeHtml, shell, section } from "./template.ts";
+import { escapeHtml, shell, section, newsLine } from "./template.ts";
 import { FROM } from "./delivery.ts";
 import { getOrCreateUnsubToken } from "./unsubscribe.ts";
 import { pauseMissingBars } from "./pause.ts";
@@ -281,7 +281,7 @@ serve(async (req) => {
         const unsubUrl = `https://startupbar.co/u/${token}`;
         // Recheck suppression and account eligibility immediately before delivery.
         const { data: suppressionNow, error: suppressionNowError } = await admin.from('suppressed_emails').select('id').eq('email',email).maybeSingle();
-        const { data: choiceNow, error: choiceNowError } = await admin.from('email_preferences').select('weekly_stats').eq('email',email).maybeSingle();
+        const { data: choiceNow, error: choiceNowError } = await admin.from('email_preferences').select('weekly_stats, news, news_opted_out_at').eq('email',email).maybeSingle();
         const { data: freshAuth, error: freshAuthError } = await admin.auth.admin.getUserById(userId);
         const freshUser = freshAuth?.user;
         if (suppressionNowError || choiceNowError || freshAuthError) throw new Error('Recipient eligibility unavailable');
@@ -290,7 +290,7 @@ serve(async (req) => {
           skip('suppressed_or_ineligible_at_send'); continue;
         }
         const firstVerified = firstVerifiedIds.length>0;
-        const html = shell(firstName, intro, sections.join("\n"), unsubUrl, firstVerified);
+        const html = shell(firstName, intro, sections.join("\n"), unsubUrl, firstVerified, newsLine(choiceNow, unsubUrl));
         // Keep an ambiguous delivery pending, so a network timeout cannot send
         // another email with a new provider idempotency key on the next run.
         let res: any;

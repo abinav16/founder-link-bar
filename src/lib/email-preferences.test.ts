@@ -32,6 +32,8 @@ function from(table: string) {
 const admin = { from } as never;
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: (t: string) => from(t) } }));
 
+import { shouldAskNews } from "./email-preferences";
+import { newsLine } from "../../supabase/functions/send-weekly-digest/template";
 import { loadEmailPreferences, setEmailTopic, stopAllEmails } from "./email-preferences.server";
 import { unsubscribeGet, unsubscribePost } from "./unsubscribe-request";
 
@@ -45,7 +47,7 @@ beforeEach(() => {
 
 describe("email choices", () => {
   it("starts with news off", async () => {
-    expect(await loadEmailPreferences(admin, " Sara@Example.com ")).toEqual({ email: me, status: "active", choices: { weekly_stats: true, bar_alerts: true, news: false } });
+    expect(await loadEmailPreferences(admin, " Sara@Example.com ")).toEqual({ email: me, status: "active", choices: { weekly_stats: true, bar_alerts: true, news: false }, newsAnswered: false });
   });
   it("records when and where someone said yes to news", async () => {
     expect((await setEmailTopic(admin, me, "news", true, "apply")).choices).toMatchObject({ weekly_stats: true, bar_alerts: true, news: true });
@@ -55,6 +57,18 @@ describe("email choices", () => {
     await setEmailTopic(admin, me, "weekly_stats", false, "account");
     expect(pref()).toMatchObject({ weekly_stats: false, news: false });
     expect(pref()).not.toHaveProperty("news_opted_in_at");
+  });
+  it("asks about news until they answer, then never again", async () => {
+    expect(shouldAskNews(await loadEmailPreferences(admin, me))).toBe(true);
+    await setEmailTopic(admin, me, "weekly_stats", false, "account");
+    expect(shouldAskNews(await loadEmailPreferences(admin, me))).toBe(true);
+    expect(shouldAskNews(await setEmailTopic(admin, me, "news", false, "account"))).toBe(false);
+    expect(pref()).toMatchObject({ news: false, news_opted_out_at: expect.any(String) });
+    expect(shouldAskNews(await setEmailTopic(admin, me, "news", true, "account"))).toBe(false);
+  });
+  it("never asks someone who unsubscribed", async () => {
+    await stopAllEmails(admin, me, {});
+    expect(shouldAskNews(await loadEmailPreferences(admin, me))).toBe(false);
   });
   it("stops everything and forgets the news opt in", async () => {
     await setEmailTopic(admin, me, "news", true, "account");
@@ -71,6 +85,19 @@ describe("email choices", () => {
     expect((await setEmailTopic(admin, me, "news", true, "account")).status).toBe("undeliverable");
     expect(db.suppressed_emails).toHaveLength(1);
     expect(pref()).toBeUndefined();
+  });
+});
+
+describe("the offers line in the weekly email", () => {
+  const url = "https://startupbar.co/u/tok";
+  it("shows only to people who never answered", () => {
+    expect(newsLine(null, url)).toContain(`${url}?news=1`);
+    expect(newsLine({ news: false, news_opted_out_at: null }, url)).toContain("Yes, send me offers");
+    expect(newsLine({ news: true, news_opted_out_at: null }, url)).toBe("");
+    expect(newsLine({ news: false, news_opted_out_at: "2026-12-24" }, url)).toBe("");
+  });
+  it("uses no dashes", () => {
+    expect(newsLine(null, url).replace(/<[^>]+>/g, " ")).not.toMatch(/[-–—]/);
   });
 });
 

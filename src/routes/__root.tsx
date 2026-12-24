@@ -21,6 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { trackPageView } from "@/lib/analytics";
 import { trackSiteVisit } from "@/lib/site-visit";
 import { BackToTop } from "@/components/BackToTop";
+import { NewsAsk } from "@/components/email/NewsAsk";
 import { GoogleOneTap } from "@/components/GoogleOneTap";
 import { startOpenAIMeasurement, measureOpenAIRegistration } from "@/lib/openai-measurement";
 import { isFreshRegistration } from "@/lib/openai-registration";
@@ -216,6 +217,7 @@ function RootComponent() {
       <ChristmasTouch />
       <BackToTop />
       <GoogleOneTap />
+      <NewsAsk />
       <Toaster />
     </QueryClientProvider>
   );
