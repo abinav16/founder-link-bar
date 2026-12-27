@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminBannerReview } from "@/components/AdminBannerReview";
 import { AdminSignInPanel } from "@/components/AdminSignInPanel";
+import { AdminUpdatesPanel } from "@/components/AdminUpdatesPanel";
 import { AdminAttemptsPanel } from "@/components/AdminAttemptsPanel";
 import { checkIsAdmin } from "@/lib/admin-auth.functions";
 import { toast } from "sonner";
@@ -360,6 +361,7 @@ function AdminPage() {
         <AdminSignInPanel />
         <AdminAttemptsPanel />
         <BroadcastPanel />
+        <AdminUpdatesPanel />
         <UnsubReasonsPanel />
        <OrphanPaymentsPanel />
        <RemovedApplicationsPanel />

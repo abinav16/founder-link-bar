@@ -1,8 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 const { client, responses } = vi.hoisted(() => ({ client: { from: vi.fn(), rpc: vi.fn(), upsert: vi.fn() }, responses: [] as unknown[] }));
 vi.mock("../supabase", () => ({ supabaseForUser: () => client }));
 import submitTool from "./submit-startup";
 import type { ToolContext, ToolHandlerResult } from "@lovable.dev/mcp-js";
+
+// Regular prices: pin the clock outside the Christmas offer.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2027, 1, 1)); });
+afterAll(() => { vi.useRealTimers(); });
 
 const input = { name: "QuickDocs", website_url: "https://quickdocs.dev", description: "Instant developer documentation", category: "Developer Tools" as const, submit: false, startup_id: undefined, placement: "top" as const };
 function fields(result: ToolHandlerResult) {
@@ -32,6 +36,14 @@ describe("startup submission handoff", () => {
     const url = new URL(String(result.continue_url));
     expect(url.searchParams.get("resume")).toBe("1");
     expect(url.searchParams.get("sid")).toBe(result.startup_id);
+  });
+  it("reports the same half price it tells people during the Christmas offer", async () => {
+    vi.setSystemTime(new Date(2026, 11, 28));
+    responses.push({ data: [] }, { data: [] }, { error: null }, { count: 2 }, { data: [] });
+    const result = await submitTool.handler(input, context);
+    vi.setSystemTime(new Date(2027, 1, 1));
+    expect(fields(result).listing_fee_usd).toBe(5);
+    expect(JSON.stringify(result.content)).toContain("requires $5.");
   });
   it("prepares the first listing free without submitting it", async () => {
     responses.push({ data: [] }, { data: [] }, { error: null }, { count: 0 }, { data: [] });

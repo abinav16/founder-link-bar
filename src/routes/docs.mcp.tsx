@@ -9,12 +9,12 @@ import { McpClientSetup } from "@/components/McpClientSetup";
 
 export const Route = createFileRoute("/docs/mcp")({
   head: () => ({ meta: [
-    { title: "StartupBar MCP Guide — Setup, OAuth & 12 AI Tools" },
-    { name: "description", content: "Connect Cursor, Windsurf, Claude Desktop or ChatGPT to StartupBar MCP with OAuth. Copy editor configurations and explore 12 startup and analytics tools." },
-    { property: "og:title", content: "StartupBar MCP Guide — Setup, OAuth & 12 AI Tools" },
+    { title: "StartupBar MCP Guide — Setup, OAuth & 13 AI Tools" },
+    { name: "description", content: "Connect Cursor, Windsurf, Claude Desktop or ChatGPT to StartupBar MCP with OAuth. Copy editor configurations and explore 13 startup and analytics tools." },
+    { property: "og:title", content: "StartupBar MCP Guide — Setup, OAuth & 13 AI Tools" },
     { property: "og:description", content: "Connect an AI assistant to your founder workspace with the MCP setup guide, complete tool reference, permissions and troubleshooting." },
     { property: "og:url", content: "https://startupbar.co/docs/mcp" },
-    { name: "twitter:title", content: "StartupBar MCP Guide — Setup, OAuth & 12 AI Tools" },
+    { name: "twitter:title", content: "StartupBar MCP Guide — Setup, OAuth & 13 AI Tools" },
     { name: "twitter:description", content: "OAuth connection instructions, startup management, analytics and the complete 12-tool MCP reference." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
   ], links: [{ rel: "canonical", href: "https://startupbar.co/docs/mcp" }], scripts: [{
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/docs/mcp")({
         "@type": "TechArticle",
         "@id": "https://startupbar.co/docs/mcp#guide",
         url: "https://startupbar.co/docs/mcp",
-        headline: "StartupBar MCP Guide — Setup, OAuth & 12 AI Tools",
+        headline: "StartupBar MCP Guide — Setup, OAuth & 13 AI Tools",
         description: "OAuth connection instructions, the complete StartupBar MCP tool reference, founder workflows, permissions and troubleshooting.",
         inLanguage: "en",
         author: { "@type": "Organization", name: "StartupBar", url: "https://startupbar.co" },
@@ -59,7 +59,7 @@ function McpDocumentation() {
     <main className="mcp-docs-shell">
       <aside className="mcp-docs-sidebar"><Link to="/docs/mcp" className="mcp-docs-mark"><PlugZap size={19} /> MCP DOCUMENTATION</Link><nav aria-label="Documentation contents">{contents.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav><div className="mcp-docs-sidebar-note"><LockKeyhole size={18} /><strong>Your account. Your control.</strong><p>OAuth sign-in. Owner-only private data. No API key to paste.</p></div></aside>
       <article className="mcp-docs-content">
-        <header className="mcp-docs-intro"><span className="mcp-docs-eyebrow"><BookOpen size={16} /> FOUNDER TOOLKIT / MCP</span><h1>StartupBar MCP</h1><p className="mcp-docs-lead">Your founder workspace,<br />one conversation away.</p><p>Connect an AI assistant to your startups, traffic and campaigns. Find your next milestone, understand what’s working, and manage your listings without jumping between pages.</p><div className="mcp-docs-facts"><span><PlugZap size={16} /> Streamable HTTP</span><span><ShieldCheck size={16} /> OAuth protected</span><span><Terminal size={16} /> 12 documented tools</span></div></header>
+        <header className="mcp-docs-intro"><span className="mcp-docs-eyebrow"><BookOpen size={16} /> FOUNDER TOOLKIT / MCP</span><h1>StartupBar MCP</h1><p className="mcp-docs-lead">Your founder workspace,<br />one conversation away.</p><p>Connect an AI assistant to your startups, traffic and campaigns. Find your next milestone, understand what’s working, and manage your listings without jumping between pages.</p><div className="mcp-docs-facts"><span><PlugZap size={16} /> Streamable HTTP</span><span><ShieldCheck size={16} /> OAuth protected</span><span><Terminal size={16} /> 13 documented tools</span></div></header>
         <div className="mcp-docs-flow" aria-label="An assistant connects through OAuth to your StartupBar account"><div><Terminal /><strong>Your assistant</strong><span>Your request</span></div><ArrowRight /><div><ShieldCheck /><strong>You authorize</strong><span>Secure account sign-in</span></div><ArrowRight /><div><ChartNoAxesCombined /><strong>Your StartupBar</strong><span>Real listings & performance</span></div></div>
         <section id="connect" className="mcp-docs-section"><span className="mcp-docs-eyebrow">01 / GET CONNECTED</span><h2>One address. Your own account.</h2><p>MCP (Model Context Protocol) is a standard that lets assistants call StartupBar’s tools directly, rather than guessing from website text. Use a client that supports remote MCP over Streamable HTTP with OAuth sign-in.</p><div className="mcp-endpoint"><div><span>SERVER URL</span><code>{MCP_ENDPOINT}</code></div><Button variant="outline" size="icon" onClick={copyEndpoint} aria-label={copied ? "Endpoint copied" : "Copy MCP endpoint"} title="Copy server URL">{copied ? <Check /> : <Copy />}</Button></div>{copyError && <p role="alert">Copy isn’t available in this browser. Select the address above and copy it manually.</p>}<span className="sr-only" role="status">{copied ? "MCP endpoint copied" : ""}</span>
           <ol className="mcp-docs-steps"><li><span>1</span><div><h3>Add a remote MCP connection</h3><p>Open your assistant’s integrations or MCP connections and choose a custom remote server. Names and availability differ between clients and plans.</p></div></li><li><span>2</span><div><h3>Paste the server URL</h3><p>Use the address above and choose OAuth if asked. Do not paste a password, browser session token or secret key into the assistant.</p></div></li><li><span>3</span><div><h3>Sign in and approve</h3><p>Complete StartupBar sign-in and review the requesting client on the consent screen. Approve only a client you trust; denying leaves it disconnected.</p></div></li><li><span>4</span><div><h3>Start with your startups</h3><p>Ask “List my startups on StartupBar.” The assistant should call <code>list_my_startups</code> and use the returned startup IDs for later requests.</p></div></li></ol>

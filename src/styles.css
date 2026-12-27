@@ -2802,6 +2802,7 @@ a.lb-side-row:hover span:nth-child(2) { text-decoration: underline; text-underli
 .au-side { display: flex; flex-direction: column; padding: 24px 32px 12px; }
 .au-form { width: 100%; max-width: 400px; margin: auto; animation: au-in .4s cubic-bezier(.2,.8,.2,1) both; }
 .au-form h1 { font-size: 44px; font-weight: 660; line-height: 1.05; letter-spacing: -0.045em; }
+.au-form h1.is-long { font-size: 36px; line-height: 1.1; text-wrap: balance; }
 .au-sub { margin-top: 12px; color: oklch(0.45 0 0); font-size: 16px; line-height: 1.5; }
 .au-google, .au-submit { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 56px; border-radius: 99px; font-size: 16px; font-weight: 600; transition: background-color .18s, border-color .18s, transform .12s; }
 .au-google { margin-top: 30px; border: 1px solid oklch(0.87 0 0); background: #fff; } .au-google:hover:not(:disabled) { border-color: oklch(0.15 0 0); }

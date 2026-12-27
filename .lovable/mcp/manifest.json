@@ -13,7 +13,7 @@
   "mcp": {
     "server": {
       "name": "startupbar",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "title": "StartupBAR"
     },
     "tools": [
@@ -491,7 +491,7 @@
                 500,
                 1000
               ],
-              "description": "One-time pack: 100/$49, 250/$99, 500/$179 or 1000/$299 USD."
+              "description": "One-time pack of 100, 250, 500 or 1000 clicks. Read today's prices with get_offers_and_updates."
             }
           },
           "required": [
@@ -500,6 +500,23 @@
           ],
           "additionalProperties": false,
           "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_offers_and_updates",
+        "title": "Offers and updates",
+        "description": "Read StartupBar's current offer, today's prices next to the regular ones, and recent product updates. Use it when the user asks about prices, discounts, offers, Supporter or what is new. Do not bring up offers the user did not ask about.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
         },
         "outputSchema": null
       }

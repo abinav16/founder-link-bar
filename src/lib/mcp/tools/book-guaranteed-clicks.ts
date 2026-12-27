@@ -9,7 +9,7 @@ export default defineTool({
   description: "Create a one-time Guaranteed Clicks checkout link for your approved startup. You must open the secure link and pay yourself; no charge or delivery is triggered by this tool.",
   inputSchema: {
     startup_id: z.string().uuid().describe("Approved startup ID from list_my_startups."),
-    clicks: z.union([z.literal(100), z.literal(250), z.literal(500), z.literal(1000)]).describe("One-time pack: 100/$49, 250/$99, 500/$179 or 1000/$299 USD."),
+    clicks: z.union([z.literal(100), z.literal(250), z.literal(500), z.literal(1000)]).describe("One-time pack of 100, 250, 500 or 1000 clicks. Read today's prices with get_offers_and_updates."),
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   handler: async ({ startup_id, clicks }, ctx) => {

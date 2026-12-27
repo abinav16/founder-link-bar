@@ -37,6 +37,8 @@ Rejected: sites that are not live yet, parked or placeholder pages, adult conten
 
 ## Pricing
 
+Christmas offer: 50% off through 1 January 2027 (UTC), applied automatically at checkout, on extra listings, Guaranteed Clicks, banners, newsletter sponsorship and the first Supporter year. The prices below are the regular ones.
+
 - Joining the network and listing one startup is free.
 - Additional listings beyond your first cost $9.99 USD once per listing; prepaid credits and resubmissions are not charged again.
 - Guaranteed Clicks packs are one-time purchases: 100 clicks for $49, 250 for $99, 500 for $179, or 1,000 for $299. Only bot-filtered clicks count; delivery starts after approval and continues until the pack is delivered.
@@ -73,13 +75,13 @@ Eligible referrals have a 30-day attribution window. Browser referral storage an
 - [Advertise](/advertise): Compare banner ads, Gold click packs and Sunday newsletter sponsorships.
 - [Pricing](/pricing): Free first listing, $9.99 additional listings, one-time click packs and annual Supporter membership.
 - [FAQ](/faq): Answers on getting started, widget install, membership and approval, billing, click packs, sponsorships, traffic and delivery.
-- [MCP documentation](/docs/mcp): OAuth connection instructions, the latest 12-tool reference, example requests, safety and troubleshooting.
+- [MCP documentation](/docs/mcp): OAuth connection instructions, the latest 13-tool reference, example requests, safety and troubleshooting.
 - [Privacy Policy](/privacy): How StartupBar collects, uses, and protects founder and visitor data.
 - [Terms of Service](/terms): Rules for participating in the traffic exchange, paid sponsorships, assistant access, billing, and acceptable use.
 
 ## Assistant access
 
-The protected MCP address is https://startupbar.co/mcp. Use remote Streamable HTTP and OAuth; do not paste browser-session tokens or private keys. The latest documented revision includes list_my_startups, search_startups, submit_startup, get_startup_performance, get_leaderboard, get_leaderboard_standing, edit_startup, remove_startup, check_startup_installation, get_campaign_status compare_startup_performance and book_guaranteed_clicks. External access to this revision requires publication and client discovery; a generated tool catalog is not deployment proof.
+The protected MCP address is https://startupbar.co/mcp. Use remote Streamable HTTP and OAuth; do not paste browser-session tokens or private keys. The latest documented revision includes list_my_startups, search_startups, submit_startup, get_startup_performance, get_leaderboard, get_leaderboard_standing, edit_startup, remove_startup, check_startup_installation, get_campaign_status, compare_startup_performance, book_guaranteed_clicks and get_offers_and_updates. External access to this revision requires publication and client discovery; a generated tool catalog is not deployment proof.
 
 Private operations use the connected founder's account permissions. Startup submission is draft-first and requires installation and existing listing-payment eligibility, never automatic approval. Approved text edits wait for review while current text stays live. Removal returns an Account confirmation link and never deletes directly or cancels billing. Performance comparisons exclude today's incomplete UTC day. Campaign status reads delivery and booking state. book_guaranteed_clicks creates a secure one-time checkout link for an approved owned startup; the founder must review and pay personally, and verified payment is required before delivery. Tools cannot pay, send emails or submit bids. Browser tools on Network and Leaderboard read the current view; Account can open the existing human removal confirmation. The campaign studio at /advertise/new, dashboard and account require sign-in and are not public search landing pages.
 

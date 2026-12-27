@@ -1,5 +1,5 @@
 import { SiteHeader } from "@/components/SiteHeader";
-import { oauthReturnPath } from "@/lib/oauth-return-path";
+import { isAssistantConnect, oauthReturnPath } from "@/lib/oauth-return-path";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +34,12 @@ const TITLES = {
   forgot: ["Reset password", "Enter your email and we'll send you a link to set a new one."],
   code: ["Check your email", ""],
 } as const;
+/** Someone who came from Claude or another assistant only wants to finish connecting it. */
+const CONNECT_TITLES = {
+  ...TITLES,
+  signin: ["Connect StartupBar to your AI assistant", "Continue with Google or your email. New here? We’ll make your free account, then take you straight back."],
+  signup: ["Create your free account", "Then we’ll take you straight back to connect your assistant."],
+} as const;
 const RESEND_SECONDS = 60;
 
 function AuthPage() {
@@ -49,6 +55,7 @@ function AuthPage() {
   const [byCode, setByCode] = useState(false);
   const [code, setCode] = useState("");
   const [wait, setWait] = useState(0);
+  const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -67,6 +74,9 @@ function AuthPage() {
   }
 
   useEffect(() => { supabase.auth.getUser().then(({ data }) => { if (data.user) navigate({ to: consumeNext() }); }); }, [navigate]);
+
+  // One emailed code both signs in and creates an account, so new people have nothing to choose.
+  useEffect(() => { if (isAssistantConnect(returnPath())) { setConnecting(true); setByCode(true); } }, []);
 
   // A reset link that is too old, or was already used, lands here.
   useEffect(() => {
@@ -124,6 +134,7 @@ function AuthPage() {
     finally { setLoading(false); }
   }
 
+  const titles = connecting ? CONNECT_TITLES : TITLES;
   const submitLabel = mode === "code" ? "Continue"
     : mode === "forgot" ? (resetSentTo ? "Send it again" : "Send reset link")
     : byCode ? "Email me a code"
@@ -131,12 +142,12 @@ function AuthPage() {
 
   return (
     <div>
-      <SiteHeader />
+      <SiteHeader hideJoin={connecting} />
       <div className="au">
         <main className="au-side">
           <div className="au-form" key={mode}>
-            <h1>{TITLES[mode][0]}</h1>
-            <p className="au-sub">{mode === "code" ? <>We sent a code to <strong>{email}</strong>. Enter it here, or tap the button in the email.</> : TITLES[mode][1]}</p>
+            <h1 className={connecting && mode === "signin" ? "is-long" : undefined}>{titles[mode][0]}</h1>
+            <p className="au-sub">{mode === "code" ? <>We sent a code to <strong>{email}</strong>. Enter it here, or tap the button in the email.</> : titles[mode][1]}</p>
 
             {sentTo && mode === "signin" && (
               <p className="au-sent" role="status"><MailCheck aria-hidden="true" /><span>We sent a link to <strong>{sentTo}</strong>. Open it to finish creating your account.</span></p>
@@ -206,7 +217,7 @@ function AuthPage() {
                 <button type="button" onClick={() => setMode("signin")}><ArrowLeft aria-hidden="true" />Change email</button>
                 <button type="button" onClick={resend} disabled={wait > 0 || loading}>{wait > 0 ? `Send again in ${wait}s` : "Send again"}</button>
               </div>
-            ) : (
+            ) : connecting && byCode && mode === "signin" ? null : (
               <p className="au-switch">
                 {mode === "signin" ? "New to StartupBar?" : mode === "signup" ? "Already have an account?" : "Remembered it?"}{" "}
                 <button type="button" onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>{mode === "signin" ? "Create an account" : "Sign in"}</button>

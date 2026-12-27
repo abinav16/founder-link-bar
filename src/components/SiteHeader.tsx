@@ -32,7 +32,8 @@ function AdvertiseCards({ onPick }: { onPick: () => void }) {
   );
 }
 
-export function SiteHeader({ children }: { children?: ReactNode }) {
+/** hideJoin: on a page that already signs people in, "Join free" would only lead them away. */
+export function SiteHeader({ children, hideJoin = false }: { children?: ReactNode; hideJoin?: boolean }) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -149,7 +150,7 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
                 <Link to="/dashboard" className="sh-cta">Dashboard</Link>
               </>
             )}
-            {authed === false && (
+            {authed === false && !hideJoin && (
               <>
                 <Link to="/auth" className="sh-signin">Sign in</Link>
                 <Link to="/apply" className="sh-cta">Join free</Link>
@@ -172,7 +173,7 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
                   <Link to="/account" onClick={closeAll}><Settings aria-hidden="true" />Account</Link>
                   <button type="button" onClick={signOut}><LogOut aria-hidden="true" />Sign out</button>
                 </>
-              ) : <Link to="/auth" onClick={closeAll}>Sign in</Link>}
+              ) : !hideJoin && <Link to="/auth" onClick={closeAll}>Sign in</Link>}
             </div>
           </nav>
         )}
