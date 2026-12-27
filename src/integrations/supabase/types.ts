@@ -892,6 +892,34 @@ export type Database = {
         }
         Relationships: []
       }
+      product_updates: {
+        Row: {
+          created_at: string
+          detail: string
+          id: string
+          published_on: string
+          title: string
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          detail: string
+          id?: string
+          published_on?: string
+          title: string
+          url?: string | null
+        }
+        Update: {
+          created_at?: string
+          detail?: string
+          id?: string
+          published_on?: string
+          title?: string
+          url?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

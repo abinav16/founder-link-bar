@@ -176,6 +176,13 @@
       "when": 1797950163259,
       "tag": "0024_admin_access_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798349163713,
+      "tag": "0025_product_updates",
+      "breakpoints": true
     }
   ]
 }
