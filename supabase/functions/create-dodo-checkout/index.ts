@@ -525,7 +525,8 @@ serve(async (req) => {
           payment_link: true,
           product_id: productId,
           quantity: 1,
-          ...(kind === "supporter" ? { trial_period_days: 7 } : {}),
+          // 0 overrides any trial still set on the Dodo product: the first year is charged now.
+          ...(kind === "supporter" ? { trial_period_days: 0 } : {}),
           return_url: finalReturnUrl,
           metadata,
         }

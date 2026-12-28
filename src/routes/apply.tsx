@@ -1,10 +1,11 @@
 import { SiteHeader } from "@/components/SiteHeader";
-import { ADDITIONAL_LISTING_PRICE_USD, LISTING_REFUND_DAYS, offerUsd, supporterAfterTrial, usd } from "@/lib/checkout-plans";
+import { ADDITIONAL_LISTING_PRICE_USD, LISTING_REFUND_DAYS, offerUsd, supporterYearly, usd } from "@/lib/checkout-plans";
 import { OfferPrice } from "@/components/ClickPrice";
 import { Button } from "@/components/ui/button";
 import { StartupCategorySelect } from "@/components/StartupCategorySelect";
 import { STARTUP_CATEGORIES, isStartupCategory } from "@/lib/startup-categories";
-import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
+import { SUPPORTER_PRICE_USD } from "@/lib/supporter";
+import { supporterReturn } from "@/lib/supporter-return";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -748,9 +749,13 @@ function Apply() {
     if (typeof window === "undefined" || !authed || supporterHandled.current) return;
     const p = new URLSearchParams(window.location.search);
     if (p.get("supporter") !== "1") return;
-    const subId = p.get("subscription_id") ?? "";
+    const { subscriptionId: subId, failed } = supporterReturn(p);
     supporterHandled.current = true;
     window.history.replaceState({}, "", "/apply");
+    if (failed) {
+      toast.error("Your payment didn't go through.", { description: "Nothing was submitted. Your details are saved, so you can try again or use another card.", duration: 12000 });
+      return;
+    }
     if (!subId) return;
     if (!name.trim() || !url.trim() || !desc.trim()) {
       setPaidNeedsForm(true);
@@ -1295,11 +1300,10 @@ function Apply() {
             const label = verifyingPayment ? "Verifying payment…"
               : loading ? "Submitting…"
               : paymentLoading ? "Opening secure checkout…"
-              : isSupporter ? `Start ${SUPPORTER_TRIAL_DAYS}-day free trial`
-              : payNow ? "Pay & submit"
+              : isSupporter || payNow ? "Pay & submit"
               : "Submit application";
             const footnote = isSupporter
-              ? `${SUPPORTER_TRIAL_DAYS} days free, then ${supporterAfterTrial(SUPPORTER_PRICE_USD)} including tax. Card required. Cancel before the trial ends to avoid a charge.`
+              ? `${supporterYearly(SUPPORTER_PRICE_USD)} including tax. Secure checkout by Dodo Payments. Cancel renewal anytime.`
               : payNow ? `Secure checkout by Dodo Payments. ${addOns ? "Boosts start when we approve your listing. " : ""}${listing === "additional" ? `Not live within ${LISTING_REFUND_DAYS} days? Email us for a full refund of the listing fee.` : ""}`
               : verified ? "Your bar is live. We review every startup within 24 hours."
               : "You can submit now. You go live once the code is on your site.";

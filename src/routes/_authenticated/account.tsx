@@ -1,9 +1,10 @@
 import { StartupCategorySelect } from "@/components/StartupCategorySelect";
 import { OfferPrice, XmasTag } from "@/components/ClickPrice";
-import { supporterAfterTrial, usd } from "@/lib/checkout-plans";
+import { offerUsd, supporterYearly, usd } from "@/lib/checkout-plans";
 import { getNextSupporterPayment } from "@/lib/supporter-payment.functions";
 import { isStartupCategory } from "@/lib/startup-categories";
-import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
+import { SUPPORTER_PRICE_USD } from "@/lib/supporter";
+import { supporterReturn } from "@/lib/supporter-return";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -123,11 +124,11 @@ function MembershipSection({ startup, onUpdate }: {
         </div>
         <div className="acx-row">
           <button type="button" disabled={busy} onClick={goBarFree} className="dbx-solid">
-            {busy ? "Opening checkout…" : `Start ${SUPPORTER_TRIAL_DAYS}-day free trial`}
+            {busy ? "Opening checkout…" : `Become a Supporter for ${usd(offerUsd(SUPPORTER_PRICE_USD))}`}
           </button>
           <a href="/pricing#supporter" className="dbx-ghost">How it works</a>
         </div>
-        <p className="acx-hint">{SUPPORTER_TRIAL_DAYS} days free, then {supporterAfterTrial(SUPPORTER_PRICE_USD)} including tax. Card required. Cancel before the trial ends to avoid the first charge.</p>
+        <p className="acx-hint">{supporterYearly(SUPPORTER_PRICE_USD)} including tax. Charged today and starts once your payment is confirmed. Cancel renewal anytime.</p>
       </section>
     );
   }
@@ -196,7 +197,7 @@ function MembershipSection({ startup, onUpdate }: {
         {!cancelling && <button type="button" disabled={busy} onClick={cancelRenewal} className="dbx-ghost">Cancel renewal</button>}
         <button type="button" disabled={busy} onClick={switchToWidget} className="dbx-ghost">Switch to the free bar</button>
       </div>
-      <p className="acx-hint">Cancel before your trial ends to avoid the first charge. Access continues until the date above. Paid periods are non-refundable except where required by law.</p>
+      <p className="acx-hint">Cancelling stops the next payment. Access continues until the date above. Paid periods are non-refundable except where required by law.</p>
     </section>
   );
 }
@@ -610,9 +611,13 @@ function AccountPage() {
       // stamp it onto the listing, then refresh the row.
       const params = new URLSearchParams(window.location.search);
       const sid = params.get("sid");
-      const sub = params.get("subscription_id");
+      const { subscriptionId: sub, failed } = supporterReturn(params);
       if (params.get("supporter") === "1" && sid) {
         window.history.replaceState({}, "", "/account");
+        if (failed) {
+          toast.error("Your payment didn't go through.", { description: "Nothing has changed on your listing. You can try again or use another card.", duration: 12000 });
+          return;
+        }
         const t = toast.loading("Confirming your membership…");
         const { data: conf } = await supabase.functions.invoke("create-dodo-checkout", {
           body: { action: "confirm_supporter", subscription_id: sub, startup_id: sid },

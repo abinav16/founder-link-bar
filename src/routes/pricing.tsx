@@ -1,20 +1,20 @@
 import { Button } from "@/components/ui/button";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { ArrowRight, Check, Clock, Crown, DollarSign, Globe, Layers, MousePointerClick, Receipt, Rocket, ShieldCheck, Sparkles } from "lucide-react";
-import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
+import { SUPPORTER_PRICE_USD } from "@/lib/supporter";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { CLICK_PACKS, clickOfferActive, offerUsd, packPriceUsd, packSavingsPct, perClick, supporterAfterTrial, usd, XMAS_OFFER } from "@/lib/checkout-plans";
+import { CLICK_PACKS, clickOfferActive, offerUsd, packPriceUsd, packSavingsPct, perClick, supporterYearly, usd, XMAS_OFFER } from "@/lib/checkout-plans";
 import { ClickPrice, OfferPrice, XmasTag } from "@/components/ClickPrice";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing | StartupBar" },
-      { name: "description", content: "StartupBar pricing: first startup listing free forever, extra listings $9.99 one-time, and Guaranteed Clicks packs from $49 one-time. Supporter: seven days free, then $999/year. Payments processed by Dodo Payments." },
+      { name: "description", content: "StartupBar pricing: first startup listing free forever, extra listings $9.99 one-time, and Guaranteed Clicks packs from $49 one-time. Supporter: $999/year. Payments processed by Dodo Payments." },
       { property: "og:title", content: "Pricing | StartupBar" },
-      { property: "og:description", content: "First listing free. Extra listings $9.99 one-time. Guaranteed Clicks from $49 one-time. Supporter: seven days free, then $999/year, cancel anytime." },
+      { property: "og:description", content: "First listing free. Extra listings $9.99 one-time. Guaranteed Clicks from $49 one-time. Supporter: $999/year, cancel renewal anytime." },
       { property: "og:url", content: "https://startupbar.co/pricing" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -58,7 +58,7 @@ export const Route = createFileRoute("/pricing")({
             {
               "@type": "Offer",
               name: "Supporter membership",
-              description: `${SUPPORTER_TRIAL_DAYS} days free, then $${SUPPORTER_PRICE_USD} USD per year, taxes included.`,
+              description: `$${SUPPORTER_PRICE_USD} USD per year, taxes included.`,
               price: String(SUPPORTER_PRICE_USD),
               priceCurrency: "USD",
               url: "https://startupbar.co/pricing",
@@ -119,7 +119,7 @@ function PricingPage() {
   const plans = [
     { tag: "Start here", name: "First listing", price: "$0", unit: "forever", icon: Rocket, cta: freeCta, items: ["One startup in the network", "Your bar shown on every member site", "Public startup profile", "Impressions and clicks dashboard", "Leaderboard and network listing"] },
     { tag: "More startups", name: "Extra listing", price: <OfferPrice full={9.99} />, unit: "one time, per listing", icon: Layers, cta: extraCta, items: ["Everything in the first listing", "Another startup on the same account", "Paid once, no subscription", "Reviewed before it goes live"] },
-    { tag: "No bar needed", name: "Supporter", price: <OfferPrice full={SUPPORTER_PRICE_USD} />, unit: clickOfferActive() ? `first year after ${SUPPORTER_TRIAL_DAYS} days free, then $${SUPPORTER_PRICE_USD}/year` : `per year after ${SUPPORTER_TRIAL_DAYS} days free`, icon: Crown, gold: true, cta: <Link to="/apply" className="pr-btn">Start free trial <ArrowRight className="size-4" /></Link>, items: ["Nothing shown on your site", "Full listing, profile and dashboard", "Gold highlight with a Supporter tag", "Top share of the network, like our biggest free members", "Extra turns in the bar on startupbar.co", "Cancel during the trial for free"] },
+    { tag: "No bar needed", name: "Supporter", price: <OfferPrice full={SUPPORTER_PRICE_USD} />, unit: clickOfferActive() ? `first year, then $${SUPPORTER_PRICE_USD}/year` : "per year", icon: Crown, gold: true, cta: <Link to="/apply" className="pr-btn">Become a Supporter <ArrowRight className="size-4" /></Link>, items: ["Nothing shown on your site", "Full listing, profile and dashboard", "Gold highlight with a Supporter tag", "Top share of the network, like our biggest free members", "Extra turns in the bar on startupbar.co", "Cancel renewal anytime"] },
   ];
 
   return (
@@ -197,7 +197,7 @@ function PricingPage() {
           <div className="pr-facts">{[
             [ShieldCheck, "Secure checkout", "Payments run through Dodo Payments. We never see your card."],
             [Receipt, "One time payments", "Listings and click packs never renew."],
-            [Clock, `${SUPPORTER_TRIAL_DAYS} day free trial`, `Supporter is free for ${SUPPORTER_TRIAL_DAYS} days, then ${supporterAfterTrial(SUPPORTER_PRICE_USD)}. Cancel anytime.`],
+            [Clock, "Supporter is yearly", `${supporterYearly(SUPPORTER_PRICE_USD)}. Cancel renewal anytime.`],
             [DollarSign, "Prices in USD", "Taxes are calculated and shown at checkout."],
           ].map(([I, t, b]) => { const Icon = I as typeof ShieldCheck; return <div key={t as string} className="pr-fact"><Icon className="size-5" /><strong>{t as string}</strong><p>{b as string}</p></div>; })}</div>
         </section>

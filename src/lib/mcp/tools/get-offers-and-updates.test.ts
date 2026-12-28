@@ -22,6 +22,7 @@ describe("offers and updates", () => {
       expect(data.prices.guaranteed_clicks[0]).toEqual({ clicks: 100, today_usd: 24.5, regular_usd: 49 });
       expect(text).toContain("100 for $24.50");
       expect(text).toContain("$499.50 for your first year, then $999/year");
+      expect(data.prices.supporter).toMatchObject({ first_year: { today_usd: 499.5, regular_usd: 999 }, renewal_usd: 999 });
     }
   });
   it("goes back to regular prices by itself", async () => {

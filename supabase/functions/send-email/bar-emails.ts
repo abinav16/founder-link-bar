@@ -99,17 +99,15 @@ export function readyEmail(s: { name: string; websiteUrl: string }): { subject: 
 
 /**
  * Sent when a Supporter listing is approved. Supporters show no bar, so this
- * never asks for the code; it says what they get instead. A trial end date is
- * passed only while the free week is still running. From 1 December to
- * 6 January it adds snow and a Christmas card; the layout stays the same.
+ * never asks for the code; it says what they get instead. From
+ * 1 December to 6 January it adds snow and a Christmas card; the layout stays the same.
  */
-export function supporterLiveEmail(s: { firstName: string; name: string; startupId: string; slug: string | null; trialEnds: Date | null; now?: Date }): { subject: string; heading: string; bodyHtml: string; topHtml?: string } {
+export function supporterLiveEmail(s: { firstName: string; name: string; startupId: string; slug: string | null; now?: Date }): { subject: string; heading: string; bodyHtml: string; topHtml?: string } {
   const festive = isHolidaySeason(s.now ?? new Date());
   const name = `<strong style="color:#0a0a0a;">${esc(s.name)}</strong>`;
   const li = (title: string, text: string) =>
     `<tr><td style="padding:0 0 14px;font-size:15px;line-height:1.6;color:#27272a;"><strong style="color:#0a0a0a;">${title}</strong><br>${text}</td></tr>`;
   const profile = s.slug ? `https://startupbar.co/startup/${encodeURIComponent(s.slug)}` : `https://startupbar.co/dashboard?startup=${s.startupId}`;
-  const when = s.trialEnds?.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
   return {
     subject: `${s.name} is live, and you are our Supporter`,
     heading: "You're live.",
@@ -124,12 +122,9 @@ export function supporterLiveEmail(s: { firstName: string; name: string; startup
         li("A Supporter tag", "Your listing is highlighted so people know you back the network."),
         li("Your full listing and dashboard", "Your profile page, plus views and clicks as they come in. These fill in by themselves."),
         li("Your visitor map, if you want it", `Add one small tracking line from <a href="https://startupbar.co/dashboard?startup=${s.startupId}" style="color:#0a0a0a;">your dashboard</a> to see where your visitors come from. It shows nothing on your site and is completely optional.`),
-        li("A spot in our weekly email", when
-          ? `Once your free week ends and your first year starts, ${esc(s.name)} is featured in our weekly email to founders that same week.`
-          : `${esc(s.name)} is featured in our weekly email to founders this week.`),
+        li("A spot in our weekly email", `${esc(s.name)} is featured in our weekly email to founders this week.`),
       ].join("")}</table>`,
       button(profile, "See your listing"),
-      when ? p(`Your free week runs until ${when}. If it is not right for you, you can cancel from your account before then and you will not pay anything.`) : "",
       p("And if you ever have a question, just reply. I read every email."),
       festive ? christmasCard(s.name) : "",
     ].join(""),

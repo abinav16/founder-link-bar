@@ -1,7 +1,7 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { BANNER_WEEKLY_CENTS } from "@/lib/banner-ads";
-import { ADDITIONAL_LISTING_PRICE_USD, CLICK_PACKS, NEWSLETTER_PRICE_PER_FOUNDER_USD, XMAS_OFFER, clickOfferActive, offerUsd, perFounderLabel, supporterAfterTrial, usd } from "@/lib/checkout-plans";
-import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
+import { ADDITIONAL_LISTING_PRICE_USD, CLICK_PACKS, NEWSLETTER_PRICE_PER_FOUNDER_USD, XMAS_OFFER, clickOfferActive, offerUsd, perFounderLabel, supporterYearly, usd } from "@/lib/checkout-plans";
+import { SUPPORTER_PRICE_USD } from "@/lib/supporter";
 import { supabaseForUser } from "../supabase";
 
 const now = (full: number) => ({ today_usd: offerUsd(full), regular_usd: full });
@@ -24,7 +24,7 @@ export default defineTool({
       guaranteed_clicks: CLICK_PACKS.map((p) => ({ clicks: p.clicks, ...now(p.priceUsd) })),
       banner_per_week: now(BANNER_WEEKLY_CENTS / 100),
       newsletter_per_founder: { today: perFounderLabel(), regular: `$${NEWSLETTER_PRICE_PER_FOUNDER_USD}` },
-      supporter: { free_trial_days: SUPPORTER_TRIAL_DAYS, after_trial: supporterAfterTrial(SUPPORTER_PRICE_USD), note: "Listed across the network with no bar needed on your site" },
+      supporter: { first_year: now(SUPPORTER_PRICE_USD), renewal_usd: SUPPORTER_PRICE_USD, note: "Paid yearly with no free trial. Listed across the network with no bar needed on your site" },
     };
     // Added in admin and read live. Prices still answer if this can't load.
     const { data, error } = await supabaseForUser(ctx).from("product_updates").select("title,detail,url,published_on")
@@ -37,7 +37,7 @@ export default defineTool({
       `Guaranteed Clicks, one-time: ${CLICK_PACKS.map((p) => `${p.clicks} for ${usd(offerUsd(p.priceUsd))}`).join(", ")}.`,
       `Banner: ${usd(offerUsd(BANNER_WEEKLY_CENTS / 100))} a week.`,
       `Sunday newsletter: ${perFounderLabel()} per founder on the list.`,
-      `Supporter: ${SUPPORTER_TRIAL_DAYS} days free, then ${supporterAfterTrial(SUPPORTER_PRICE_USD)}.`,
+      `Supporter: ${supporterYearly(SUPPORTER_PRICE_USD)}. No free trial.`,
       "All prices are in USD: https://startupbar.co/pricing",
       "",
       updates.length ? "What's new:" : error ? "Recent updates could not be loaded right now." : "No recent updates.",

@@ -5,8 +5,8 @@ import { TimeWheel } from "@/components/apply/TimeWheel";
 import { trackFunnel } from "@/lib/funnel";
 import { DEFAULT_REMIND_HOURS, remindWhen } from "@/lib/remind-time";
 import { LEAVE_REASONS, type LeaveReason } from "@/lib/sign-in-step";
-import { XMAS_OFFER, clickOfferActive, supporterAfterTrial } from "@/lib/checkout-plans";
-import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
+import { XMAS_OFFER, clickOfferActive, supporterYearly } from "@/lib/checkout-plans";
+import { SUPPORTER_PRICE_USD } from "@/lib/supporter";
 
 type Props = {
   details: { startupId: string; name: string; url: string; desc: string; category: string; placement: "top" | "bottom" };
@@ -48,7 +48,7 @@ export function WhyLeft({ details, noBar, onNoBar, onContinue, onClose }: Props)
           </>
         ) : (
           <>
-            <p><strong>You can join without it</strong><span>No Bar Supporter lists you across the network with nothing on your site. It’s a paid plan, and the first {SUPPORTER_TRIAL_DAYS} days are free.</span></p>
+            <p><strong>You can join without it</strong><span>No Bar Supporter lists you across the network with nothing on your site. It’s a paid plan: {supporterYearly(SUPPORTER_PRICE_USD)}.</span></p>
             <div className="apw-stack">
               <button type="button" className="nwa-yes" onClick={onNoBar}>See No Bar Supporter</button>
               <button type="button" className="nwa-no" onClick={askOffer}>I’d consider it with an offer</button>
@@ -58,7 +58,7 @@ export function WhyLeft({ details, noBar, onNoBar, onContinue, onClose }: Props)
 
         {view === "offer" && (
           <>
-            <p><strong>Good timing, there’s one on now</strong><span>It’s {XMAS_OFFER.pct}% off until 1 January: {supporterAfterTrial(SUPPORTER_PRICE_USD)}. The first {SUPPORTER_TRIAL_DAYS} days are still free.</span></p>
+            <p><strong>Good timing, there’s one on now</strong><span>It’s {XMAS_OFFER.pct}% off until 1 January: {supporterYearly(SUPPORTER_PRICE_USD)}.</span></p>
             <div className="apw-stack">
               <button type="button" className="nwa-yes" onClick={onNoBar}>Take the offer</button>
               <button type="button" className="nwa-no" onClick={() => setView("price")}>Still too much? Name your price</button>

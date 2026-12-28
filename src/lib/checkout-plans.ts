@@ -1,6 +1,7 @@
 // Pricing rules for the /apply plan picker. Pure and browser-safe.
 import { parseNewsletterDate } from "./newsletter-slots";
 import { isChristmasSeason } from "./season";
+import { SUPPORTER_PRICE_USD } from "./supporter";
 
 export type ClickPack = { clicks: number; priceUsd: number; popular?: boolean };
 
@@ -53,8 +54,8 @@ export function packPriceUsd(pack: ClickPack, d = new Date()): number {
   return offerUsd(pack.priceUsd, d);
 }
 
-/** Supporter after the trial: the first year carries the offer, renewals never do. */
-export function supporterAfterTrial(fullYearUsd: number, d = new Date()): string {
+/** Supporter price in words: the first year carries the offer, renewals never do. */
+export function supporterYearly(fullYearUsd: number, d = new Date()): string {
   const first = offerUsd(fullYearUsd, d);
   return first === fullYearUsd ? `${usd(fullYearUsd)}/year` : `${usd(first)} for your first year, then ${usd(fullYearUsd)}/year`;
 }
@@ -100,11 +101,12 @@ export function listingFeeUsd(plan: CheckoutPlan, kind: ListingKind): number {
   return plan.base !== "supporter" && kind === "additional" ? ADDITIONAL_LISTING_PRICE_USD : 0;
 }
 
-/** Total due today (Supporter starts with a free trial, so $0 today). */
+/** Total due today. Supporter is one yearly price with nothing added to it. */
 export function planTotalUsd(plan: CheckoutPlan, recipients: number, kind: ListingKind = "first"): number {
+  if (plan.base === "supporter") return offerUsd(SUPPORTER_PRICE_USD);
   let t = offerUsd(listingFeeUsd(plan, kind));
   if (plan.base === "clicks") { const p = findPack(plan.clicks); t += p ? packPriceUsd(p) : 0; }
-  if (plan.newsletter && plan.base !== "supporter") t += offerUsd(newsletterPriceUsd(recipients));
+  if (plan.newsletter) t += offerUsd(newsletterPriceUsd(recipients));
   return Math.round(t * 100) / 100;
 }
 

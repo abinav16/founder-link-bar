@@ -1,6 +1,6 @@
 import { SiteHeader } from "@/components/SiteHeader";
-import { SUPPORTER_PRICE_USD, SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
-import { supporterAfterTrial } from "@/lib/checkout-plans";
+import { SUPPORTER_PRICE_USD } from "@/lib/supporter";
+import { supporterYearly } from "@/lib/checkout-plans";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
@@ -41,7 +41,7 @@ const FAQS: Faq[] = [
     id: "supporter-tier",
     cat: "Membership & approval",
     q: "Can I be listed without showing the bar on my site?",
-    a: `Yes — that's the Supporter membership: ${SUPPORTER_TRIAL_DAYS} days free, then ${supporterAfterTrial(SUPPORTER_PRICE_USD)} including tax. A card is required. Cancel before the trial ends to avoid the first charge. You pay instead of contributing impressions, and you get the same top share of the network as our biggest free members, shown most on sites where people click, plus extra turns in the bar on startupbar.co. Nothing is rendered on your own site. You keep your listing, profile page, leaderboard presence and dashboard, plus a subtle Supporter badge. It does not buy featured spots or leaderboard position, and it does not promise a number of clicks.`,
+    a: `Yes — that's the Supporter membership: ${supporterYearly(SUPPORTER_PRICE_USD)} including tax, charged when you sign up. Cancel renewal anytime. You pay instead of contributing impressions, and you get the same top share of the network as our biggest free members, shown most on sites where people click, plus extra turns in the bar on startupbar.co. Nothing is rendered on your own site. You keep your listing, profile page, leaderboard presence and dashboard, plus a subtle Supporter badge. It does not buy featured spots or leaderboard position, and it does not promise a number of clicks.`,
   },
   {
     id: "supporter-tracking-code",
@@ -53,7 +53,7 @@ const FAQS: Faq[] = [
     id: "supporter-cancel",
     cat: "Billing",
     q: "Can I cancel the Supporter membership?",
-    a: "Yes, any time from your account. Cancel before your seven-day free trial ends to avoid the first charge. Access lasts until the end of the trial. After the trial, cancelling stops the next renewal; there are no refunds and your paid year keeps running until it ends. You can also switch back to the free bar at any point — install the bar snippet and your paid term simply continues in the background.",
+    a: "Yes, any time from your account. Cancelling stops the next renewal. There are no refunds and your paid year keeps running until it ends. You can also switch back to the free bar at any point — install the bar snippet and your paid term simply continues in the background.",
   },
   {
     id: "how-to-join",

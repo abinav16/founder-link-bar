@@ -703,14 +703,11 @@ serve(async (req) => {
 
     if (type === "startup-approved" && (startup as any).membership_mode === "supporter") {
       // Supporters show no bar, so they get their benefits instead of a "keep the code" line.
-      const until = (startup as any).supporter_until ? new Date((startup as any).supporter_until) : null;
-      const inTrial = !!until && until.getTime() - Date.now() < 8 * 24 * 60 * 60 * 1000 && until.getTime() > Date.now();
       const live = supporterLiveEmail({
         firstName: founderName === "Founder" ? "there" : founderName,
         name: String(name),
         startupId: data.startupId,
         slug: (startup as any).slug ?? null,
-        trialEnds: inTrial ? until : null,
       });
       subject = live.subject;
       html = shell({ heading: live.heading, bodyHtml: live.bodyHtml, topHtml: live.topHtml });

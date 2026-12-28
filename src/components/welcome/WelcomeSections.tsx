@@ -5,7 +5,6 @@ import { CLAUDE_CONNECTOR_URL, ClaudeIcon } from "@/components/McpAnnouncement";
 import { StartupLogo } from "@/components/apply/StartupLogo";
 import { formatUsd, useBidBoard } from "@/lib/bid";
 import { CLICK_PACKS, packPriceUsd, usd } from "@/lib/checkout-plans";
-import { SUPPORTER_TRIAL_DAYS } from "@/lib/supporter";
 import { LogoOrbit, type WelcomeStartup } from "./LogoOrbit";
 
 export function Network({ logo }: { logo?: string }) {
@@ -94,7 +93,7 @@ export function Extras({ startup }: { startup?: WelcomeStartup }) {
         </Link>
         <Link to="/pricing" className="wl-extra is-supporter">
           <h3>Supporter</h3>
-          <p>Stay in the network without showing the bar on your site. Try it free for {SUPPORTER_TRIAL_DAYS} days.</p>
+          <p>Stay in the network without showing the bar on your site. One yearly payment keeps you listed.</p>
           <span className="wl-more">See pricing <ArrowRight /></span>
         </Link>
         <Link to="/advertise" className="wl-extra is-ads">

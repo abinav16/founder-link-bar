@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
-import { supporterTerm } from "../../../../supabase/functions/create-dodo-checkout/supporter-term";
+import { supporterTerm, supporterUnpaid } from "../../../../supabase/functions/create-dodo-checkout/supporter-term";
 import { isPaidSupporterCharge } from "@/lib/supporter-newsletter";
 
 // Dodo Payments uses the standard-webhooks spec:
@@ -149,6 +149,28 @@ export const Route = createFileRoute("/api/public/dodo-webhook")({
           return new Response("ok", { status: 200 });
         }
 
+        // A failed Supporter charge: end the benefits now. They come back by
+        // themselves when Dodo reports the subscription active again.
+        if (subscriptionId && ["subscription.on_hold", "subscription.failed", "payment.failed"].includes(type)) {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const now = new Date().toISOString();
+          const { data: member } = await supabaseAdmin.from("startups").select("id")
+            .eq("supporter_subscription_id", subscriptionId).gt("supporter_until", now).maybeSingle();
+          if (member) {
+            const apiKey = process.env.DODO_PAYMENTS_API_KEY;
+            if (!apiKey) return new Response("Missing live payment configuration", { status: 500 });
+            // Events can arrive late, so go by what Dodo says right now.
+            const live = await fetch(`https://live.dodopayments.com/subscriptions/${encodeURIComponent(subscriptionId)}`, { headers: { Authorization: `Bearer ${apiKey}` } });
+            if (!live.ok) return new Response("Subscription lookup failed", { status: 502 });
+            const { status: liveStatus } = await live.json() as { status?: string };
+            if (supporterUnpaid(liveStatus)) {
+              const { error } = await supabaseAdmin.from("startups").update({ supporter_until: now } as never).eq("id", member.id);
+              if (error) return new Response("Membership update failed", { status: 500 });
+            }
+            return new Response("ok", { status: 200 });
+          }
+        }
+
         // Only act on succeeded payments / active subscriptions.
         const isSucceeded =
           status === "succeeded" ||
@@ -227,7 +249,6 @@ export const Route = createFileRoute("/api/public/dodo-webhook")({
           if (!row) return new Response("ok", { status: 200 });
 
           // Read the current provider state, not stale/retried event dates.
-          // During a free trial this ends in seven days, not one unpaid year.
           const apiKey = process.env.DODO_PAYMENTS_API_KEY;
           if (!apiKey) return new Response("Missing live payment configuration", { status: 500 });
           const subRes = await fetch(`https://live.dodopayments.com/subscriptions/${encodeURIComponent(paymentId)}`, {
@@ -261,7 +282,7 @@ export const Route = createFileRoute("/api/public/dodo-webhook")({
             return new Response("Membership update failed", { status: 500 });
           }
 
-          // Subscription activation also covers the free trial. Only a verified
+          // A subscription can be active before its charge settles. Only a verified
           // live payment for this exact subscription can mint the one-time bonus.
           if (type === "payment.succeeded" || type === "payment.completed") {
             const chargeId = typeof data.payment_id === "string" ? data.payment_id : undefined;
