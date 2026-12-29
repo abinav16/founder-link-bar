@@ -1481,6 +1481,36 @@ export type Database = {
         }
         Relationships: []
       }
+      supporter_card_daily: {
+        Row: {
+          clicks: number
+          day: string
+          startup_id: string
+          views: number
+        }
+        ComputedFields: never
+        Insert: {
+          clicks?: number
+          day?: string
+          startup_id: string
+          views?: number
+        }
+        Update: {
+          clicks?: number
+          day?: string
+          startup_id?: string
+          views?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supporter_card_daily_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       supporter_newsletter_entitlements: {
         Row: {
           amount_cents: number
@@ -2206,6 +2236,10 @@ export type Database = {
           _token_hash: string
         }
         Returns: Json
+      }
+      record_supporter_card: {
+        Args: { _click: boolean; _startup_id: string }
+        Returns: undefined
       }
       set_startup_vouch: {
         Args: { _startup_id: string; _tag: string }

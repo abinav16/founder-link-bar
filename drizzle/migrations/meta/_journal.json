@@ -183,6 +183,20 @@
       "when": 1798349163713,
       "tag": "0025_product_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798557579564,
+      "tag": "0026_supporter_monthly_yearly",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798557598549,
+      "tag": "0027_banner_twenty_a_week",
+      "breakpoints": true
     }
   ]
 }
