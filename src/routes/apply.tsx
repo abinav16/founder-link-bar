@@ -31,7 +31,7 @@ import { InstallOptions } from "@/components/install/InstallOptions";
 import { InstallCheckPanel } from "@/components/install/InstallCheckPanel";
 import { InstallHelp } from "@/components/install/InstallHelp";
 import { AppPhone, StoreMark } from "@/components/AppBits";
-import { SiteOrApp, StoreFields, appDraft, appWebsite, draftLinks, type AppDraft } from "@/components/apply/AppFields";
+import { SiteOrApp, StoreFields, appDraft, appWebsite, draftLinks, switchKind, type AppDraft } from "@/components/apply/AppFields";
 import { STORE_NAME, isAppOnly, parseAppLink, type Store } from "@/lib/app-links";
 import { IDLE_CHECK, barIsLive, runInstallCheck, type InstallCheck } from "@/lib/install-check";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -464,8 +464,16 @@ function Apply() {
   });
   const appOnly = app.only;
   // An app without a website uses its store link as its address everywhere.
-  const setApp = useCallback((next: AppDraft) => { setAppState(next); setUrl((u) => appWebsite(next, u)); }, []);
   const filledName = useRef("");
+  const takeFoundName = useCallback((found: string) => { filledName.current = found; setName(found); }, []);
+  const appId = draftLinks(app)[0]?.id;
+  const setApp = useCallback((next: AppDraft) => {
+    // Another app's icon and filled-in name must not stay behind.
+    const changed = !!appId && draftLinks(next)[0]?.id !== appId;
+    setAppState(changed ? { ...next, icon: "" } : next);
+    if (changed) setName((n) => (n === filledName.current ? "" : n));
+    setUrl((u) => appWebsite(next, u));
+  }, [appId]);
   const appFound = useCallback((found: { name: string; icon: string }) => {
     setAppState((a) => ({ ...a, icon: found.icon }));
     setName((n) => (n.trim() && n !== filledName.current ? n : (filledName.current = found.name.slice(0, 60))));
@@ -481,6 +489,19 @@ function Apply() {
     if (typeof window === "undefined") return "top";
     try { return JSON.parse(readRawDraft() ?? "{}")?.placement === "bottom" ? "bottom" : "top"; } catch { return "top"; }
   });
+  // A website and an app are different listings, so each keeps its own details.
+  // While editing a listing they are the same one, so nothing is put away.
+  function changeKind(only: boolean) {
+    if (only === app.only) return;
+    if (resubmitId) { setApp({ ...app, only }); return; }
+    const { app: next, details } = switchKind(app, only, { name, url, desc, category, quote });
+    setAppState(next);
+    setName(details.name);
+    setUrl(details.url);
+    setDesc(details.desc);
+    setCategory(isStartupCategory(details.category) ? details.category : "");
+    setQuote(details.quote);
+  }
   const saveTracking = useServerFn(saveSignupTracking);
   const checkNewsletterDates = useServerFn(getNewsletterBookedDates);
   const [tracking, setTracking] = useState<SignupTrackingDraft>(() => {
@@ -1180,9 +1201,9 @@ function Apply() {
                   {authed === false && (
                     <p className="ap-signin">Already have an account? <button type="button" onClick={openSignIn}>Sign in</button></p>
                   )}
-                  <SiteOrApp only={appOnly} onChange={(only) => setApp({ ...app, only })} />
+                  <SiteOrApp only={appOnly} onChange={changeKind} />
                   <div className="ap-fields">
-                    {appOnly && <StoreFields app={app} onChange={setApp} onFound={appFound} />}
+                    {appOnly && <StoreFields app={app} name={name} onName={takeFoundName} onChange={setApp} onFound={appFound} />}
                     <Field label="Name" htmlFor="ap-name">
                       <input id="ap-name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder={appOnly ? "Your app name" : "Your startup name"} />
                     </Field>
@@ -1199,7 +1220,7 @@ function Apply() {
                         placeholder="yourstartup.com"
                       />
                     </Field>}
-                    {!appOnly && <StoreFields app={app} onChange={setApp} onFound={appFound} />}
+                    {!appOnly && <StoreFields app={app} name={name} onName={takeFoundName} onChange={setApp} onFound={appFound} />}
                     <Field label="Category" htmlFor="ap-category">
                       <StartupCategorySelect id="ap-category" value={category} onChange={setCategory} />
                     </Field>

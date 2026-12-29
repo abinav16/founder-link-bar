@@ -6,20 +6,35 @@ import { StartupFavicon } from "@/components/StartupFavicon";
 import { getAppDetails } from "@/lib/app-details.functions";
 import { STORE_NAME, isAppOnly, parseAppLink, storeNames, type AppLink, type Store } from "@/lib/app-links";
 
-/** What Apply knows about the app: both store links as typed, and the icon we found. */
-export interface AppDraft { only: boolean; apple: string; google: string; icon: string }
+/** Everything typed for a website, or for an app. Each choice keeps its own. */
+export interface KindDetails { name: string; url: string; desc: string; category: string; quote: string; apple: string; google: string; icon: string }
+/** What Apply knows about the app: both store links as typed, the icon we found, and what was typed under the other choice. */
+export interface AppDraft { only: boolean; apple: string; google: string; icon: string; other?: KindDetails }
+
+const text = (v: unknown) => (typeof v === "string" ? v : "");
+const kindDetails = (saved: unknown): KindDetails => {
+  const s = (saved && typeof saved === "object" ? saved : {}) as Partial<KindDetails>;
+  return { name: text(s.name), url: text(s.url), desc: text(s.desc), category: text(s.category), quote: text(s.quote), apple: text(s.apple), google: text(s.google), icon: text(s.icon) };
+};
 
 /** Restores a saved draft. A store link given as the website starts in app mode. */
 export function appDraft(saved: unknown, url: string): AppDraft {
   const s = (saved && typeof saved === "object" ? saved : {}) as Partial<AppDraft>;
-  const text = (v: unknown) => (typeof v === "string" ? v : "");
   const link = parseAppLink(url);
   return {
     only: link !== null || (s.only === true && !url),
     apple: text(s.apple) || (link?.store === "apple" ? link.url : ""),
     google: text(s.google) || (link?.store === "google" ? link.url : ""),
     icon: text(s.icon),
+    ...(s.other ? { other: kindDetails(s.other) } : {}),
   };
+}
+
+/** Puts away what was typed for one choice and brings back what was typed for the other. */
+export function switchKind(app: AppDraft, only: boolean, typed: Pick<KindDetails, "name" | "url" | "desc" | "category" | "quote">): { app: AppDraft; details: KindDetails } {
+  const details = kindDetails(app.other);
+  const next: AppDraft = { only, apple: details.apple, google: details.google, icon: details.icon, other: { ...typed, apple: app.apple, google: app.google, icon: app.icon } };
+  return { app: next, details: { ...details, url: appWebsite(next, details.url) } };
 }
 
 export const draftLinks = (app: AppDraft): AppLink[] => [parseAppLink(app.apple), parseAppLink(app.google)].filter((l): l is AppLink => l !== null);
@@ -35,7 +50,7 @@ export function SiteOrApp({ only, onChange }: { only: boolean; onChange: (only: 
   );
 }
 
-export function StoreFields({ app, onChange, onFound }: { app: AppDraft; onChange: (a: AppDraft) => void; onFound: (d: { name: string; icon: string }) => void }) {
+export function StoreFields({ app, name, onName, onChange, onFound }: { app: AppDraft; name: string; onName: (name: string) => void; onChange: (a: AppDraft) => void; onFound: (d: { name: string; icon: string }) => void }) {
   const links = draftLinks(app);
   const typed = links[0]?.url ?? "";
   // Half a Google Play link already looks like one, so wait until the typing stops.
@@ -44,9 +59,9 @@ export function StoreFields({ app, onChange, onFound }: { app: AppDraft; onChang
     const timer = window.setTimeout(() => setFirst(typed), 450);
     return () => window.clearTimeout(timer);
   }, [typed]);
-  const { data: found, isFetching } = useQuery({
+  const { data: found, isFetching, isFetched, refetch } = useQuery({
     queryKey: ["app-details", first], queryFn: () => getAppDetails({ data: { link: first } }),
-    enabled: !!first, staleTime: Infinity, retry: false,
+    enabled: !!first, staleTime: Infinity, retry: 2, retryDelay: (n) => 800 * (n + 1),
   });
   const told = useRef("");
   useEffect(() => {
@@ -85,6 +100,13 @@ export function StoreFields({ app, onChange, onFound }: { app: AppDraft; onChang
         <div className="ap-found" role="status">
           {found ? <StartupFavicon url={first} name={found.name} logoUrl={found.icon} size={52} alt="" /> : <Loader2 className="animate-spin" aria-hidden="true" />}
           <span><strong>{found ? found.name : "Finding your app…"}</strong>{found && <small>On {storeNames(links)}</small>}</span>
+          {found && name.trim() !== "" && name !== found.name.slice(0, 60) && <button type="button" onClick={() => onName(found.name.slice(0, 60))}>Use this name</button>}
+        </div>
+      )}
+      {first && !found && !isFetching && isFetched && (
+        <div className="ap-found is-missing" role="status">
+          <span><strong>We couldn’t load your app’s name and icon</strong><small>Check the link, or type the name below and carry on.</small></span>
+          <button type="button" onClick={() => void refetch()}>Try again</button>
         </div>
       )}
       {app.only && <p className="ap-store-note">Either one is enough. We fill in the name and icon for you.</p>}

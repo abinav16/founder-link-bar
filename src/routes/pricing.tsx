@@ -1,12 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { ArrowRight, Check, Clock, Crown, DollarSign, Globe, Layers, MousePointerClick, Receipt, Rocket, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Clock, Crown, DollarSign, Layers, Receipt, Rocket, ShieldCheck, Sparkles } from "lucide-react";
 import { SUPPORTER_EXPECT, SUPPORTER_PRICES_USD, type SupporterPlanTerm } from "@/lib/supporter";
 import { SupporterTermPicker } from "@/components/SupporterTerm";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CLICK_PACKS, clickOfferActive, offerUsd, packPriceUsd, packSavingsPct, perClick, supporterPricesNoted, usd, XMAS_OFFER } from "@/lib/checkout-plans";
+import { PricingSwap } from "@/components/PricingSwap";
 import { ClickPrice, OfferPrice, XmasTag } from "@/components/ClickPrice";
 
 export const Route = createFileRoute("/pricing")({
@@ -132,13 +133,7 @@ function PricingPage() {
           <p className="adx-eyebrow"><Sparkles className="size-3.5" /> Pricing</p>
           <h1>Free to join. <span>Pay only to grow faster.</span></h1>
           <p className="adx-lead">Your first startup is free forever. Everything else is a clear one time payment, except Supporter.</p>
-          <div className="pr-loop" aria-hidden="true">
-            <div className="pr-node"><Globe className="size-5" /><strong>Your site</strong><small>shows the bar</small></div>
-            <div className="pr-path"><i /><i /><i /></div>
-            <div className="pr-node pr-node-center"><b className="adx-capsule" /><strong>StartupBar network</strong><small>{"shares visitors fairly"}</small></div>
-            <div className="pr-path"><i /><i /><i /></div>
-            <div className="pr-node"><MousePointerClick className="size-5" /><strong>Your startup</strong><small>gets clicks back</small></div>
-          </div>
+          <PricingSwap />
         </section>
 
         <section className="adx-wrap">
