@@ -18,7 +18,7 @@ export const Route = createFileRoute("/from-the-bar")({
   head: () => ({
     meta: [
       { title: "Put your startup in the bar — StartupBar" },
-      { name: "description", content: "You just saw the bar on a founder’s site. Your startup can be in it, for free." },
+      { name: "description", content: "Add a small bar to your site and get your startup shown on other founders’ sites, for free." },
       { name: "robots", content: "noindex, follow" },
     ],
     links: [{ rel: "canonical", href: "https://startupbar.co/from-the-bar" }],
@@ -34,14 +34,17 @@ function FromTheBar() {
   const [input, setInput] = useState("");
   const [site, setSite] = useState<{ href: string; host: string } | null>(null);
   const [origin, setOrigin] = useState<WelcomeStartup | null>(null);
+  const [faces, setFaces] = useState<WelcomeStartup[]>([]);
 
   // Name the site only when it really is one of ours: the link can be edited by anyone.
   useEffect(() => {
     const bar = barVisit();
-    if (!bar) return;
     void supabase.from("startups").select("id, slug, name, description, website_url, logo_url").eq("status", "approved").then(({ data }) => {
-      const same = (s: WelcomeStartup) => { const host = siteOf(s.website_url); return !!host && (host === bar || bar.endsWith(`.${host}`)); };
-      setOrigin((data as WelcomeStartup[] | null)?.find(same) ?? null);
+      const all = (data ?? []) as WelcomeStartup[];
+      const from = bar ? all.find((s) => { const host = siteOf(s.website_url); return !!host && (host === bar || bar.endsWith(`.${host}`)); }) : undefined;
+      setOrigin(from ?? null);
+      // Only startups with a logo of their own, so the row never shows blank icons.
+      setFaces(all.filter((s) => s.logo_url && s !== from && siteOf(s.website_url) !== "startupbar.co").sort(() => Math.random() - 0.5).slice(0, 7));
     });
   }, []);
 
@@ -60,6 +63,7 @@ function FromTheBar() {
     void navigate({ to: "/apply", search: { url } as never });
   }
 
+  const [[sites], , [shown]] = NETWORK_FACTS.facts;
   const originHost = origin ? siteOf(origin.website_url) : null;
   return (
     <div className="wl">
@@ -68,15 +72,19 @@ function FromTheBar() {
         <section className="ftb">
           <p className="ftb-from">
             {origin
-              ? <span key={origin.id}>You just saw this bar on <StartupFavicon url={origin.website_url} name={origin.name} logoUrl={origin.logo_url} size={22} alt="" className="shrink-0 rounded-md" /> <strong>{origin.name}</strong></span>
+              ? <span key={origin.id}>You just saw this bar on {origin.logo_url && <StartupFavicon url={origin.website_url} name={origin.name} logoUrl={origin.logo_url} size={22} alt="" className="shrink-0 rounded-md" />}<strong>{origin.name}</strong></span>
               : <span>You just saw this bar on a founder’s site</span>}
           </p>
-          <h1>Your startup could be in it.</h1>
+          <h1>Get your startup shown on other founders’ sites. Free.</h1>
+          <p className="ftb-how">Add this small bar to your site. It shows their startups to your visitors, and yours to theirs.</p>
           <form onSubmit={(e) => { e.preventDefault(); go(); }}>
             <input ref={field} value={input} onChange={(e) => setInput(e.target.value)} placeholder="yourstartup.com" aria-label="Your startup’s website" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} />
-            <button type="submit">Put mine in, free <ArrowRight aria-hidden="true" /></button>
+            <button type="submit">Add my startup, free <ArrowRight aria-hidden="true" /></button>
           </form>
-          <p className="ftb-note">Type your address and watch the bar below. Your first startup is free, no card needed.</p>
+          <div className="ftb-proof">
+            <div aria-hidden="true">{faces.map((s) => <span key={s.id}><StartupFavicon url={s.website_url} name={s.name} logoUrl={s.logo_url} size={26} alt="" /></span>)}</div>
+            <p>Already on <strong>{sites} startup sites</strong>. A typical startup was shown <strong>{shown} times</strong> in 30 days.</p>
+          </div>
         </section>
 
         <div className="ftb-stage mock-blend mock-blend-0">
@@ -97,8 +105,8 @@ function FromTheBar() {
 
         <section className="ftb-facts">
           <ul>
-            <li><strong>One line of code</strong>The bar goes on your site, and your visitors see other startups too.</li>
-            <li><strong>{NETWORK_FACTS.facts[0][0]} startup sites</strong>They show the bar to their visitors, and your startup takes turns in it.</li>
+            <li><strong>One line of code</strong>Paste it into your site and the bar appears, in your site’s own colors.</li>
+            <li><strong>Everyone takes turns</strong>The more visitors your site brings, the more often you’re shown.</li>
             <li><strong>Views and clicks</strong>Your dashboard shows what you got, day by day.</li>
           </ul>
           <Link to="/" className="wl-btn is-soft">See how it works <ArrowRight aria-hidden="true" /></Link>
