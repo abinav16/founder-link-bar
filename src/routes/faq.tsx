@@ -1,5 +1,5 @@
 import { SiteHeader } from "@/components/SiteHeader";
-import { SUPPORTER_EXPECT, SUPPORTER_SPOTS } from "@/lib/supporter";
+import { SUPPORTER_EXPECT } from "@/lib/supporter";
 import { supporterPrices } from "@/lib/checkout-plans";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -8,6 +8,7 @@ type Faq = { id: string; q: string; a: string; cat: string };
 
 const CATEGORIES = [
   "Getting started",
+  "Mobile apps",
   "Widget & install",
   "Membership & approval",
   "Featured spots",
@@ -29,7 +30,7 @@ const FAQS: Faq[] = [
     id: "how-exchange-works",
     cat: "Getting started",
     q: "How does the exchange actually work?",
-    a: "Every visitor to a member site loads the bar once. The bar picks a startup from the network, shows it, and logs an impression. If the visitor clicks, that click is attributed to the startup shown and the visitor lands on their site. Your own dashboard shows both what you delivered and what you received.",
+    a: "Every visitor to a member site loads the bar once. The bar picks a startup from the network, shows it, and logs an impression. If the visitor clicks, that click is attributed to the startup shown and the visitor lands on their site, or in their app store. Your own dashboard shows both what you delivered and what you received.",
   },
   {
     id: "is-it-free",
@@ -41,7 +42,7 @@ const FAQS: Faq[] = [
     id: "supporter-tier",
     cat: "Membership & approval",
     q: "Can I be listed without showing the bar on my site?",
-    a: `Yes — that's the Supporter membership: ${supporterPrices()} including tax, charged when you sign up. Cancel renewal anytime. You pay instead of contributing impressions, and you get the same top share of the network as our biggest free members, shown most on sites where people click, plus extra turns in the bar on startupbar.co. Nothing is rendered on your own site. You keep your listing, profile page, leaderboard presence and dashboard, plus a gold highlight with a Supporter tag. The yearly plan also includes one Sunday newsletter spot. It does not buy featured spots or leaderboard position, and it does not promise a number of clicks. ${SUPPORTER_EXPECT} There are only ${SUPPORTER_SPOTS} spots, because Supporters use views without showing the bar.`,
+    a: `Yes — that's the Supporter membership: ${supporterPrices()} including tax, charged when you sign up. Cancel renewal anytime. You pay instead of contributing impressions, and you get the same top share of the network as our biggest free members, shown most on sites where people click, plus extra turns in the bar on startupbar.co. Nothing is rendered on your own site. You keep your listing, profile page, leaderboard presence and dashboard, plus a gold highlight with a Supporter tag. The yearly plan also includes one Sunday newsletter spot. It does not buy featured spots or leaderboard position, and it does not promise a number of clicks. ${SUPPORTER_EXPECT}`,
   },
   {
     id: "supporter-tracking-code",
@@ -60,6 +61,74 @@ const FAQS: Faq[] = [
     cat: "Getting started",
     q: "How do I join?",
     a: "Sign in, submit your startup on the Apply page, install the widget script on your site, and wait for the listing to be reviewed. Once approved, your startup starts appearing across the network.",
+  },
+
+  // Mobile apps
+  {
+    id: "mobile-app",
+    cat: "Mobile apps",
+    q: "Can I list a mobile app?",
+    a: "Yes, iPhone and Android apps are both welcome. There are two ways to join:\n\n• Your app has a website: the bar goes on your website and your first listing is free.\n• Your app has no website: it joins as a Supporter, and there is nothing to install.\n\nOn the Apply page, choose \"I have a website\" or \"I only have an app\" and paste your store links.",
+  },
+  {
+    id: "app-price",
+    cat: "Mobile apps",
+    q: "Why does an app without a website have to pay?",
+    a: `Free members pay with views: their website shows the bar to their visitors. An app without a website has nowhere to show it, so it supports the network with a membership instead: ${supporterPrices()}.`,
+  },
+  {
+    id: "app-click",
+    cat: "Mobile apps",
+    q: "Where does a click on my app go?",
+    a: "It depends on the visitor:\n\n• iPhone: your App Store page.\n• Android phone: your Google Play page.\n• Computer: your website, or your store page if you have no website.\n\nIf your app is in only one store and you have a website, the other phones open your website.",
+  },
+  {
+    id: "app-one-store",
+    cat: "Mobile apps",
+    q: "My app is only on iPhone or only on Android. Is that a problem?",
+    a: "No. If you have a website, everyone sees you and the other phones open your website. If you have no website, we only show your app to phones that can install it, and to people on a computer.",
+  },
+  {
+    id: "app-hover",
+    cat: "Mobile apps",
+    q: "What do people see when they rest the mouse on my app in the bar?",
+    a: "With a website, they see a picture of your website with a small \"Also an app\" label. Without a website, they see your app's icon and name on a phone, and which stores it is in. Your quote, name and photo are there too if you added a quote. Phones have no mouse, so there a tap opens the store right away.",
+  },
+  {
+    id: "app-both-stores",
+    cat: "Mobile apps",
+    q: "Do I need two listings for iPhone and Android?",
+    a: "No. Add both links to one listing and we open the right one for each visitor.",
+  },
+  {
+    id: "app-add-later",
+    cat: "Mobile apps",
+    q: "I am already listed. How do I add my app?",
+    a: "Open your Account page, find \"Your app\" and paste your App Store or Google Play link. It works right away. There is no new review and nothing to pay.",
+  },
+  {
+    id: "app-inside",
+    cat: "Mobile apps",
+    q: "Can I put the bar inside my app?",
+    a: "No. The bar works on websites only.",
+  },
+  {
+    id: "app-installs",
+    cat: "Mobile apps",
+    q: "Do you count installs?",
+    a: "No, we count clicks. The stores do not tell us who installed, and we never promise a number. On Google Play, our links carry the label \"startupbar\", so your Play Console can show store visits that came from us. The App Store has no such label.",
+  },
+  {
+    id: "app-not-live",
+    cat: "Mobile apps",
+    q: "Can I join before my app is in the store?",
+    a: "If you have a website, it is reviewed like any other startup, and you can add the store links later. Without a website, your app needs a public App Store or Google Play page first. Test links, such as TestFlight, do not work.",
+  },
+  {
+    id: "app-ends",
+    cat: "Mobile apps",
+    q: "What happens if I stop paying for an app without a website?",
+    a: "It keeps showing until the month or year you paid for ends. After that it stops showing in the bar. Your listing and your numbers stay, and it shows again when you become a Supporter again.",
   },
 
   // Widget & install
@@ -123,7 +192,7 @@ const FAQS: Faq[] = [
     id: "allowed-sites",
     cat: "Membership & approval",
     q: "What kind of sites are allowed?",
-    a: "Real, live software: SaaS products, indie apps, developer tools, micro-SaaS, and useful web tools with a working public product page. The site should be something a visitor from another founder's audience would actually find useful.",
+    a: "Real, live software: SaaS products, indie apps, developer tools, micro-SaaS, useful web tools with a working public product page, and phone apps that are live in the App Store or Google Play. The site should be something a visitor from another founder's audience would actually find useful.",
   },
   {
     id: "not-allowed-sites",
@@ -265,7 +334,7 @@ const FAQS: Faq[] = [
     id: "one-site-per-listing",
     cat: "Rules",
     q: "Can one listing point to multiple sites?",
-    a: "No. Each listing maps to one domain, and the widget must be installed on that same domain.",
+    a: "No. Each listing maps to one domain, and the widget must be installed on that same domain. App Store and Google Play links for the same product can be added to that listing.",
   },
   {
     id: "support",

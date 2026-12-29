@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { isAppOnly } from "@/lib/app-links";
 import { startApplicationFor } from "@/lib/apply-draft";
 import { NETWORK_FACTS } from "@/lib/blog";
 
@@ -50,7 +51,7 @@ export function SeeYourBar() {
       <p>Join {NETWORK_FACTS.facts[0][0]} startup sites that show each other to their visitors. Your first startup is free.</p>
       <form onSubmit={(e) => { e.preventDefault(); go(); }}>
         <input value={site} onChange={(e) => setSite(e.target.value)} placeholder="yourstartup.com" aria-label="Your startup’s website" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} />
-        <button type="submit">Join free <ArrowRight aria-hidden="true" /></button>
+        <button type="submit">{isAppOnly(site) ? "Continue" : "Join free"} <ArrowRight aria-hidden="true" /></button>
       </form>
     </aside>
   );

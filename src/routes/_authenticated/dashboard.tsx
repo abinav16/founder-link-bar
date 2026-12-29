@@ -9,6 +9,7 @@ import { StartupFavicon } from "@/components/StartupFavicon";
 import { LiveVisitorMap } from "@/components/LiveVisitorMap";
 import { SignupTrackingPanel } from "@/components/SignupTrackingPanel";
 import { rejectReasonText } from "@/lib/reject-reasons";
+import { isAppOnly } from "@/lib/app-links";
 import { SupporterNewsletter } from "@/components/SupporterNewsletter";
 import { StartupLogo } from "@/components/apply/StartupLogo";
 import { PerformancePanel, type RangeKey } from "@/components/dashboard/PerformancePanel";
@@ -431,10 +432,12 @@ function DashboardPage() {
   }
 
   const isSupporter = startup?.membership_mode === "supporter";
+  // An app has no site for the bar or the analytics code.
+  const appOnly = isAppOnly(startup?.website_url);
   const isPending = startup?.status === "pending";
   // An applicant's bar counts once the running bar reported in, or our own check saw it.
   const barFound = barIsLive(check.status) || barSeenRecently(startup?.widget_last_heartbeat_at, Date.now());
-  const waitingForBar = isPending && !isSupporter && !barFound;
+  const waitingForBar = isPending && !isSupporter && !appOnly && !barFound;
 
   // While we wait, look for the bar's first report so the page moves on by itself.
   useEffect(() => {
@@ -453,7 +456,7 @@ function DashboardPage() {
   // Approved widget-mode listings only start collecting data once the script
   // is on their site. Until then every number is a truthful zero — say why.
   const needsInstall =
-    !!startup && startup.status === "approved" && !isSupporter && installStatus === "disconnected";
+    !!startup && startup.status === "approved" && !isSupporter && !appOnly && installStatus === "disconnected";
   const mapLocked =
     needsInstall ||
     (isSupporter && !startup?.tracking_last_seen_at && installStatus !== "live");
@@ -570,7 +573,7 @@ function DashboardPage() {
             </header>
 
             {isPending && (
-              <ApplicationCard startup={startup} ready={!waitingForBar} supporter={isSupporter} check={check} onCheck={() => checkInstall(startup)} />
+              <ApplicationCard startup={startup} ready={!waitingForBar} supporter={isSupporter || appOnly} check={check} onCheck={() => checkInstall(startup)} />
             )}
 
             {startup.status === "rejected" && (
@@ -660,10 +663,10 @@ function DashboardPage() {
               chartLabels={chartLabels}
             />
 
-            <SignupTrackingPanel startupId={startup.id} range={range} status={startup.status} />
+            {!appOnly && <SignupTrackingPanel startupId={startup.id} range={range} status={startup.status} />}
             {isSupporter && <SupporterNewsletter key={startup.id} startupId={startup.id} approved={startup.status === "approved"} />}
 
-            <section className="dbx-visitors" aria-label="Visitors on your site">
+            {!appOnly && <section className="dbx-visitors" aria-label="Visitors on your site">
               <header>
                 <h2>Visitors on your site</h2>
                 {liveTicker
@@ -709,7 +712,7 @@ function DashboardPage() {
             ) : (
               <LiveVisitorMap scopeStartupId={startup.id} siteVisits={isSupporter} title="Live visitors on your startup" startupName={startup.name} startupLogoUrl={startup.logo_url ?? undefined} />
             )}
-            </section>
+            </section>}
 
             {isSupporter && (
               <div className="rounded-xl border border-black/8 bg-white p-5 shadow-sm sm:p-6">
@@ -763,7 +766,7 @@ function DashboardPage() {
                   },
                 ]}
               />
-              <ActivityCard
+              {!appOnly && <ActivityCard
                 title="Shown on your site"
                 hint="Members your bar introduced, last 7 days."
                 views={[{
@@ -776,10 +779,10 @@ function DashboardPage() {
                       ? "This fills in once the script is live on your site."
                       : "This fills in as visitors land on your site.",
                 }]}
-              />
+              />}
             </div>
 
-            {!needsInstall && !waitingForBar && (
+            {!needsInstall && !waitingForBar && !appOnly && (
               <ScriptCard
                 snippet={snippet}
                 status={installStatus}

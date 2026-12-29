@@ -5,6 +5,7 @@ import { isApprovedHost } from "@/lib/host-check";
 import { isBotRequest, isOverHostCap, isUserClick } from "@/lib/bot-filter";
 import { isLocalTraffic } from "@/lib/local-traffic";
 import { recordSupporterCard } from "@/lib/supporter-card.server";
+import { appFor, storeLinks, trackedStoreUrl } from "@/lib/app-links";
 import { randomReferralToken, sha256 } from "@/lib/signup-tracking";
 
 const STARTUPBAR_SITE_ID = "0d2db708-f4e9-4b77-bd83-c446826c76b1";
@@ -48,7 +49,7 @@ export const Route = createFileRoute("/api/public/widget/click")({
         }
 
         if (!id) return new Response("Missing id", { status: 400 });
-        const { data: s } = await supabase.from("startups").select("website_url, status").eq("id", id).maybeSingle();
+        const { data: s } = await supabase.from("startups").select("website_url, status, app_store_url, play_store_url").eq("id", id).maybeSingle();
         if (!s || s.status !== "approved") return new Response("Not found", { status: 404 });
 
         let dest: URL;
@@ -61,7 +62,6 @@ export const Route = createFileRoute("/api/public/widget/click")({
         }
 
 
-        dest.searchParams.set("utm_source", "startupbar");
         const medium =
           source === "dashboard" ? "dashboard"
           : source === "profile" ? "profile"
@@ -74,6 +74,12 @@ export const Route = createFileRoute("/api/public/widget/click")({
           : source === "profile" || source === "preview" ? "profile"
           : source === "featured" ? "sponsored"
           : "network";
+        // Phones go to their own store. A store button on our pages names the store it wants.
+        const wanted = url.searchParams.get("store");
+        const app = storeLinks(s).find((l) => l.store === wanted) ?? appFor(s, request.headers.get("user-agent"));
+        if (app) return new Response(null, { status: 302, headers: { Location: trackedStoreUrl(app, medium), "Cache-Control": "no-store" } });
+
+        dest.searchParams.set("utm_source", "startupbar");
         dest.searchParams.set("utm_medium", medium);
         dest.searchParams.set("utm_campaign", campaign);
         if (via) dest.searchParams.set("_sbvia", via.slice(0, 200));

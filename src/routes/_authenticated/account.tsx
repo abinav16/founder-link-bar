@@ -4,7 +4,9 @@ import { offerUsd, supporterPrice, usd } from "@/lib/checkout-plans";
 import { getNextSupporterPayment } from "@/lib/supporter-payment.functions";
 import { isStartupCategory } from "@/lib/startup-categories";
 import { SUPPORTER_EXPECT, SUPPORTER_PRICES_USD, type SupporterPlanTerm } from "@/lib/supporter";
-import { SupporterTermPicker, checkoutProblem, spotsLabel, useSupporterSpots } from "@/components/SupporterTerm";
+import { AppLinksCell } from "@/components/account/AppLinksCell";
+import { isAppOnly, type AppLinks } from "@/lib/app-links";
+import { SupporterTermPicker, checkoutProblem } from "@/components/SupporterTerm";
 import { supporterReturn } from "@/lib/supporter-return";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -39,7 +41,7 @@ export const Route = createFileRoute("/_authenticated/account")({
   component: AccountPage,
 });
 
-interface Startup {
+interface Startup extends AppLinks {
   id: string;
   name: string;
   website_url: string;
@@ -88,10 +90,10 @@ function MembershipSection({ startup, onUpdate }: {
   onUpdate: (id: string, data: Partial<Startup>) => void;
 }) {
   const isSupporter = startup.membership_mode === "supporter";
+  const appOnly = isAppOnly(startup.website_url);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [term, setTerm] = useState<SupporterPlanTerm>("monthly");
-  const spots = useSupporterSpots();
   const renewing = isSupporter && !startup.supporter_cancel_at_period_end;
   // The charge can be discounted, so it comes from Dodo. Without an answer only the date shows.
   const { data: next } = useQuery({ queryKey: ["supporter-next-payment", startup.id], queryFn: () => getNextSupporterPayment({ data: { startupId: startup.id } }), enabled: renewing, staleTime: 300_000 });
@@ -130,19 +132,19 @@ function MembershipSection({ startup, onUpdate }: {
       <section className="acx-cell acx-wide">
         <div className="acx-cell-head">
           <div>
-            <h3>Go Bar Free</h3>
-            <p>Keep your listing in the network without showing the bar on your site. You get the same top share as our biggest free members, stand out on the network page and the leaderboard, and keep your full dashboard.</p>
+            <h3>{appOnly ? "Become a Supporter" : "Go Bar Free"}</h3>
+            <p>{appOnly ? "Apps without a website show in the network while they are Supporters." : "Keep your listing in the network without showing the bar on your site. You get the same top share as our biggest free members, stand out on the network page and the leaderboard, and keep your full dashboard."}</p>
           </div>
           <span className="acx-price"><span><OfferPrice full={SUPPORTER_PRICES_USD[term]} /> / {term === "monthly" ? "month" : "year"}</span><XmasTag className="shrink-0" /></span>
         </div>
         <SupporterTermPicker value={term} onChange={setTerm} />
         <div className="acx-row">
-          <button type="button" disabled={busy || spots === 0} onClick={goBarFree} className="dbx-solid">
-            {busy ? "Opening checkout…" : spots === 0 ? spotsLabel(0) : `Become a Supporter for ${usd(offerUsd(SUPPORTER_PRICES_USD[term]))}`}
+          <button type="button" disabled={busy} onClick={goBarFree} className="dbx-solid">
+            {busy ? "Opening checkout…" : `Become a Supporter for ${usd(offerUsd(SUPPORTER_PRICES_USD[term]))}`}
           </button>
           <a href="/pricing#supporter" className="dbx-ghost">How it works</a>
         </div>
-        <p className="acx-hint">{spotsLabel(spots)}. {SUPPORTER_EXPECT} {supporterPrice(term)} including tax. Charged today and starts once your payment is confirmed. Cancel renewal anytime.</p>
+        <p className="acx-hint">{SUPPORTER_EXPECT} {supporterPrice(term)} including tax. Charged today and starts once your payment is confirmed. Cancel renewal anytime.</p>
       </section>
     );
   }
@@ -192,11 +194,11 @@ function MembershipSection({ startup, onUpdate }: {
         )}
       </div>
       {clicks && <p className="acx-note"><strong>{clicks.bar + clicks.own} {clicks.bar + clicks.own === 1 ? "click" : "clicks"} so far.</strong> {clicks.bar} from the bar on other sites, {clicks.own} from StartupBar’s own pages.</p>}
-      <p className="acx-note">
+      {!appOnly && <p className="acx-note">
         <strong>{trackingLive ? "Analytics code found." : "Analytics code not found."}</strong>{" "}
         {trackingLive ? "Your visitor map and site stats are live." : "Add it to your site to see your own visitor map and stats."}
-      </p>
-      {!trackingLive && (
+      </p>}
+      {!trackingLive && !appOnly && (
         <div className="acx-code">
           <code>{snippet}</code>
           <button
@@ -210,7 +212,7 @@ function MembershipSection({ startup, onUpdate }: {
       )}
       <div className="acx-row">
         {!cancelling && <button type="button" disabled={busy} onClick={cancelRenewal} className="dbx-ghost">Cancel renewal</button>}
-        <button type="button" disabled={busy} onClick={switchToWidget} className="dbx-ghost">Switch to the free bar</button>
+        {!appOnly && <button type="button" disabled={busy} onClick={switchToWidget} className="dbx-ghost">Switch to the free bar</button>}
       </div>
       <p className="acx-hint">Cancelling stops the next payment. Access continues until the date above. Paid periods are non-refundable except where required by law.</p>
     </section>
@@ -224,6 +226,7 @@ function StartupCard({ startup, onUpdate, onDelete }: {
 }) {
   const editPending = startup.edit_status === "pending";
   const isSupporterMode = startup.membership_mode === "supporter";
+  const appOnly = isAppOnly(startup.website_url);
   const [expanded, setExpanded] = useState(false);
   const [savingCategory, setSavingCategory] = useState(false);
   const [sName, setSName] = useState(startup.pending_name ?? startup.name);
@@ -459,7 +462,7 @@ function StartupCard({ startup, onUpdate, onDelete }: {
               <StartupCategorySelect id={`category-${startup.id}`} value={startup.category ?? ""} onChange={saveCategory} disabled={savingCategory} />
             </div>
             <label className="acx-field">
-              <span>Website<small>Can't be changed</small></span>
+              <span>{appOnly ? "Store page" : "Website"}<small>Can't be changed</small></span>
               <input value={startup.website_url} disabled />
             </label>
 
@@ -477,7 +480,7 @@ function StartupCard({ startup, onUpdate, onDelete }: {
             </div>
           </form>
 
-          {!isSupporterMode && (
+          {!isSupporterMode && !appOnly && (
             <section className="acx-cell">
               <div className="acx-cell-head">
                 <div><h3>Bar placement</h3><p>Where the bar sits on your site. It changes right away.</p></div>
@@ -500,6 +503,8 @@ function StartupCard({ startup, onUpdate, onDelete }: {
               )}
             </section>
           )}
+
+          <AppLinksCell startup={startup} onSaved={(patch) => onUpdate(startup.id, patch)} />
 
           <section className="acx-cell">
             <div className="acx-cell-head">
@@ -618,7 +623,7 @@ function AccountPage() {
       setAvatarUrl(p?.avatar_url ?? u.user.user_metadata?.avatar_url ?? u.user.user_metadata?.picture ?? null);
 
       const { data } = await supabase
-        .from("startups").select("id, name, website_url, description, category, status, logo_url, user_id, slug, founder_name, founder_quote, founder_avatar_url, widget_placement, pending_name, pending_description, edit_status, edit_submitted_at, membership_mode, supporter_until, supporter_cancel_at_period_end, tracking_last_seen_at").eq("user_id", u.user.id).order("created_at", { ascending: true });
+        .from("startups").select("id, name, website_url, description, category, status, logo_url, user_id, slug, founder_name, founder_quote, founder_avatar_url, widget_placement, pending_name, pending_description, edit_status, edit_submitted_at, membership_mode, supporter_until, supporter_cancel_at_period_end, tracking_last_seen_at, app_store_url, play_store_url").eq("user_id", u.user.id).order("created_at", { ascending: true });
       if (data) setStartups(data as Startup[]);
       setLoaded(true);
 
@@ -641,7 +646,7 @@ function AccountPage() {
         if ((conf as any)?.activated) {
           toast.success("You're a Supporter. The bar is off for your site.");
           const { data: fresh } = await supabase
-            .from("startups").select("id, name, website_url, description, category, status, logo_url, user_id, slug, founder_name, founder_quote, founder_avatar_url, widget_placement, pending_name, pending_description, edit_status, edit_submitted_at, membership_mode, supporter_until, supporter_cancel_at_period_end, tracking_last_seen_at").eq("user_id", u.user.id).order("created_at", { ascending: true });
+            .from("startups").select("id, name, website_url, description, category, status, logo_url, user_id, slug, founder_name, founder_quote, founder_avatar_url, widget_placement, pending_name, pending_description, edit_status, edit_submitted_at, membership_mode, supporter_until, supporter_cancel_at_period_end, tracking_last_seen_at, app_store_url, play_store_url").eq("user_id", u.user.id).order("created_at", { ascending: true });
           if (fresh) setStartups(fresh as Startup[]);
         } else {
           toast.info("Checkout completed — we're confirming your membership.", { duration: 8000 });

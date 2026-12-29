@@ -1,5 +1,5 @@
 import { supporterTerm } from "./supporter-term.ts";
-import { SUPPORTER_SPOTS, supporterPlanTerm } from "./supporter-plan.ts";
+import { supporterPlanTerm } from "./supporter-plan.ts";
 import { dodoProductId } from "./dodo-product.ts";
 import { supporterProduct } from "./supporter-product.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -508,12 +508,6 @@ serve(async (req) => {
       }
       metadata.startup_id = startupId;
       metadata.term = planTerm!;
-
-      const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-      const { count, error: spotsErr } = await admin.from("startups").select("id", { count: "exact", head: true })
-        .eq("membership_mode", "supporter").gt("supporter_until", new Date().toISOString()).neq("id", startupId);
-      if (spotsErr || count === null) return refuse("Could not check the open spots. Please try again.", 503);
-      if (count >= SUPPORTER_SPOTS) return refuse(`All ${SUPPORTER_SPOTS} Supporter spots are taken right now.`, 409);
 
       productId = await dodoProductId(supporterProduct(planTerm!), apiKey, Deno.env.get("DODO_SUPPORTER_PRODUCT_ID")) ?? undefined;
       if (!productId) return refuse("Could not open the checkout. Nothing was charged. Please try again.", 502);

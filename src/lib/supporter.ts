@@ -1,4 +1,4 @@
-export { SUPPORTER_PRICES_USD, SUPPORTER_SPOTS, supporterPlanTerm, type SupporterPlanTerm } from "../../supabase/functions/create-dodo-checkout/supporter-plan";
+export { SUPPORTER_PRICES_USD, supporterPlanTerm, type SupporterPlanTerm } from "../../supabase/functions/create-dodo-checkout/supporter-plan";
 import { SUPPORTER_PRICES_USD } from "../../supabase/functions/create-dodo-checkout/supporter-plan";
 
 /** Percent saved by paying yearly instead of twelve months, rounded down. */

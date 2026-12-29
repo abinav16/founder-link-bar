@@ -1,3 +1,5 @@
+import { parseAppLink } from "./app-links";
+
 export const INSTALL_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function parseSiteUrl(rawUrl: string): URL | null {
@@ -12,6 +14,9 @@ function parseSiteUrl(rawUrl: string): URL | null {
 
 /** A root site keeps its legacy key; separate path-based products get their own ID. */
 export function siteInstallKey(rawUrl: string): string {
+  // Every app in a store shares its host, so the app itself is the key.
+  const app = parseAppLink(rawUrl);
+  if (app) return `${app.store}:${app.id}`;
   const url = parseSiteUrl(rawUrl);
   if (!url) return "";
   const host = url.hostname.replace(/^www\./i, "").toLowerCase();

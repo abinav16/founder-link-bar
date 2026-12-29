@@ -7,8 +7,8 @@ import { StartupLogo } from "./StartupLogo";
  * Replica of the live bar (widget.bar.tsx): same 36px height, type sizes, "Try free"
  * button, scrolling line on phones and fade between startups. Colors come from --mock-* tokens.
  */
-export function WidgetBarMock({ name, desc, url, placement, mobile = false }: {
-  name: string; desc: string; url: string; placement: "top" | "bottom"; mobile?: boolean;
+export function WidgetBarMock({ name, desc, url, placement, mobile = false, logoUrl, getApp = false }: {
+  name: string; desc: string; url: string; placement: "top" | "bottom"; mobile?: boolean; logoUrl?: string; getApp?: boolean;
 }) {
   // The live bar fades to another member every few seconds, so the preview does too.
   const [turn, setTurn] = useState<"you" | "network">("you");
@@ -31,7 +31,7 @@ export function WidgetBarMock({ name, desc, url, placement, mobile = false }: {
       {!mobile && <span className="wmock-label">STARTUPBAR</span>}
       <div className={`wmock-content ${mobile ? "" : "is-centered"}`} style={{ opacity: visible ? 1 : 0 }}>
         {!you ? <span className="wmock-fav" />
-          : url ? <StartupFavicon url={url} name={name} size={14} className="shrink-0 rounded-sm" />
+          : url ? <StartupFavicon url={url} name={name} logoUrl={logoUrl} size={14} className="shrink-0 rounded-sm" />
           : <StartupLogo url="" name={name} size={14} />}
         <span className="wmock-name">{shown.name}</span>
         {mobile ? (
@@ -45,7 +45,7 @@ export function WidgetBarMock({ name, desc, url, placement, mobile = false }: {
           <span className="wmock-desc">&nbsp;· {shown.desc}</span>
         )}
       </div>
-      <span className="wmock-cta">Try free<span className="sb-visit-arrow" aria-hidden>→</span></span>
+      <span className="wmock-cta">{getApp && you ? "Get the app" : "Try free"}<span className="sb-visit-arrow" aria-hidden>→</span></span>
       {!mobile && <span className="wmock-icon"><X /></span>}
     </div>
   );

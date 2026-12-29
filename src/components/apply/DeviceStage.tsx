@@ -36,9 +36,9 @@ const SLIDE_LABEL: Record<SlideId, string> = {
 };
 
 export function DeviceStage({
-  laptop, mobile, name, desc, url, placement, plan, focus,
+  laptop, mobile, name, desc, url, placement, plan, focus, appOnly = false,
 }: {
-  laptop: ReactNode; mobile: ReactNode; name: string; desc: string; url: string; placement: "top" | "bottom"; plan: CheckoutPlan; focus?: PreviewFocus;
+  laptop: ReactNode; mobile: ReactNode; name: string; desc: string; url: string; placement: "top" | "bottom"; plan: CheckoutPlan; focus?: PreviewFocus; appOnly?: boolean;
 }) {
   const featured = plan.base === "clicks";
   const supporter = plan.base === "supporter";
@@ -71,7 +71,9 @@ export function DeviceStage({
     return () => window.clearTimeout(t);
   }, [active, slides, paused]);
 
-  const caption = supporter
+  const caption = appOnly
+    ? { e: "Your app", t: "Your app, on every member site.", s: "People see it while browsing. One tap opens their app store." }
+    : supporter
     ? { e: "No Bar Supporter", t: "Your site stays untouched.", s: "Listed across the network. Nothing added to your pages." }
     : active === "digest"
       ? { e: "Sunday digest", t: "First thing in every inbox.", s: `Your sponsor card leads the email to ${audience ? audience.toLocaleString() : "every"} founders.` }
@@ -84,7 +86,7 @@ export function DeviceStage({
   useEffect(() => { if (window.matchMedia("(max-width: 639px)").matches) setDevice("phone"); }, []);
 
   const you = { name: displayName, desc: displayDesc, url };
-  const heading = active === "digest" ? "Sunday newsletter" : active === "site" ? (supporter ? "No Bar Supporter" : "Network listing") : "Guaranteed clicks";
+  const heading = active === "digest" ? "Sunday newsletter" : active === "site" ? (appOnly ? "On a founder’s site" : supporter ? "No Bar Supporter" : "Network listing") : "Guaranteed clicks";
 
   return (
     <div className="stage" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>

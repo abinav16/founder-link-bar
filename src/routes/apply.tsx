@@ -8,7 +8,7 @@ import { SUPPORTER_PRICES_USD } from "@/lib/supporter";
 import { checkoutProblem } from "@/components/SupporterTerm";
 import { supporterReturn } from "@/lib/supporter-return";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +30,9 @@ import { BarRip } from "@/components/apply/BarRip";
 import { InstallOptions } from "@/components/install/InstallOptions";
 import { InstallCheckPanel } from "@/components/install/InstallCheckPanel";
 import { InstallHelp } from "@/components/install/InstallHelp";
+import { AppPhone, StoreMark } from "@/components/AppBits";
+import { SiteOrApp, StoreFields, appDraft, appWebsite, draftLinks, type AppDraft } from "@/components/apply/AppFields";
+import { STORE_NAME, isAppOnly, parseAppLink, type Store } from "@/lib/app-links";
 import { IDLE_CHECK, barIsLive, runInstallCheck, type InstallCheck } from "@/lib/install-check";
 import { SiteFooter } from "@/components/SiteFooter";
 import { EmailSnippetHandoff } from "@/components/EmailSnippetHandoff";
@@ -65,23 +68,34 @@ export const Route = createFileRoute("/apply")({
   component: Apply,
 });
 
+const storeLink = (store: Store) => z.string().trim().transform((value, ctx) => {
+  if (!value) return null;
+  const link = parseAppLink(value);
+  if (link?.store === store) return link.url;
+  ctx.addIssue({ code: "custom", message: `Check your ${STORE_NAME[store]} link. It should open your app’s page.` });
+  return z.NEVER;
+});
+
 const schema = z.object({
   name: z.string().trim().min(2).max(60),
-  website_url: z.string().trim().url().max(200),
+  website_url: z.string().trim().min(1, "Add your website, or an App Store or Google Play link.").url().max(200),
+  app_store_url: storeLink("apple"),
+  play_store_url: storeLink("google"),
   description: z.string().trim().min(10).max(100),
   category: z.enum(STARTUP_CATEGORIES, { message: "Choose a startup category." }),
   founder_quote: z.string().trim().max(280).optional(),
 });
 
-function BarPreview({ name, url, desc, placement = "top", noBar = false, mobile = false }: { name: string; url: string; desc: string; placement?: "top" | "bottom"; noBar?: boolean; mobile?: boolean }) {
-  const displayName = name || "Your Startup";
+function BarPreview({ name, url, desc, placement = "top", noBar = false, mobile = false, app }: { name: string; url: string; desc: string; placement?: "top" | "bottom"; noBar?: boolean; mobile?: boolean; app?: AppDraft }) {
+  const displayName = name || (app?.only ? "Your app" : "Your Startup");
   const displayDesc = desc || "Your one-liner goes here";
 
   // Live site preview: as soon as what's typed looks like a real domain, load
   // the actual site inside the mock window (same behaviour as the home hero).
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   useEffect(() => {
-    const raw = (url || "").trim().replace(/^@/, "").replace(/\s+/g, "");
+    // An app without a website is shown the way people meet it: in the bar on a founder's site.
+    const raw = app?.only ? "" : (url || "").trim().replace(/^@/, "").replace(/\s+/g, "");
     if (!raw) { setPreviewUrl(null); return; }
     const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
     let host = "";
@@ -94,7 +108,7 @@ function BarPreview({ name, url, desc, placement = "top", noBar = false, mobile 
     if (!/^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}$/i.test(host)) { setPreviewUrl(null); return; }
     const t = window.setTimeout(() => setPreviewUrl(href), 250);
     return () => window.clearTimeout(t);
-  }, [url]);
+  }, [url, app?.only]);
 
   // Share the homepage/site surface probe, including its stylesheet colors.
   const previewProbe = useQuery({
@@ -120,7 +134,7 @@ function BarPreview({ name, url, desc, placement = "top", noBar = false, mobile 
     try { return new URL(previewUrl).hostname.replace(/^www\./, ""); } catch { return "somefounder.com"; }
   })();
 
-  const bar = <WidgetBarMock mobile={mobile} name={displayName} desc={displayDesc} url={url} placement={placement} />;
+  const bar = <WidgetBarMock mobile={mobile} name={displayName} desc={displayDesc} url={app?.only && !app.icon ? "" : url} placement={placement} logoUrl={app?.icon} getApp={!!app && (app.only || (mobile && draftLinks(app).length > 0))} />;
   return (
     <div style={paletteStyle} className={`site-mock mock-blend ${mobile ? "is-phone" : ""}`}>
       {mobile ? <PhoneStatus /> : <div className="site-chrome"><i /><i /><i /><span>{previewHost}</span></div>}
@@ -445,6 +459,17 @@ function Apply() {
   const [name, setName] = useState(initial.name);
   const [url, setUrl] = useState(initial.url);
   const [desc, setDesc] = useState(initial.desc);
+  const [app, setAppState] = useState<AppDraft>(() => {
+    try { return appDraft(JSON.parse(readRawDraft() ?? "{}").app, initial.url); } catch { return appDraft(null, initial.url); }
+  });
+  const appOnly = app.only;
+  // An app without a website uses its store link as its address everywhere.
+  const setApp = useCallback((next: AppDraft) => { setAppState(next); setUrl((u) => appWebsite(next, u)); }, []);
+  const filledName = useRef("");
+  const appFound = useCallback((found: { name: string; icon: string }) => {
+    setAppState((a) => ({ ...a, icon: found.icon }));
+    setName((n) => (n.trim() && n !== filledName.current ? n : (filledName.current = found.name.slice(0, 60))));
+  }, []);
   const [category, setCategory] = useState<string>(() => {
     try { const value = JSON.parse(readRawDraft() ?? "{}").category; return isStartupCategory(value) ? value : ""; } catch { return ""; }
   });
@@ -469,13 +494,16 @@ function Apply() {
     try { return JSON.parse(readRawDraft() ?? "{}")?.mode === "supporter" ? "supporter" : "widget"; } catch { return "widget"; }
   });
   const isSupporter = mode === "supporter";
-  const [plan, setPlan] = useState<CheckoutPlan>(() => {
+  const [pickedPlan, setPlan] = useState<CheckoutPlan>(() => {
     if (typeof window === "undefined") return parsePlan(null);
     // The pricing page can open Apply with Supporter already picked.
     const q = new URLSearchParams(window.location.search);
     if (q.get("plan") === "supporter") return parsePlan({ base: "supporter", term: q.get("term") });
     try { const d = JSON.parse(readRawDraft() ?? "{}"); return d.plan ? parsePlan(d.plan) : parsePlan(d.mode === "supporter" ? { base: "supporter" } : null); } catch { return parsePlan(null); }
   });
+
+  // An app has no page for the bar, so it joins as a Supporter.
+  const plan = useMemo<CheckoutPlan>(() => (appOnly && pickedPlan.base !== "supporter" ? { base: "supporter", term: pickedPlan.term } : pickedPlan), [appOnly, pickedPlan]);
 
   const [previewFocus, setPreviewFocus] = useState<PreviewFocus | undefined>();
   const previewClickUntil = useRef(0);
@@ -626,7 +654,7 @@ function Apply() {
       if (!u.user) return;
       const { data, error } = await supabase
         .from("startups")
-        .select("id, name, website_url, description, category, founder_quote, widget_placement, status, user_id")
+        .select("id, name, website_url, description, category, founder_quote, widget_placement, status, user_id, app_store_url, play_store_url, logo_url")
         .eq("id", resubmitId)
         .maybeSingle();
       if (error || !data || data.user_id !== u.user.id) {
@@ -645,6 +673,7 @@ function Apply() {
       }
       setName(data.name);
       setUrl(data.website_url);
+      setAppState({ only: isAppOnly(data.website_url), apple: data.app_store_url ?? "", google: data.play_store_url ?? "", icon: data.logo_url ?? "" });
       setDesc(data.description);
       setCategory(data.category ?? "");
       setQuote(data.founder_quote ?? "");
@@ -652,7 +681,7 @@ function Apply() {
       setStartupId(data.id);
       setStep(2);
       // Script was already installed for this ID — verify automatically with the fetched URL.
-      void checkInstallation({ url: data.website_url, startupId: data.id });
+      if (!isAppOnly(data.website_url)) void checkInstallation({ url: data.website_url, startupId: data.id });
     })();
   }, [authed, resubmitId]);
 
@@ -776,12 +805,12 @@ function Apply() {
     if (typeof window === "undefined") return;
     if (resubmitId) return; // resubmits are URL-driven — don't overwrite the fresh-apply draft
     if (!name && !url && !desc && !quote) return;
-    writeDraft({ step, name, url, desc, category, quote, placement, mode, startupId, tracking, plan });
-  }, [step, name, url, desc, category, quote, placement, mode, resubmitId, startupId, tracking, plan]);
+    writeDraft({ step, name, url, desc, app, category, quote, placement, mode, startupId, tracking, plan });
+  }, [step, name, url, desc, app, category, quote, placement, mode, resubmitId, startupId, tracking, plan]);
 
   function openPlans(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = schema.safeParse({ name, website_url: url, description: desc, category, founder_quote: quote });
+    const parsed = schema.safeParse({ name, website_url: url, description: desc, category, founder_quote: quote, app_store_url: app.apple, play_store_url: app.google });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Invalid input");
       // The category picker has no native validation, so bring the founder to it.
@@ -833,7 +862,7 @@ function Apply() {
   }
 
   function goToStep2(mode: "widget" | "supporter") {
-    const parsed = schema.safeParse({ name, website_url: url, description: desc, category, founder_quote: quote });
+    const parsed = schema.safeParse({ name, website_url: url, description: desc, category, founder_quote: quote, app_store_url: app.apple, play_store_url: app.google });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Invalid input");
       return;
@@ -841,7 +870,7 @@ function Apply() {
     trackFunnel("apply_step", { moment: "continue_pressed", name, url });
     if (!authed) {
       // Save the draft, then sign in right here. The install step opens by itself afterward.
-      writeDraft({ step: 1, name, url, desc, category, quote, placement, mode, startupId, tracking, plan });
+      writeDraft({ step: 1, name, url, desc, app, category, quote, placement, mode, startupId, tracking, plan });
       setContinueAfterSignIn(true);
       openSignIn();
       return;
@@ -863,7 +892,7 @@ function Apply() {
   async function handleOrderPayment() {
     if (!orderPaid.current && !(await validateNewsletterSelection())) return;
     setPaymentLoading(true);
-    writeDraft({ step: 2, name, url, desc, category, quote, placement, mode, startupId, plan });
+    writeDraft({ step: 2, name, url, desc, app, category, quote, placement, mode, startupId, plan });
     const returnUrl = `${window.location.origin}/apply?paid=true&sid=${encodeURIComponent(startupId)}`;
     const r = await createOrder({ data: { startupId, plan, returnUrl } }).catch(() => ({ ok: false as const, reason: "error" as const }));
     setPaymentLoading(false);
@@ -884,7 +913,7 @@ function Apply() {
     setPaymentLoading(true);
     // Persist the draft so we can restore state after Dodo redirects back —
     // we deliberately keep the return URL tiny (no PII in query string).
-    writeDraft({ step: 2, name, url, desc, category, quote, placement, mode, startupId, plan });
+    writeDraft({ step: 2, name, url, desc, app, category, quote, placement, mode, startupId, plan });
 
     const { data: u } = await supabase.auth.getUser();
     const returnUrl = `${window.location.origin}/apply?paid=true&sid=${encodeURIComponent(startupId)}`;
@@ -904,7 +933,7 @@ function Apply() {
   // stamped onto it.
   async function handleSupporterPayment() {
     setPaymentLoading(true);
-    writeDraft({ step: 2, name, url, desc, category, quote, placement, mode: "supporter", plan, startupId });
+    writeDraft({ step: 2, name, url, desc, app, category, quote, placement, mode: "supporter", plan, startupId });
 
     const { data: u } = await supabase.auth.getUser();
     const returnUrl = `${window.location.origin}/apply?supporter=1&sid=${encodeURIComponent(startupId)}`;
@@ -944,7 +973,7 @@ function Apply() {
       const user_id = userData.user?.id;
       if (!user_id) { setLoading(false); navigate({ to: "/auth" }); return; }
 
-      const validated = schema.safeParse({ name, website_url: url, description: desc, category, founder_quote: quote });
+      const validated = schema.safeParse({ name, website_url: url, description: desc, category, founder_quote: quote, app_store_url: app.apple, play_store_url: app.google });
       if (!validated.success) {
         setLoading(false);
         setStep(1);
@@ -952,7 +981,7 @@ function Apply() {
         return;
       }
       const parsed = validated.data;
-      const payload = { ...parsed, founder_quote: quote.trim() || null, widget_placement: placement };
+      const payload = { ...parsed, founder_quote: quote.trim() || null, widget_placement: placement, ...(appOnly && app.icon ? { logo_url: app.icon } : {}) };
       // Optional tracking must never hold a paid listing hostage.
       let trackingReady = tracking.enabled && tracking.consentAcknowledged;
       if (trackingReady && tracking.successPath.trim()) {
@@ -1062,7 +1091,7 @@ function Apply() {
 
 
       const submittedId = resubmitId || startupId;
-      const supporterListing = !!supporterSub || isSupporter;
+      const supporterListing = !!supporterSub || isSupporter || appOnly;
       const barFound = supporterListing || barIsLive(check.status);
       const user = userData.user!;
       // Look once more before writing, so both emails say the right next step.
@@ -1147,25 +1176,30 @@ function Apply() {
           <div className="cs-body ap-work">
             <div className="cs-form ap-form">
               <form onSubmit={openPlans}>
-                <FormStep title="Your startup" done={name.trim().length >= 2 && !!url.trim() && !!category && desc.trim().length >= 10}>
+                <FormStep title={appOnly ? "Your app" : "Your startup"} done={name.trim().length >= 2 && !!url.trim() && !!category && desc.trim().length >= 10}>
                   {authed === false && (
                     <p className="ap-signin">Already have an account? <button type="button" onClick={openSignIn}>Sign in</button></p>
                   )}
+                  <SiteOrApp only={appOnly} onChange={(only) => setApp({ ...app, only })} />
                   <div className="ap-fields">
+                    {appOnly && <StoreFields app={app} onChange={setApp} onFound={appFound} />}
                     <Field label="Name" htmlFor="ap-name">
-                      <input id="ap-name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your startup name" />
+                      <input id="ap-name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder={appOnly ? "Your app name" : "Your startup name"} />
                     </Field>
-                    <Field label="Website" htmlFor="ap-url">
+                    {!appOnly && <Field label="Website" htmlFor="ap-url">
                       <input
                         id="ap-url" required type="url" inputMode="url" autoCapitalize="none" value={url}
                         onChange={(e) => setUrl(e.target.value)}
                         onBlur={() => {
                           const v = url.trim();
+                          const link = parseAppLink(v);
+                          if (link) { setApp({ ...app, only: true, [link.store]: link.url }); return; }
                           if (v && !v.startsWith("http://") && !v.startsWith("https://")) setUrl("https://" + v);
                         }}
                         placeholder="yourstartup.com"
                       />
-                    </Field>
+                    </Field>}
+                    {!appOnly && <StoreFields app={app} onChange={setApp} onFound={appFound} />}
                     <Field label="Category" htmlFor="ap-category">
                       <StartupCategorySelect id="ap-category" value={category} onChange={setCategory} />
                     </Field>
@@ -1191,17 +1225,17 @@ function Apply() {
                   </FormStep>
                 )}
 
-                <FormStep title={`Choose how ${name.trim() || "your startup"} grows`} sub="Free is genuinely free. Paid options only add reach." done>
-                  <PlanOptions plan={plan} onChange={setPlan} startupName={name} onFocusPreview={focusSelectedPreview} listing={listing} guest={authed === false} />
+                <FormStep title={`Choose how ${name.trim() || (appOnly ? "your app" : "your startup")} grows`} sub={appOnly ? "The free plan needs a website for the bar, so an app on its own joins as a Supporter." : "Free is genuinely free. Paid options only add reach."} done>
+                  <PlanOptions plan={plan} onChange={setPlan} startupName={name} onFocusPreview={focusSelectedPreview} listing={listing} guest={authed === false} appOnly={appOnly} />
                 </FormStep>
                 <OrderDock plan={plan} listing={listing} guest={authed === false} />
               </form>
-              {authed === false && !isSupporter && (
+              {authed === false && !isSupporter && !appOnly && (
                 <div className="ap-handoff">
                   <EmailSnippetHandoff
                     startupId={startupId} name={name} url={url} desc={desc} category={category} placement={placement}
                     validate={() => {
-                      const parsed = schema.safeParse({ name, website_url: url, description: desc, category, founder_quote: quote });
+                      const parsed = schema.safeParse({ name, website_url: url, description: desc, category, founder_quote: quote, app_store_url: app.apple, play_store_url: app.google });
                       return parsed.success ? null : (parsed.error.issues[0]?.message ?? "Fill in your startup details first");
                     }}
                   />
@@ -1210,9 +1244,9 @@ function Apply() {
             </div>
             <StageRail>
               <DeviceStage
-                name={name} desc={desc} url={url} placement={placement} plan={plan} focus={previewFocus}
-                laptop={<BarPreview name={name} url={url} desc={desc} placement={placement} noBar={plan.base === "supporter"} />}
-                mobile={<BarPreview mobile name={name} url={url} desc={desc} placement={placement} noBar={plan.base === "supporter"} />}
+                name={name} desc={desc} url={url} placement={placement} plan={plan} focus={previewFocus} appOnly={appOnly}
+                laptop={<BarPreview name={name} url={url} desc={desc} placement={appOnly ? "top" : placement} noBar={plan.base === "supporter" && !appOnly} app={app} />}
+                mobile={<BarPreview mobile name={name} url={url} desc={desc} placement={appOnly ? "top" : placement} noBar={plan.base === "supporter" && !appOnly} app={app} />}
               />
             </StageRail>
           </div>
@@ -1225,9 +1259,9 @@ function Apply() {
         <div className="cs ap">
           <div className="cs-head">
             <div>
-              <h1>{isSupporter ? "Connect your analytics" : "Ready to submit"}</h1>
+              <h1>{appOnly ? "Ready to submit" : isSupporter ? "Connect your analytics" : "Ready to submit"}</h1>
               <p className="ap-sub">
-                {isSupporter
+                {appOnly ? "Nothing to install. We review your app within 24 hours, then it goes live." : isSupporter
                   ? "One invisible line. It shows nothing on your site and only unlocks your visitor map, visits and click stats. Skip it or add it later."
                   : "Send it in now and add the bar whenever you're ready. You go live once the bar is on your site and we've approved you."}
               </p>
@@ -1235,7 +1269,15 @@ function Apply() {
             <StepPills step={2} onDetails={() => setStep(1)} />
           </div>
           <div className="cs-body install-layout">
-          <div className="install-content min-w-0" role="region" aria-label="Installation steps">
+          {appOnly ? (
+            <div className="ap-ready">
+              <AppPhone name={name} url={url} logoUrl={app.icon} />
+              <div>
+                <h2>{name} is ready to meet people</h2>
+                <ul>{draftLinks(app).map((l) => <li key={l.store}><StoreMark store={l.store} />{l.store === "apple" ? "iPhone visitors go to the App Store" : "Android visitors go to Google Play"}</li>)}</ul>
+              </div>
+            </div>
+          ) : <div className="install-content min-w-0" role="region" aria-label="Installation steps">
 
           {isSupporter && (
             <p className="ap-signin">
@@ -1255,7 +1297,7 @@ function Apply() {
                 startupId={startupId} name={name} url={url} desc={desc} category={category} placement={placement}
                 accountEmail={accountEmail}
                 validate={() => {
-                  const parsed = schema.safeParse({ name, website_url: url, description: desc, category, founder_quote: quote });
+                  const parsed = schema.safeParse({ name, website_url: url, description: desc, category, founder_quote: quote, app_store_url: app.apple, play_store_url: app.google });
                   return parsed.success ? null : (parsed.error.issues[0]?.message ?? "Fill in your startup details first");
                 }}
               />
@@ -1283,13 +1325,13 @@ function Apply() {
           <div className="install-card">
             <ApplySignupTracking value={tracking} onChange={setTracking} startupId={startupId} />
           </div>
-          </div>
+          </div>}
 
           {(() => {
             const verified = barIsLive(check.status);
             const busy = loading || paymentLoading || verifyingPayment || savingNews;
             const disabled = busy;
-            const send = isSupporter ? handleSupporterPayment : payNow ? (addOns ? handleOrderPayment : handlePayment) : () => onSubmit();
+            const send = resubmitId && appOnly ? () => onSubmit() : isSupporter ? handleSupporterPayment : payNow ? (addOns ? handleOrderPayment : handlePayment) : () => onSubmit();
             const submit = async () => {
               // Checkout leaves this page, so give the choice a moment to save. It never blocks submitting.
               if (newsWanted) {
@@ -1305,6 +1347,7 @@ function Apply() {
             const label = verifyingPayment ? "Verifying payment…"
               : loading ? "Submitting…"
               : paymentLoading ? "Opening secure checkout…"
+              : resubmitId && appOnly ? "Submit again"
               : isSupporter || payNow ? "Pay & submit"
               : "Submit application";
             const footnote = isSupporter
@@ -1313,12 +1356,12 @@ function Apply() {
               : verified ? "Your bar is live. We review every startup within 24 hours."
               : "You can submit now. You go live once the code is on your site.";
             // Free and paid listings go live through the bar, so say it before they submit without one.
-            const onClick = isSupporter || verified ? submit : () => setReminderOpen(true);
+            const onClick = isSupporter || appOnly || verified ? submit : () => setReminderOpen(true);
             return (
               <div className="install-rail">
                 <OrderSummary plan={plan} listing={listing} onContinue={onClick} label={label} disabled={disabled} footnote={footnote}>
                   <div className="install-chip">
-                    {url && <StartupFavicon url={url} name={name} size={40} className="rounded-[10px]" />}
+                    {url && <StartupFavicon url={url} name={name} logoUrl={app.icon} size={40} className="rounded-[10px]" />}
                     <div><strong>{name}</strong><span>{url.replace(/^https?:\/\//, "")}</span></div>
                     <button type="button" onClick={() => setStep(1)}>Edit</button>
                   </div>

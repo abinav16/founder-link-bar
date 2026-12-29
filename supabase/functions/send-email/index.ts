@@ -671,6 +671,7 @@ serve(async (req) => {
           ? `
             ${p(`Hi ${founderName},`)}
             ${p(`Welcome to StartupBar. <a href="https://startupbar.co/apply" style="color:#111111;font-weight:600;text-decoration:underline;">Apply</a> to join the network and start getting free traffic from fellow founders.`)}
+            ${p(`Building a phone app? It can join too. Add your App Store or Google Play link when you apply, and people on a phone go straight to the right store.`)}
           `
           : submitted.bodyHtml,
       });
@@ -711,6 +712,7 @@ serve(async (req) => {
         startupId: data.startupId,
         slug: (startup as any).slug ?? null,
         yearly: !!spot,
+        appOnly: /^https:\/\/(apps\.apple|play\.google)\.com\//.test(String(site)),
       });
       subject = live.subject;
       html = shell({ heading: live.heading, bodyHtml: live.bodyHtml, topHtml: live.topHtml });

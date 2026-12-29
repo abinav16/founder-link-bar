@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { AppPhone } from "@/components/AppBits";
 import { StartupFavicon } from "@/components/StartupFavicon";
+import { isAppOnly } from "@/lib/app-links";
 import { getCardSupporters, type CardSupporter } from "@/lib/supporter-card.functions";
 
 const MAX_TRIES = 4;
@@ -55,9 +57,9 @@ export function SupporterCard() {
         <small>StartupBar Supporter</small>
         <span className="spc-name"><StartupFavicon url={s.website_url} name={s.name} logoUrl={s.logo_url} size={44} alt="" className="rounded-[12px]" /><strong>{s.name}</strong></span>
         <span className="spc-line">{s.description}</span>
-        <span className="spc-go">Visit site <ArrowUpRight aria-hidden="true" /></span>
+        <span className="spc-go">{isAppOnly(s.website_url) ? "Get the app" : "Visit site"} <ArrowUpRight aria-hidden="true" /></span>
       </span>
-      <SiteShot s={s} />
+      {isAppOnly(s.website_url) ? <AppPhone name={s.name} url={s.website_url} logoUrl={s.logo_url} /> : <SiteShot s={s} />}
     </a>
   );
 }

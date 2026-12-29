@@ -1,5 +1,9 @@
+import { parseAppLink } from "./app-links";
+
 /** Host and path of a link, the way people compare sites: no www, no trailing slash. */
 function place(link: string): { host: string; path: string } | null {
+  const app = parseAppLink(link);
+  if (app) return { host: app.store, path: `/${app.id.toLowerCase()}` };
   try {
     const u = new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`);
     if (!u.hostname.includes(".")) return null;

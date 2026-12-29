@@ -1,14 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { SUPPORTER_PRICES_USD, SUPPORTER_SPOTS, YEARLY_SAVING_PCT } from "./supporter";
+import { SUPPORTER_PRICES_USD, YEARLY_SAVING_PCT } from "./supporter";
 import { subscriptionTerm, supporterPlanTerm } from "../../supabase/functions/create-dodo-checkout/supporter-plan";
 import { supporterTerm, supporterUnpaid } from "../../supabase/functions/create-dodo-checkout/supporter-term";
 
 describe("Supporter billing", () => {
-  it("costs 19 USD a month or 149 a year, with 5 spots", () => {
+  it("costs 19 USD a month or 149 a year", () => {
     assert.deepEqual(SUPPORTER_PRICES_USD, { monthly: 19, yearly: 149 });
     assert.equal(YEARLY_SAVING_PCT, 34);
-    assert.equal(SUPPORTER_SPOTS, 5);
   });
   it("only accepts the two plans, so an old page can't pick a price", () => {
     assert.equal(supporterPlanTerm("yearly"), "yearly");

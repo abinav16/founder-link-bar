@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { FROM } from "./delivery.ts";
-import { findBar } from "./find-bar.ts";
+import { findBar, isAppStore } from "./find-bar.ts";
 import { reachableFounder } from "./founder.ts";
 import { emailLink } from "./unsubscribe.ts";
 import { reminderEmail } from "./reminder-email.ts";
@@ -20,7 +20,7 @@ export async function remindWaitingFounders(admin: SupabaseClient, resendKey: st
   if (error) throw error;
 
   for (const s of data ?? []) {
-    if (!s.user_id || s.banned || s.membership_mode === "supporter") continue;
+    if (!s.user_id || s.banned || s.membership_mode === "supporter" || isAppStore(s.website_url)) continue;
     const { data: sent, error: sentError } = await admin.from("email_send_log").select("created_at")
       .eq("template_name", TEMPLATE).contains("metadata", { startup_id: s.id });
     if (sentError) continue;

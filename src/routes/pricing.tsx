@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { ArrowRight, Check, Clock, Crown, DollarSign, Globe, Layers, MousePointerClick, Receipt, Rocket, ShieldCheck, Sparkles } from "lucide-react";
-import { SUPPORTER_EXPECT, SUPPORTER_PRICES_USD, SUPPORTER_SPOTS, type SupporterPlanTerm } from "@/lib/supporter";
-import { SupporterTermPicker, spotsLabel, useSupporterSpots } from "@/components/SupporterTerm";
+import { SUPPORTER_EXPECT, SUPPORTER_PRICES_USD, type SupporterPlanTerm } from "@/lib/supporter";
+import { SupporterTermPicker } from "@/components/SupporterTerm";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -109,7 +109,6 @@ function PricingPage() {
   const { loading, signedIn, listings } = useMembership();
   const [pack, setPack] = useState(2);
   const [term, setTerm] = useState<SupporterPlanTerm>("monthly");
-  const spots = useSupporterSpots();
   const every = term === "monthly" ? "month" : "year";
   const sel = CLICK_PACKS[pack];
 
@@ -123,7 +122,7 @@ function PricingPage() {
   const plans = [
     { tag: "Start here", name: "First listing", price: "$0", unit: "forever", icon: Rocket, cta: freeCta, items: ["One startup in the network", "Your bar shown on every member site", "Public startup profile", "Impressions and clicks dashboard", "Leaderboard and network listing"] },
     { tag: "More startups", name: "Extra listing", price: <OfferPrice full={9.99} />, unit: "one time, per listing", icon: Layers, cta: extraCta, items: ["Everything in the first listing", "Another startup on the same account", "Paid once, no subscription", "Reviewed before it goes live"] },
-    { tag: "No bar needed", name: "Supporter", price: <OfferPrice full={SUPPORTER_PRICES_USD[term]} />, unit: clickOfferActive() ? `first ${every}, then $${SUPPORTER_PRICES_USD[term]}/${every}` : `per ${every}`, icon: Crown, gold: true, cta: spots === 0 ? <span className="pr-btn pr-btn-ghost is-disabled">{spotsLabel(0)}</span> : <><Link to="/apply" search={{ plan: "supporter", term } as never} className="pr-btn">Become a Supporter <ArrowRight className="size-4" /></Link><p className="pr-spots">{spotsLabel(spots)}</p></>, items: ["Nothing shown on your site", SUPPORTER_EXPECT, ...(term === "yearly" ? ["One Sunday newsletter spot"] : []), "Full listing, profile and dashboard", "Gold highlight with a Supporter tag", "Top share of the network, like our biggest free members", "Extra turns on startupbar.co and a card in our blog", "Cancel renewal anytime"] },
+    { tag: "No bar needed", name: "Supporter", price: <OfferPrice full={SUPPORTER_PRICES_USD[term]} />, unit: clickOfferActive() ? `first ${every}, then $${SUPPORTER_PRICES_USD[term]}/${every}` : `per ${every}`, icon: Crown, gold: true, cta: <Link to="/apply" search={{ plan: "supporter", term } as never} className="pr-btn">Become a Supporter <ArrowRight className="size-4" /></Link>, items: ["Nothing shown on your site", SUPPORTER_EXPECT, ...(term === "yearly" ? ["One Sunday newsletter spot"] : []), "Full listing, profile and dashboard", "Gold highlight with a Supporter tag", "Top share of the network, like our biggest free members", "Extra turns on startupbar.co and a card in our blog", "Cancel renewal anytime"] },
   ];
 
   return (
@@ -213,7 +212,6 @@ function PricingPage() {
           ["What does Supporter include?", "You are listed without showing the bar on your site. You get the same top share of the network as our biggest free members, shown most on sites where people click, plus extra turns in the bar on startupbar.co and a gold highlight. It does not change your leaderboard position or promise a number of clicks."],
           ["Click pack or Supporter?", "Buy a click pack if you want visitors now: the number of clicks is guaranteed. Choose Supporter if you want to stay visible without the bar on your site. It costs a little more per click, and clicks aren’t guaranteed."],
           ["How do you know what a Supporter gets?", "Our first Supporter was shown 844 times in 7 days, and the bar brought 2 clicks. Across the network, about 4 in every 1,000 views become a click. We work out the monthly numbers from those."],
-          [`Why only ${SUPPORTER_SPOTS} Supporter spots?`, "Supporters are shown without showing anyone else. With too many, free members would get fewer views."],
           ["Can I get a refund?", "Payments are final, with one exception: if an extra listing has not gone live within 30 days, we refund its listing fee in full. If something you paid for did not appear, email hello@startupbar.co with your receipt and we will fix it at no extra cost."],
         ].map(([q, a]) => <details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>
 

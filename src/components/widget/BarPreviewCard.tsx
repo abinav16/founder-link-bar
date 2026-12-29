@@ -1,6 +1,8 @@
 import { useEffect, useState, type Ref } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { StartupFavicon } from "@/components/StartupFavicon";
+import { AppPhone, StoreMark } from "@/components/AppBits";
+import { STORE_NAME, isAppOnly, type Store } from "@/lib/app-links";
 
 const MAX_TRIES = 4;
 
@@ -15,13 +17,17 @@ export function cleanQuote(text?: string | null) {
 
 /** Card that hangs off the bar while a visitor rests the mouse on it. */
 export function BarPreviewCard({ startup, href, open, cardRef, onVisit }: {
-  startup: { name: string; description: string; website_url: string; logo_url?: string | null; founder_quote?: string | null; founder_name?: string | null; founder_avatar_url?: string | null };
+  startup: { name: string; description: string; website_url: string; logo_url?: string | null; founder_quote?: string | null; founder_name?: string | null; founder_avatar_url?: string | null; stores?: Store[] };
   href: string;
   open: boolean;
   cardRef: Ref<HTMLAnchorElement>;
   onVisit: () => void;
 }) {
-  const [attempt, setAttempt] = useState(0);
+  // With a website, the card shows the website and marks the stores. An app
+  // without one has no page to photograph, so the card shows it on a phone.
+  const stores = startup.stores ?? [];
+  const appOnly = isAppOnly(startup.website_url);
+  const [attempt, setAttempt] = useState(appOnly ? MAX_TRIES : 0);
   const [ready, setReady] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [noPhoto, setNoPhoto] = useState(false);
@@ -36,15 +42,15 @@ export function BarPreviewCard({ startup, href, open, cardRef, onVisit }: {
   const quote = cleanQuote(startup.founder_quote);
   // The founder signs their own words; without any, the startup speaks for itself.
   const founder = quote ? startup.founder_name?.trim() : "";
-  const host = siteHost(startup.website_url);
+  const host = appOnly ? stores.map((s) => STORE_NAME[s]).join(" and ") : siteHost(startup.website_url);
   const loading = !ready && attempt < MAX_TRIES;
 
   return (
-    <a ref={cardRef} className={`sb-preview ${open ? "is-open" : ""}`} href={href} target="_blank" rel="noopener noreferrer nofollow sponsored" tabIndex={-1} aria-hidden={!open} aria-label={`Visit ${startup.name}`} onClick={onVisit}>
+    <a ref={cardRef} className={`sb-preview ${open ? "is-open" : ""}`} href={href} target="_blank" rel="noopener noreferrer nofollow sponsored" tabIndex={-1} aria-hidden={!open} aria-label={appOnly ? `Get the ${startup.name} app` : `Visit ${startup.name}`} onClick={onVisit}>
       <span className={`sb-preview-shot ${loading ? "is-loading" : ""}`}>
         {/* Until the screenshot arrives: the logo, on a wash of its own colors. */}
-        <span className="sb-preview-wash" aria-hidden="true"><StartupFavicon url={startup.website_url} name="" logoUrl={startup.logo_url} size={64} alt="" /></span>
-        <StartupFavicon url={startup.website_url} name={startup.name} logoUrl={startup.logo_url} size={52} className="sb-preview-logo" />
+        {appOnly ? <AppPhone name={startup.name} url={startup.website_url} logoUrl={startup.logo_url} /> : <><span className="sb-preview-wash" aria-hidden="true"><StartupFavicon url={startup.website_url} name="" logoUrl={startup.logo_url} size={64} alt="" /></span>
+        <StartupFavicon url={startup.website_url} name={startup.name} logoUrl={startup.logo_url} size={52} className="sb-preview-logo" /></>}
         {attempt < MAX_TRIES && (
           <img
             src={`https://s.wordpress.com/mshots/v1/${encodeURIComponent(startup.website_url)}?w=640&h=400&t=${attempt}`}
@@ -56,6 +62,7 @@ export function BarPreviewCard({ startup, href, open, cardRef, onVisit }: {
             onError={() => setAttempt(MAX_TRIES)}
           />
         )}
+        {stores.length > 0 && !appOnly && <span className="sb-preview-stores">{stores.map((s) => <StoreMark key={s} store={s} />)}Also an app</span>}
       </span>
       {quote ? <q className="sb-preview-quote">{quote}</q> : startup.description && <span className="sb-preview-quote">{startup.description}</span>}
       <span className="sb-preview-foot">

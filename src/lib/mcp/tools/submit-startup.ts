@@ -1,6 +1,7 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { ADDITIONAL_LISTING_PRICE_USD, DEFAULT_PLAN, offerUsd, usd } from "@/lib/checkout-plans";
+import { isAppOnly } from "@/lib/app-links";
 import { installationAccepted, startupInput } from "../startup-rules";
 import { supabaseForUser } from "../supabase";
 
@@ -14,6 +15,7 @@ export default defineTool({
     const uid = ctx.getUserId();
     if (!uid) throw new ToolError("Sign in to add your startup.");
     if (submit && !startup_id) throw new ToolError("Prepare the application first, then pass its startup_id.");
+    if (isAppOnly(website_url)) throw new ToolError("An app without a website joins as a Supporter. Finish it at https://startupbar.co/apply with the App Store or Google Play link.");
     const sb = supabaseForUser(ctx);
     const { data: existing, error: lookupError } = await sb.from("startups").select("id,status,name").eq("user_id", uid).eq("website_url", website_url).limit(1);
     if (lookupError) throw new ToolError("Could not check your existing listings.");

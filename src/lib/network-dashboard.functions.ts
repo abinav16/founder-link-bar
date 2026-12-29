@@ -1,3 +1,4 @@
+import { isApp } from "@/lib/app-links";
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -35,6 +36,7 @@ export interface StartupCard {
   founder_avatar_url: string | null;
   sponsored: boolean;
   supporter: boolean;
+  app: boolean;
 }
 
 
@@ -55,7 +57,7 @@ export const getNetworkDashboard = createServerFn({ method: "GET" }).handler(
 
     const { data: startups } = await supabase
       .from("startups")
-      .select("id, slug, name, website_url, description, category, logo_url, created_at, user_id, sponsored, membership_mode, supporter_until")
+      .select("id, slug, name, website_url, description, category, logo_url, created_at, user_id, sponsored, membership_mode, supporter_until, app_store_url, play_store_url")
       .eq("status", "approved")
 
 
@@ -139,6 +141,7 @@ export const getNetworkDashboard = createServerFn({ method: "GET" }).handler(
       founder_name: founderMap[s.user_id]?.name ?? null,
       founder_avatar_url: founderMap[s.user_id]?.avatar ?? null,
       sponsored: Boolean(s.sponsored),
+      app: isApp(s),
       supporter:
         s.membership_mode === "supporter" &&
         (!s.supporter_until || new Date(s.supporter_until).getTime() > Date.now()),

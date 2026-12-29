@@ -223,6 +223,22 @@ const FiveHours = () => (
   </>
 );
 
+/** One bar, and every phone or computer goes to its own place. */
+const RightStore = () => (
+  <>
+    <rect x={120} y={76} width={560} height={64} rx={32} fill={INK} /><rect x={140} y={92} width={32} height={32} rx={10} fill="#fff" /><path d="M150 108h12M156 102v12" stroke={INK} strokeWidth={3.5} strokeLinecap="round" />
+    <T x={188} y={116} size={22} fill="#fff">Your app</T><rect x={524} y={86} width={146} height={44} rx={22} fill="#fff" /><T x={597} y={114.5} size={18} mid>Get the app</T>
+    {([[190, "App Store"], [400, "Google Play"], [610, "Your website"]] as const).map(([x, label], i) => (
+      <g key={label}>
+        <path className="a-draw" style={after(0.4 + i * 0.7)} d={`M400 150C400 196 ${x} 160 ${x} 208`} fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round" pathLength={1} />
+        {i < 2 ? <rect x={x - 46} y={218} width={92} height={150} rx={22} fill="#fff" stroke={INK} strokeWidth={6} /> : <><rect x={x - 80} y={250} width={160} height={104} rx={14} fill="#fff" stroke={INK} strokeWidth={6} /><rect x={x - 96} y={354} width={192} height={14} rx={7} fill={INK} /></>}
+        <g className="a-pop" style={after(0.9 + i * 0.7)}><circle cx={x} cy={i < 2 ? 293 : 302} r={25} fill={INK} /><Tick x={x - 9} y={i < 2 ? 294 : 303} /></g>
+        <T x={x} y={405} size={21} mid>{label}</T>
+      </g>
+    ))}
+  </>
+);
+
 /** Two sites trade places in each other's bars. */
 const Trade = () => (
   <>
@@ -300,6 +316,7 @@ const POSTERS: Record<BlogSlug, { ground: string; move?: string; art: () => Reac
   "free-marketing-ideas-for-startups": { ground: "is-dark is-glow", move: "1 2", art: Ideas },
   "free-marketing-tools-for-startups": { ground: "is-steel is-lines", move: "0 8", art: Receipt },
   "market-your-startup-with-no-money": { ground: "is-dark", move: "55 0", art: FiveHours },
+  "how-to-promote-your-app-for-free": { ground: "is-mist is-squared", art: RightStore },
   "cross-promotion-for-startups": { ground: "is-steel is-dots", art: Trade },
   "get-first-users-for-your-app": { ground: "is-dark is-rings", art: Install },
   "first-customers-for-saas": { ground: "is-mist is-lines", move: "0 14", art: Switch },

@@ -1,3 +1,5 @@
+import { AppTag } from "@/components/AppBits";
+import { STORE_NAME, isApp, storeLinks, type AppLinks } from "@/lib/app-links";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
@@ -47,7 +49,7 @@ export const Route = createFileRoute("/admin")({
 
 
 
-interface Startup {
+interface Startup extends AppLinks {
   id: string;
   name: string;
   website_url: string;
@@ -488,12 +490,14 @@ function AdminPage() {
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-black">{s.name}</span>
                           {supporter && <span className="nw-supporter-tag">Supporter</span>}
+                          {isApp(s) && <AppTag />}
                           <a href={s.website_url?.startsWith("http") ? s.website_url : `https://${s.website_url}`} target="_blank" rel="noopener noreferrer"
                             className="text-black/25 hover:text-black transition-colors">
                             <ExternalLink className="h-3.5 w-3.5" />
                           </a>
                         </div>
                         <div className="mt-0.5 max-w-[160px] truncate text-xs text-black/35 sm:max-w-none">{s.website_url}</div>
+                        {isApp(s) && <div className="mt-1 flex gap-3 text-xs">{storeLinks(s).map((l) => <a key={l.store} href={l.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{STORE_NAME[l.store]}</a>)}</div>}
                         {/* Mobile: founder shown inline since the column is hidden below md */}
                         <div className="mt-1 md:hidden">
                           <FounderCell founder={founders[s.user_id]} compact />

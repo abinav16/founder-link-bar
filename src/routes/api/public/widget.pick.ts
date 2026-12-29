@@ -8,6 +8,7 @@ import { isSupporterNow } from "@/lib/supporter-status";
 import { isApprovedHost } from "@/lib/host-check";
 import { isBotRequest, isOverHostCap } from "@/lib/bot-filter";
 import { isLocalTraffic } from "@/lib/local-traffic";
+import { appFor, isAppOnly, storeLinks, worksFor } from "@/lib/app-links";
 
 const STARTUPBAR_SITE_ID = "0d2db708-f4e9-4b77-bd83-c446826c76b1";
 
@@ -73,7 +74,7 @@ export const Route = createFileRoute("/api/public/widget/pick")({
 
         let query = supabase
           .from("startups")
-          .select("id, name, website_url, description, logo_url, founder_quote, user_id, membership_mode, supporter_until")
+          .select("id, name, website_url, description, logo_url, founder_quote, user_id, membership_mode, supporter_until, app_store_url, play_store_url")
           .eq("status", "approved");
 
         if (host) query = query.neq("id", host);
@@ -85,9 +86,11 @@ export const Route = createFileRoute("/api/public/widget/pick")({
           });
         }
 
-        const filtered = domain
-          ? data.filter(s => !s.website_url?.toLowerCase().includes(domain.toLowerCase()))
-          : data;
+        // An app this phone can't install would be a dead end.
+        const browserId = request.headers.get("user-agent");
+        // An app without a website can't show the bar, so it's here only while it is a Supporter.
+        const paying = (s: (typeof data)[number]) => s.membership_mode === "supporter" && (!s.supporter_until || new Date(s.supporter_until).getTime() > Date.now());
+        const filtered = data.filter((s) => worksFor(s, browserId) && (!isAppOnly(s.website_url) || paying(s)) && (!domain || !s.website_url?.toLowerCase().includes(domain.toLowerCase())));
 
         if (filtered.length === 0) {
           return Response.json(null, {
@@ -104,7 +107,7 @@ export const Route = createFileRoute("/api/public/widget/pick")({
           getPickWeights(supabase),
           supporters.size && host ? getHostFactors(supabase, [...data.map((s) => s.id), host]) : {},
         ]);
-        const { membership_mode: _mode, supporter_until: _until, ...pick } = pickForBar(filtered, {
+        const { membership_mode: _mode, supporter_until: _until, app_store_url, play_store_url, ...pick } = pickForBar(filtered, {
           weights,
           supporters,
           hostFactor: host ? (factors as Record<string, number>)[host] : undefined,
@@ -172,7 +175,7 @@ export const Route = createFileRoute("/api/public/widget/pick")({
           }
         }
 
-        return Response.json({ ...(await shown), placement }, {
+        return Response.json({ ...(await shown), placement, get_app: appFor({ website_url: pick.website_url, app_store_url, play_store_url }, browserId) !== null, stores: storeLinks({ website_url: pick.website_url, app_store_url, play_store_url }).map((l) => l.store) }, {
           headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" },
         });
       },

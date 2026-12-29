@@ -47,4 +47,10 @@ describe("the Supporter approval email", () => {
   it("goes to the founder with a hidden copy to the owner", () => {
     expect(ownerCopy("dimitry@rankium.io")).toEqual({ bcc: "danielabinav16@gmail.com" });
   });
+  it("never talks about a website to an app that has none", () => {
+    const { bodyHtml } = supporterLiveEmail({ ...base, appOnly: true, now: new Date("2027-02-10T00:00:00Z") });
+    expect(bodyHtml).toContain("Straight to your app");
+    expect(bodyHtml).not.toMatch(/your site|tracking line|the bar, and/);
+    expect(bodyHtml.replace(/<[^>]+>/g, " ")).not.toMatch(/[–—]| - |\w-\w/);
+  });
 });

@@ -10,6 +10,7 @@ import { SitePreview } from "@/components/welcome/SitePreview";
 import { Closing, Extras, Network, Questions, Results, WelcomeFooter } from "@/components/welcome/WelcomeSections";
 import { supabase } from "@/integrations/supabase/client";
 import { startApplicationFor } from "@/lib/apply-draft";
+import { isAppOnly } from "@/lib/app-links";
 import { readSite } from "@/lib/read-site";
 
 export const Route = createFileRoute("/")({
@@ -68,7 +69,8 @@ function Landing() {
 
   // Load the preview as soon as the text looks like a real address.
   useEffect(() => {
-    if (!siteInput.trim()) { setSite(null); return; }
+    // A store page has no room for the bar, so there is nothing to preview.
+    if (!siteInput.trim() || isAppOnly(siteInput)) { setSite(null); return; }
     const next = readSite(siteInput);
     if (!next) return;
     const timer = window.setTimeout(() => setSite(next), 350);
@@ -96,11 +98,11 @@ function Landing() {
             <p>Put a small bar on your site. Your startup appears on theirs.</p>
             <form onSubmit={(e) => { e.preventDefault(); goApply(); }}>
               <input value={siteInput} onChange={(e) => setSiteInput(e.target.value)} placeholder="yourstartup.com" aria-label="Your startup’s website" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} />
-              <button type="submit">Join free <ArrowRight aria-hidden="true" /></button>
+              <button type="submit">{isAppOnly(siteInput) ? "Continue" : "Join free"} <ArrowRight aria-hidden="true" /></button>
             </form>
             {site
               ? <a href="#try" className="wl-hero-note">See the bar on {site.host} <ArrowRight className="is-down" aria-hidden="true" /></a>
-              : <p className="wl-hero-note"><Check aria-hidden="true" /> First listing free forever. No card required.</p>}
+              : <p className="wl-hero-note"><Check aria-hidden="true" /> {isAppOnly(siteInput) ? "We’ll fill in your app’s name and icon." : "First listing free forever. No card required."}</p>}
           </div>
           <LogoOrbit startups={startups} variant="dial" />
         </section>

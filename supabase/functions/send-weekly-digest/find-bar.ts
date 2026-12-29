@@ -24,6 +24,9 @@ function ownScripts(html: string, page: URL): URL[] {
   return [...found.values()];
 }
 
+/** An app without a website is listed under its store page, where no bar can be. */
+export const isAppStore = (websiteUrl: string) => /^https:\/\/(apps\.apple|play\.google)\.com\//.test(websiteUrl);
+
 export type BarState = "present" | "switched_off" | "missing" | "unknown";
 
 /** "unknown" whenever the site could not be read in full; it never leads to a pause. */

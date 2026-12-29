@@ -11,7 +11,9 @@ You don’t need the stores to get your first users.
 
 ## startupbar | Give your app a website, then get it shown
 
-A store page only helps people who are already searching the store. A simple website can be shown anywhere. Put your app on one page with a picture, one line and the store buttons, add StartupBar, and other startups’ visitors start seeing it.
+A store page only helps people who are already searching the store. A simple website can be shown anywhere. Put your app on one page with a picture, one line and the store buttons, add StartupBar, and other startups’ visitors start seeing it. Add your store links too, and people on a phone go straight to the right store.
+
+No website yet? Your app can still join, as a [Supporter](/pricing). There’s more in [how to promote your app for free](/blog/how-to-promote-your-app-for-free).
 
 [[how]]
 
@@ -42,6 +44,6 @@ Ask for nothing on the first screen that you can ask for later. Let people do th
 Q: How do I get my first 100 app users?
 A: Invite people with the problem to a test version, talk to each of them, then send new people to a simple website shown on other sites through StartupBar.
 Q: Can an app join StartupBar?
-A: Yes, if it has a website where the bar can go. Your line in the bar links to your website, and from there people reach the store.
+A: Yes. With a website, your first listing is free and the bar goes on your site. Without one, your app joins as a Supporter for $19 a month or $149 a year. On a phone, people go straight to the App Store or Google Play.
 Q: How many testers does Google Play need?
 A: For personal accounts created after 13 November 2023, at least 12 testers who stay in for 14 days in a row.

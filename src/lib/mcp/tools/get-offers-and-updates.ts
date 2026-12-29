@@ -1,7 +1,7 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { BANNER_WEEKLY_CENTS } from "@/lib/banner-ads";
 import { ADDITIONAL_LISTING_PRICE_USD, CLICK_PACKS, NEWSLETTER_PRICE_PER_FOUNDER_USD, XMAS_OFFER, clickOfferActive, offerUsd, perFounderLabel, supporterPrices, usd } from "@/lib/checkout-plans";
-import { SUPPORTER_PRICES_USD, SUPPORTER_SPOTS } from "@/lib/supporter";
+import { SUPPORTER_PRICES_USD } from "@/lib/supporter";
 import { supabaseForUser } from "../supabase";
 
 const now = (full: number) => ({ today_usd: offerUsd(full), regular_usd: full });
@@ -24,7 +24,7 @@ export default defineTool({
       guaranteed_clicks: CLICK_PACKS.map((p) => ({ clicks: p.clicks, ...now(p.priceUsd) })),
       banner_per_week: now(BANNER_WEEKLY_CENTS / 100),
       newsletter_per_founder: { today: perFounderLabel(), regular: `$${NEWSLETTER_PRICE_PER_FOUNDER_USD}` },
-      supporter: { first_month: now(SUPPORTER_PRICES_USD.monthly), monthly_renewal_usd: SUPPORTER_PRICES_USD.monthly, first_year: now(SUPPORTER_PRICES_USD.yearly), yearly_renewal_usd: SUPPORTER_PRICES_USD.yearly, spots_in_total: SUPPORTER_SPOTS, note: "Paid monthly or yearly with no free trial. The yearly plan includes one Sunday newsletter spot. Listed across the network with no bar needed on your site" },
+      supporter: { first_month: now(SUPPORTER_PRICES_USD.monthly), monthly_renewal_usd: SUPPORTER_PRICES_USD.monthly, first_year: now(SUPPORTER_PRICES_USD.yearly), yearly_renewal_usd: SUPPORTER_PRICES_USD.yearly, note: "Paid monthly or yearly with no free trial. The yearly plan includes one Sunday newsletter spot. Listed across the network with no bar needed on your site" },
     };
     // Added in admin and read live. Prices still answer if this can't load.
     const { data, error } = await supabaseForUser(ctx).from("product_updates").select("title,detail,url,published_on")

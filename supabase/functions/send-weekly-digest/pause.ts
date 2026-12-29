@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { FROM } from "./delivery.ts";
-import { findBar } from "./find-bar.ts";
+import { findBar, isAppStore } from "./find-bar.ts";
 import { emailLink } from "./unsubscribe.ts";
 import { reachableFounder } from "./founder.ts";
 import { pausedEmail } from "./pause-email.ts";
@@ -17,6 +17,7 @@ export async function pauseMissingBars(admin: SupabaseClient, resendKey: string)
 
   const result = { released: Number(released) || 0, paused: [] as string[], unreadable: [] as string[], emailed: 0 };
   for (const s of (data ?? []) as Candidate[]) {
+    if (isAppStore(s.website_url)) continue;
     const state = await findBar(s.website_url, s.widget_last_page_url);
     if (state === "unknown") result.unreadable.push(s.name);
     if (state !== "missing" && state !== "switched_off") continue;

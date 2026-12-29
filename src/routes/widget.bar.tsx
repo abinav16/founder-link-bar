@@ -4,6 +4,7 @@ import { Info, X } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { resolveWidgetPalette, widgetMutedColor } from "@/lib/widget-palette";
+import type { Store } from "@/lib/app-links";
 import { BarPreviewCard } from "@/components/widget/BarPreviewCard";
 import { StartupFavicon } from "@/components/StartupFavicon";
 
@@ -53,6 +54,10 @@ interface Startup {
   founder_quote?: string | null;
   founder_name?: string | null;
   founder_avatar_url?: string | null;
+  /** The button opens an app store for this visitor. */
+  get_app?: boolean;
+  /** App stores the startup is in, for the hover card. */
+  stores?: Store[];
 }
 
 const widgetTokens = {
@@ -156,7 +161,7 @@ function WidgetBar() {
   }, []);
 
   const [fadeIn, setFadeIn] = useState(true);
-  const ctaLabel = "Try free";
+  const ctaLabel = startup?.get_app ? "Get the app" : "Try free";
   const clickUrl = (s: Startup) =>
     `/api/public/widget/click?id=${s.id}${host ? `&host=${host}` : ""}${domain ? `&via=${encodeURIComponent(domain)}` : ""}`;
 
@@ -187,8 +192,8 @@ function WidgetBar() {
           }
           if (data?.id) {
             try {
-              const { id, name, website_url, description, logo_url, founder_quote, founder_name, founder_avatar_url } = data;
-              sessionStorage.setItem(cacheKey, JSON.stringify({ id, name, website_url, description, logo_url, founder_quote, founder_name, founder_avatar_url }));
+              const { id, name, website_url, description, logo_url, founder_quote, founder_name, founder_avatar_url, get_app, stores } = data;
+              sessionStorage.setItem(cacheKey, JSON.stringify({ id, name, website_url, description, logo_url, founder_quote, founder_name, founder_avatar_url, get_app, stores }));
             } catch { /* ignore */ }
             return data;
           }

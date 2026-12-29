@@ -1,7 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
 import { offerUsd, usd } from "@/lib/checkout-plans";
-import { SUPPORTER_PRICES_USD, SUPPORTER_SPOTS, YEARLY_SAVING_PCT, type SupporterPlanTerm } from "@/lib/supporter";
-import { getSupporterSpots } from "@/lib/supporter-spots.functions";
+import { SUPPORTER_PRICES_USD, YEARLY_SAVING_PCT, type SupporterPlanTerm } from "@/lib/supporter";
 
 /** Monthly or yearly, as two buttons side by side. */
 export function SupporterTermPicker({ value, onChange }: { value: SupporterPlanTerm; onChange: (term: SupporterPlanTerm) => void }) {
@@ -15,17 +13,6 @@ export function SupporterTermPicker({ value, onChange }: { value: SupporterPlanT
       ))}
     </div>
   );
-}
-
-/** How many Supporter spots are open; null while loading or when unknown. */
-export function useSupporterSpots(): number | null {
-  const { data } = useQuery({ queryKey: ["supporter-spots"], queryFn: () => getSupporterSpots(), staleTime: 60_000, retry: 1 });
-  return data ?? null;
-}
-
-export function spotsLabel(left: number | null): string {
-  if (left === null) return `Only ${SUPPORTER_SPOTS} spots`;
-  return left === 0 ? `All ${SUPPORTER_SPOTS} spots are taken` : `${left} of ${SUPPORTER_SPOTS} spots open`;
 }
 
 /** The checkout's own words for why it could not start, or a general line. */

@@ -4,14 +4,14 @@ import type React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getNewsletterBookedDates } from "@/lib/newsletter-availability.functions";
-import { ArrowRight, Check, Mail, MousePointerClick, ShieldCheck, Sparkles, EyeOff } from "lucide-react";
+import { ArrowRight, Check, Mail, MousePointerClick, ShieldCheck, Smartphone, Sparkles, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   CLICK_PACKS, clickOfferActive, offerUsd, packPriceUsd, supporterPrice, usd, findPack, newsletterPriceUsd, perFounderLabel, NEWSLETTER_PRICE_PER_FOUNDER_USD, packSavingsPct, perClick, planTotalUsd, listingFeeUsd, ADDITIONAL_LISTING_PRICE_USD, type ListingKind,
   type CheckoutPlan,
 } from "@/lib/checkout-plans";
 import { SUPPORTER_EXPECT, SUPPORTER_PRICES_USD } from "@/lib/supporter";
-import { SupporterTermPicker, spotsLabel, useSupporterSpots } from "@/components/SupporterTerm";
+import { SupporterTermPicker } from "@/components/SupporterTerm";
 import { format, parseISO } from "date-fns";
 import { CalendarDays } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
@@ -117,10 +117,9 @@ export function usePlanPricing(plan: CheckoutPlan, kind: ListingKind = "first") 
   return { audience, pack, nlPrice: offerUsd(newsletterPriceUsd(audience)), total: planTotalUsd(plan, audience, kind), listingFee: offerUsd(listingFeeUsd(plan, kind)), isSupporter: plan.base === "supporter" };
 }
 
-export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listing = "first", guest = false }: { plan: CheckoutPlan; onChange: (p: CheckoutPlan) => void; startupName: string; onFocusPreview?: (f: PreviewFocus) => void; listing?: ListingKind; guest?: boolean }) {
+export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listing = "first", guest = false, appOnly = false }: { plan: CheckoutPlan; onChange: (p: CheckoutPlan) => void; startupName: string; onFocusPreview?: (f: PreviewFocus) => void; listing?: ListingKind; guest?: boolean; appOnly?: boolean }) {
   const { audience, pack, nlPrice, isSupporter } = usePlanPricing(plan, listing);
   const L = LISTING_LABEL[listing];
-  const spots = useSupporterSpots();
   const term = plan.term ?? "monthly";
   const availability = useNewsletterAvailability();
   const booked = availability.data ?? [];
@@ -134,7 +133,7 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
   }, [plan, isSupporter, ready, availability.data, onChange]);
   return (
     <div className="space-y-4" role="radiogroup" aria-label="Plan">
-          <PlanCard
+          {!appOnly && <><PlanCard
             delay={0} selected={plan.base === "free"} onSelect={() => { onFocusPreview?.("site"); onChange({ ...plan, base: "free" }); }}
             icon={<Sparkles className="h-4 w-4" />} title={L.title} tagline="Show the bar, get shown back."
             price={listing === "additional" ? <>{L.price}<span className="block text-[11px] font-normal text-muted-foreground">one-time</span><XmasTag className="mt-1" /></> : L.price}
@@ -215,11 +214,11 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
             </ul>
           </PlanCard>
 
-          <div className="checkout-divider"><span>Or skip the bar entirely</span></div>
+          <div className="checkout-divider"><span>Or skip the bar entirely</span></div></>}
 
           <PlanCard
-            delay={210} selected={isSupporter} onSelect={() => { if (spots === 0) return; onFocusPreview?.("site"); onChange({ base: "supporter", term }); }}
-            icon={<EyeOff className="h-4 w-4" />} title="No Bar Supporter" tagline={`Get listed without showing anything on your site. ${spotsLabel(spots)}.`}
+            delay={210} selected={isSupporter} onSelect={() => { onFocusPreview?.("site"); onChange({ base: "supporter", term }); }}
+            icon={appOnly ? <Smartphone className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />} title={appOnly ? "Supporter" : "No Bar Supporter"} tagline={appOnly ? "Your app across the network, nothing to install." : "Get listed without showing anything on your site."}
             price={<><OfferPrice full={SUPPORTER_PRICES_USD[term]} /><span className="block text-[11px] font-normal text-muted-foreground">{clickOfferActive() ? "first" : "per"} {term === "monthly" ? "month" : "year"}</span><XmasTag className="mt-1" /></>}
           >
             {isSupporter && <SupporterTermPicker value={term} onChange={(t) => onChange({ base: "supporter", term: t })} />}

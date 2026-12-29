@@ -8,6 +8,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { BannerSlot } from "@/components/BannerAd";
 import { BANNER_EVERY_N_ROWS } from "@/lib/banner-ads";
 import { Fragment } from "react";
+import { AppTag } from "@/components/AppBits";
 import { StartupFavicon } from "@/components/StartupFavicon";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getNetworkDashboard, type NetworkDashboardResult } from "@/lib/network-dashboard.functions";
@@ -171,6 +172,7 @@ function StartupCard({ s }: { s: Card }) {
                 "min-w-0 flex-1 [overflow-wrap:anywhere] text-[15px] font-bold leading-snug",
                 sponsored ? "text-white" : "text-black",
               ].join(" ")}>{s.name}</h3>
+              {s.app && <AppTag />}
               {supporter && (
                 <span className="shrink-0 rounded-full border border-[oklch(0.72_0.13_75_/_0.6)] bg-[oklch(0.9_0.1_85_/_0.5)] px-1.5 py-0.5 text-[10px] font-bold text-[oklch(0.45_0.1_70)] uppercase tracking-wide">Supporter</span>
               )}
@@ -305,6 +307,7 @@ function StartupRow({ s }: { s: Card }) {
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 sm:gap-x-2.5">
             <span className="min-w-0 text-[17px] font-semibold text-black [overflow-wrap:anywhere]">{s.name}</span>
+            {s.app && <AppTag />}
             {sponsored && (
               <span className="shrink-0 rounded-full bg-[oklch(0.65_0.15_68)] px-1.5 py-0.5 text-[10px] font-bold text-white uppercase tracking-wide">Featured</span>
             )}

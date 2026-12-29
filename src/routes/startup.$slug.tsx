@@ -9,6 +9,8 @@ import { BannerSlot } from "@/components/BannerAd";
 import { isSupporterNow } from '@/lib/supporter-status';
 import { ProfileMomentum, FounderVouches, RelatedStartups, OwnerStatsShare } from '@/components/StartupProfileInsights';
 
+import { AppShowcase, AppTag } from "@/components/AppBits";
+import { isApp, isAppOnly } from "@/lib/app-links";
 import { StartupFavicon } from "@/components/StartupFavicon";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
@@ -171,6 +173,7 @@ function StartupPage() {
   const ctr = s.impressions > 0 ? ((s.clicks / s.impressions) * 100).toFixed(1) : "0.0";
   const external = s.website_url.startsWith("http") ? s.website_url : `https://${s.website_url}`;
   const isSupporter = isSupporterNow(s);
+  const appOnly = isAppOnly(s.website_url);
 
   return (
     <DashboardLayout>
@@ -196,6 +199,7 @@ function StartupPage() {
               <p className="mt-2 max-w-xl text-[14px] sm:text-[15px] leading-relaxed text-black/60">{s.description}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-black/45">
                 {isSupporter && <span className="nw-supporter-tag is-lg">Supporter</span>}
+                {isApp(s) && <AppTag large />}
                 {s.category && <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-foreground">{s.category}</span>}
                 <span className="inline-flex items-center gap-1 rounded-full bg-black/5 px-2.5 py-1">
                   <Calendar className="h-3 w-3" /> Joined {joined}
@@ -214,7 +218,7 @@ function StartupPage() {
           </div>
           <a href={`/api/public/widget/click?id=${s.id}&source=profile`} target="_blank" rel="noopener noreferrer"
             className="inline-flex w-full md:w-auto justify-center shrink-0 items-center gap-1.5 rounded-xl bg-black px-4 py-2.5 text-sm font-medium text-white hover:bg-black/85">
-            Visit site <ExternalLink className="h-3.5 w-3.5" />
+            {appOnly ? "Get the app" : "Visit site"} <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
 
@@ -238,14 +242,16 @@ function StartupPage() {
 
         <ProfileMomentum insights={s.insights} />
 
+        {isApp(s) && <AppShowcase s={s} description={s.description} />}
+
         {/* LIVE EMBED */}
-        <div className="mt-12">
+        {!appOnly && <div className="mt-12">
           <div className="mb-4 flex items-center gap-2">
             <Activity className="h-4 w-4 text-black/40" />
             <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-black/40">Live preview</h2>
           </div>
           <StartupEmbed startupId={s.id} url={s.website_url} name={s.name} initialBlocked={s.iframe_blocked} />
-        </div>
+        </div>}
 
         {/* FOUNDER — always rendered */}
         <FounderSection s={s} />

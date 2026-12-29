@@ -1,3 +1,4 @@
+import { isApp } from "@/lib/app-links";
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -24,6 +25,7 @@ export interface LeaderboardRow {
   clicks_given: number;
   sponsored: boolean;
   supporter: boolean;
+  app: boolean;
   dailyImpressions: number[];
   dailyGiven: number[];
   dailyClicks: number[];
@@ -43,7 +45,7 @@ export const getLeaderboard = createServerFn({ method: "GET" }).handler(async ()
 
   const { data: startups, error } = await supabase
     .from("startups")
-    .select("id, slug, name, website_url, description, logo_url, created_at, sponsored, membership_mode, supporter_until")
+    .select("id, slug, name, website_url, description, logo_url, created_at, sponsored, membership_mode, supporter_until, app_store_url, play_store_url")
     .eq("status", "approved");
 
 
@@ -147,6 +149,7 @@ export const getLeaderboard = createServerFn({ method: "GET" }).handler(async ()
     return {
       ...s,
       sponsored: Boolean((s as any).sponsored),
+      app: isApp((s as any)),
       supporter:
         (s as any).membership_mode === "supporter" &&
         (!(s as any).supporter_until || new Date((s as any).supporter_until).getTime() > Date.now()),

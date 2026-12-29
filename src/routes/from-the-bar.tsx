@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { startApplicationFor } from "@/lib/apply-draft";
 import { barVisit } from "@/lib/bar-visit";
 import { NETWORK_FACTS } from "@/lib/blog";
+import { isAppOnly } from "@/lib/app-links";
 import { nameFromHost, readSite } from "@/lib/read-site";
 
 // Where the STARTUPBAR pill on founders' sites leads. It is only for people who
@@ -49,8 +50,8 @@ function FromTheBar() {
   }, []);
 
   useEffect(() => {
-    const next = readSite(input);
-    if (!next) { if (!input.trim()) setSite(null); return; }
+    const next = isAppOnly(input) ? null : readSite(input);
+    if (!next) { if (!input.trim() || isAppOnly(input)) setSite(null); return; }
     const timer = window.setTimeout(() => setSite(next), 350);
     return () => window.clearTimeout(timer);
   }, [input]);
@@ -79,7 +80,7 @@ function FromTheBar() {
           <p className="ftb-how">Add this small bar to your site. It shows their startups to your visitors, and yours to theirs.</p>
           <form onSubmit={(e) => { e.preventDefault(); go(); }}>
             <input ref={field} value={input} onChange={(e) => setInput(e.target.value)} placeholder="yourstartup.com" aria-label="Your startup’s website" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} />
-            <button type="submit">Add my startup, free <ArrowRight aria-hidden="true" /></button>
+            <button type="submit">{isAppOnly(input) ? "Add my app" : "Add my startup, free"} <ArrowRight aria-hidden="true" /></button>
           </form>
           <div className="ftb-proof">
             <div aria-hidden="true">{faces.map((s) => <span key={s.id}><StartupFavicon url={s.website_url} name={s.name} logoUrl={s.logo_url} size={26} alt="" /></span>)}</div>
