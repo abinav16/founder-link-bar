@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BLOG_POSTS } from "./blog";
 import { collectSitemapSlugs, PUBLIC_SITEMAP_PATHS, renderSitemap } from "./sitemap";
 
 describe("public sitemap", () => {
@@ -11,7 +12,10 @@ describe("public sitemap", () => {
     const xml = renderSitemap(["one & two"]);
     expect(xml).toContain("https://startupbar.co/advertise");
     expect(xml).toContain("https://startupbar.co/startup/one%20%26%20two");
-    expect(xml).not.toContain("<lastmod>");
+    // Only articles have a real date; every other page goes without one.
+    const dated = [...xml.matchAll(/<loc>https:\/\/startupbar\.co([^<]*)<\/loc><lastmod>([^<]*)<\/lastmod>/g)].map((m) => [m[1], m[2]]);
+    expect(dated).toEqual(BLOG_POSTS.map((p) => [`/blog/${p.slug}`, p.published]));
+    expect(xml.match(/<lastmod>/g)).toHaveLength(BLOG_POSTS.length);
   });
   it("lists the public MCP guide exactly once at its canonical URL", () => {
     const xml = renderSitemap([]);

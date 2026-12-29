@@ -45,6 +45,7 @@ export function SiteFooter() {
             <Link to="/apply" className="hover:text-black transition-colors">Apply</Link>
             <Link to="/pricing" className="hover:text-black transition-colors">Pricing</Link>
             <Link to="/faq" className="hover:text-black transition-colors">FAQ</Link>
+            <Link to="/blog" className="hover:text-black transition-colors">Blog</Link>
             <a href={CLAUDE_CONNECTOR_URL} target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors">Add to Claude</a>
             <Link to="/docs/mcp" className="hover:text-black transition-colors">Claude setup guide</Link>
             <Link to="/startupbid" className="hover:text-black transition-colors">StartupBid</Link>

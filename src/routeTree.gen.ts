@@ -30,6 +30,8 @@ import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AdvertiseNewRouteImport } from './routes/advertise_.new'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
+import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as DocsMcpRouteImport } from './routes/docs.mcp'
 import { Route as StartupSlugRouteImport } from './routes/startup.$slug'
 import { Route as UTokenRouteImport } from './routes/u.$token'
@@ -160,6 +162,16 @@ const AdvertiseNewRoute = AdvertiseNewRouteImport.update({
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth_/callback',
   path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsMcpRoute = DocsMcpRouteImport.update({
@@ -316,10 +328,12 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/advertise/new': typeof AdvertiseNewRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/docs/mcp': typeof DocsMcpRoute
   '/startup/$slug': typeof StartupSlugRoute
   '/u/$token': typeof UTokenRoute
   '/widget/bar': typeof WidgetBarRoute
+  '/blog/': typeof BlogIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/bid-checkout': typeof ApiPublicBidCheckoutRoute
   '/api/public/bid-enrich': typeof ApiPublicBidEnrichRoute
@@ -364,10 +378,12 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/advertise/new': typeof AdvertiseNewRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/docs/mcp': typeof DocsMcpRoute
   '/startup/$slug': typeof StartupSlugRoute
   '/u/$token': typeof UTokenRoute
   '/widget/bar': typeof WidgetBarRoute
+  '/blog': typeof BlogIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/bid-checkout': typeof ApiPublicBidCheckoutRoute
   '/api/public/bid-enrich': typeof ApiPublicBidEnrichRoute
@@ -414,10 +430,12 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/advertise_/new': typeof AdvertiseNewRoute
   '/auth_/callback': typeof AuthCallbackRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/docs/mcp': typeof DocsMcpRoute
   '/startup/$slug': typeof StartupSlugRoute
   '/u/$token': typeof UTokenRoute
   '/widget/bar': typeof WidgetBarRoute
+  '/blog/': typeof BlogIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/bid-checkout': typeof ApiPublicBidCheckoutRoute
   '/api/public/bid-enrich': typeof ApiPublicBidEnrichRoute
@@ -464,10 +482,12 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/advertise/new'
     | '/auth/callback'
+    | '/blog/$slug'
     | '/docs/mcp'
     | '/startup/$slug'
     | '/u/$token'
     | '/widget/bar'
+    | '/blog/'
     | '/.lovable/oauth/consent'
     | '/api/public/bid-checkout'
     | '/api/public/bid-enrich'
@@ -512,10 +532,12 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/advertise/new'
     | '/auth/callback'
+    | '/blog/$slug'
     | '/docs/mcp'
     | '/startup/$slug'
     | '/u/$token'
     | '/widget/bar'
+    | '/blog'
     | '/.lovable/oauth/consent'
     | '/api/public/bid-checkout'
     | '/api/public/bid-enrich'
@@ -561,10 +583,12 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/advertise_/new'
     | '/auth_/callback'
+    | '/blog/$slug'
     | '/docs/mcp'
     | '/startup/$slug'
     | '/u/$token'
     | '/widget/bar'
+    | '/blog/'
     | '/.lovable/oauth/consent'
     | '/api/public/bid-checkout'
     | '/api/public/bid-enrich'
@@ -609,10 +633,12 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   AdvertiseNewRoute: typeof AdvertiseNewRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  BlogSlugRoute: typeof BlogSlugRoute
   DocsMcpRoute: typeof DocsMcpRoute
   StartupSlugRoute: typeof StartupSlugRoute
   UTokenRoute: typeof UTokenRoute
   WidgetBarRoute: typeof WidgetBarRoute
+  BlogIndexRoute: typeof BlogIndexRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicBidCheckoutRoute: typeof ApiPublicBidCheckoutRoute
   ApiPublicBidEnrichRoute: typeof ApiPublicBidEnrichRoute
@@ -784,6 +810,20 @@ declare module '@tanstack/react-router' {
       path: '/auth/callback'
       fullPath: '/auth/callback'
       preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs/mcp': {
@@ -1005,10 +1045,12 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   AdvertiseNewRoute: AdvertiseNewRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  BlogSlugRoute: BlogSlugRoute,
   DocsMcpRoute: DocsMcpRoute,
   StartupSlugRoute: StartupSlugRoute,
   UTokenRoute: UTokenRoute,
   WidgetBarRoute: WidgetBarRoute,
+  BlogIndexRoute: BlogIndexRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicBidCheckoutRoute: ApiPublicBidCheckoutRoute,
   ApiPublicBidEnrichRoute: ApiPublicBidEnrichRoute,

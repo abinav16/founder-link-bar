@@ -54,6 +54,43 @@ Guaranteed Clicks give an approved startup priority in the member-site bar and a
 
 StartupBid ([startupbar.co/startupbid](/startupbid)) is a standalone pay-to-rank leaderboard, separate from the widget network — no install and no account required. Anyone can bid on any website or X handle from $5. Bids are cumulative: every payment adds to that entry's lifetime total, and rank is determined purely by total amount paid. The board is public and live, shows clicks each entry received from the board, recent bids, and hourly trending entries. Payments are processed by Dodo Payments; bids are final and non-refundable. Bidding does not affect widget delivery, impressions, or the network leaderboard.
 
+## Guides
+
+Free guides for founders, written by the founder of StartupBar. All of them are at [startupbar.co/blog](https://startupbar.co/blog).
+
+### Listing and launch
+
+- [Free startup listing sites in 2026, checked one by one](https://startupbar.co/blog/free-startup-listing-sites): Which startup listing sites are still free in 2026, how long each one takes, and how StartupBar keeps you visible after launch day.
+- [Product Hunt alternatives in 2026, compared](https://startupbar.co/blog/product-hunt-alternatives): Seven places to launch instead of Product Hunt: who each one suits, what’s free, what the catch is, and how to be seen after launch day.
+- [Where to launch your startup, by who you sell to](https://startupbar.co/blog/where-to-launch-your-startup): The best place to launch depends on your customers. Where to go for developers, founders, local businesses and phone users, and in what order.
+- [Startup launch checklist: before, during and after](https://startupbar.co/blog/startup-launch-checklist): A short launch checklist for small startups: what to test the week before, what to do on the day, and how to keep visitors coming afterwards.
+- [Where can I list my website for free?](https://startupbar.co/blog/list-your-website-for-free): Free places to list a local business or an online startup, which ones Google doesn’t allow, and which listings to avoid.
+
+### Getting traffic
+
+- [How to get traffic to your website without social media](https://startupbar.co/blog/get-website-traffic-without-social-media): Six free ways to get visitors without posting or ads, and how StartupBar puts your startup on other founders’ sites.
+- [Do traffic exchanges work? What’s real and what’s fake](https://startupbar.co/blog/do-traffic-exchanges-work): Classic traffic exchanges raise your visitor number and little else. How to spot the fake ones, and how StartupBar is different.
+- [How to get traffic to a new website, starting from zero](https://startupbar.co/blog/traffic-to-a-new-website): What to do in the first month of a new website, which ways are fast and which are slow, and how StartupBar shows you on other sites.
+- [Why is my website not getting traffic?](https://startupbar.co/blog/why-is-my-website-not-getting-traffic): Find out in five minutes which of four problems you have, and what to do about each one.
+- [Why is my website not showing up on Google?](https://startupbar.co/blog/website-not-showing-on-google): How to check if your site is really missing from Google, the five usual reasons, and what Search Console’s messages mean in plain words.
+
+### Free marketing
+
+- [15 free marketing ideas for startups, sorted by time](https://startupbar.co/blog/free-marketing-ideas-for-startups): Free marketing ideas you can do in ten minutes, an hour or an afternoon, and which ones keep working after you stop.
+- [Free marketing tools for startups, and where free ends](https://startupbar.co/blog/free-marketing-tools-for-startups): Nine marketing tools a small startup can use without paying, with the real limits of each free plan.
+- [How to market your startup with no money](https://startupbar.co/blog/market-your-startup-with-no-money): A five hour weekly plan to promote your startup or website for free: be seen, be found, talk to users, fix one leak and check the numbers.
+- [Cross promotion for startups, with real examples](https://startupbar.co/blog/cross-promotion-for-startups): How two small startups can send each other customers for free: real examples, how to find a good match, and five ways to swap.
+
+### First users
+
+- [How to get the first users for your app](https://startupbar.co/blog/get-first-users-for-your-app): How to find first users for a phone app: test versions, a clear store page, and a simple website that other startups’ sites can show.
+- [How to get the first customers for your SaaS](https://startupbar.co/blog/first-customers-for-saas): How to go from people who try it to people who pay: set them up by hand, charge early, and get seen by founders who buy software.
+- [How to get your first 100 users](https://startupbar.co/blog/first-100-users): Your first 100 users come in three groups, and each needs something different. What to do at 10, at 50 and at 100.
+
+### Our numbers
+
+- [How many clicks does a small startup really get?](https://startupbar.co/blog/how-many-clicks-does-a-startup-get): Real numbers from 64 small startups over 30 days: how often they were shown, how many people clicked, and what a normal month looks like.
+
 ## Dashboard
 
 After approval, founders get a dashboard at [startupbar.co/dashboard](/dashboard) with impressions served, impressions contributed, clicks, click-through rate, profile views, network rank, and 12-month trends.

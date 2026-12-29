@@ -1,5 +1,7 @@
+import { BLOG_POSTS, postPath } from "./blog";
+
 export const SITEMAP_BASE_URL = "https://startupbar.co";
-export const PUBLIC_SITEMAP_PATHS = ["/", "/network", "/leaderboard", "/startupbid", "/advertise", "/apply", "/pricing", "/faq", "/terms", "/privacy", "/docs/mcp"] as const;
+export const PUBLIC_SITEMAP_PATHS = ["/", "/network", "/leaderboard", "/startupbid", "/advertise", "/apply", "/pricing", "/faq", "/terms", "/privacy", "/docs/mcp", "/blog", ...BLOG_POSTS.map((p) => postPath(p.slug))];
 
 type PublicSlug = { slug: string | null };
 
@@ -19,6 +21,7 @@ const escapeXml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, 
 
 export function renderSitemap(slugs: string[]): string {
   const paths = [...PUBLIC_SITEMAP_PATHS, ...slugs.map(slug => `/startup/${encodeURIComponent(slug)}`)];
-  // No authoritative page-specific content timestamps are available; omit lastmod.
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map(path => `  <url><loc>${escapeXml(SITEMAP_BASE_URL + path)}</loc></url>`).join("\n")}\n</urlset>`;
+  // Only articles have a real date of their own; the other pages go without lastmod.
+  const dates = new Map<string, string>(BLOG_POSTS.map((p) => [postPath(p.slug), p.published]));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map(path => `  <url><loc>${escapeXml(SITEMAP_BASE_URL + path)}</loc>${dates.has(path) ? `<lastmod>${dates.get(path)}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>`;
 }
