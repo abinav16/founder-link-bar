@@ -66,6 +66,11 @@ export function supporterPrices(d = new Date()): string {
   return `${supporterPrice("monthly", d)}${clickOfferActive(d) ? "," : ""} or ${supporterPrice("yearly", d)}`;
 }
 
+/** The same, saying that the lower first price is the Christmas offer. */
+export function supporterPricesNoted(d = new Date()): string {
+  return `${supporterPrices(d)}${clickOfferActive(d) ? ` (Christmas offer, ${XMAS_OFFER.pct}% off until 1 January)` : ""}`;
+}
+
 /** $49, $24.50 or $1,274: whole dollars stay whole. */
 export function usd(n: number): string {
   return `$${n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;

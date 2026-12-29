@@ -5,7 +5,7 @@ import { TimeWheel } from "@/components/apply/TimeWheel";
 import { trackFunnel } from "@/lib/funnel";
 import { DEFAULT_REMIND_HOURS, remindWhen } from "@/lib/remind-time";
 import { LEAVE_REASONS, type LeaveReason } from "@/lib/sign-in-step";
-import { XMAS_OFFER, clickOfferActive, supporterPrices } from "@/lib/checkout-plans";
+import { XMAS_OFFER, clickOfferActive, supporterPrices, supporterPricesNoted } from "@/lib/checkout-plans";
 
 type Props = {
   details: { startupId: string; name: string; url: string; desc: string; category: string; placement: "top" | "bottom" };
@@ -47,7 +47,7 @@ export function WhyLeft({ details, noBar, onNoBar, onContinue, onClose }: Props)
           </>
         ) : (
           <>
-            <p><strong>You can join without it</strong><span>No Bar Supporter lists you across the network with nothing on your site. It’s a paid plan: {supporterPrices()}.</span></p>
+            <p><strong>You can join without it</strong><span>No Bar Supporter lists you across the network with nothing on your site. It’s a paid plan: {supporterPricesNoted()}.</span></p>
             <div className="apw-stack">
               <button type="button" className="nwa-yes" onClick={onNoBar}>See No Bar Supporter</button>
               <button type="button" className="nwa-no" onClick={askOffer}>I’d consider it with an offer</button>

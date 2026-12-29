@@ -1,7 +1,31 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Plus } from "lucide-react";
 import { StoreMark } from "@/components/AppBits";
-import { supporterPrices } from "@/lib/checkout-plans";
+import { XMAS_OFFER, clickOfferActive, offerUsd, usd } from "@/lib/checkout-plans";
+import { SUPPORTER_PRICES_USD } from "@/lib/supporter";
+
+const TERMS = [["monthly", "month"], ["yearly", "year"]] as const;
+
+/** Both Supporter prices. During the offer, the normal price is crossed out and the renewal price is said in words. */
+function SupporterPrices() {
+  const offer = clickOfferActive();
+  return (
+    <>
+      {offer && <p className="wl-apps-offer"><span aria-hidden="true">🎄</span>Christmas offer: {XMAS_OFFER.pct}% off until 1 January</p>}
+      <dl className="wl-apps-prices">
+        {TERMS.map(([term, every]) => {
+          const full = SUPPORTER_PRICES_USD[term];
+          return (
+            <div key={term}>
+              <dt>{offer && <s aria-label={`Normal price ${usd(full)}`}>{usd(full)}</s>}<strong>{usd(offerUsd(full))}</strong></dt>
+              <dd>{offer ? <>first {every}, then {usd(full)} a {every}</> : <>a {every}</>}</dd>
+            </div>
+          );
+        })}
+      </dl>
+    </>
+  );
+}
 
 /** Phone apps can join too: what a visitor sees, and the two ways in. */
 export function Apps() {
@@ -30,7 +54,8 @@ export function Apps() {
           </div>
           <div>
             <h3>I only have an app</h3>
-            <p>Join as a Supporter for {supporterPrices()}. There’s nothing to install.</p>
+            <p>Join as a Supporter. There’s nothing to install.</p>
+            <SupporterPrices />
           </div>
           <Link to="/apply" className="wl-btn is-light">Add my app <ArrowRight /></Link>
           <span className="wl-apps-stores"><StoreMark store="apple" />App Store <StoreMark store="google" />Google Play</span>

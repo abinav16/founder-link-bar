@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildOrderLines } from "./checkout-order";
-import { CLICK_PACKS, clickOfferActive, packPriceUsd, planTotalUsd, usd, XMAS_OFFER, offerCents, offerUsd, perFounderLabel, supporterPrice, supporterPrices } from "./checkout-plans";
+import { CLICK_PACKS, clickOfferActive, packPriceUsd, planTotalUsd, usd, XMAS_OFFER, offerCents, offerUsd, perFounderLabel, supporterPrice, supporterPrices, supporterPricesNoted } from "./checkout-plans";
 
 afterEach(() => { vi.useRealTimers(); });
 const at = (d: Date) => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(d); };
@@ -43,5 +43,9 @@ describe("Christmas click offer", () => {
     expect(supporterPrice("yearly", dec)).toBe("$74.50 for your first year, then $149/year");
     expect(supporterPrice("monthly", dec)).toBe("$9.50 for your first month, then $19/month");
     expect(supporterPrices(feb)).toBe("$19/month or $149/year");
+  });
+  it("names the Christmas offer only while it runs", () => {
+    expect(supporterPricesNoted(new Date(2026, 11, 30))).toBe(`${supporterPrices(new Date(2026, 11, 30))} (Christmas offer, 50% off until 1 January)`);
+    expect(supporterPricesNoted(new Date(2027, 0, 2))).toBe("$19/month or $149/year");
   });
 });

@@ -1,6 +1,6 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SUPPORTER_EXPECT } from "@/lib/supporter";
-import { supporterPrices } from "@/lib/checkout-plans";
+import { supporterPricesNoted } from "@/lib/checkout-plans";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
@@ -42,7 +42,7 @@ const FAQS: Faq[] = [
     id: "supporter-tier",
     cat: "Membership & approval",
     q: "Can I be listed without showing the bar on my site?",
-    a: `Yes — that's the Supporter membership: ${supporterPrices()} including tax, charged when you sign up. Cancel renewal anytime. You pay instead of contributing impressions, and you get the same top share of the network as our biggest free members, shown most on sites where people click, plus extra turns in the bar on startupbar.co. Nothing is rendered on your own site. You keep your listing, profile page, leaderboard presence and dashboard, plus a gold highlight with a Supporter tag. The yearly plan also includes one Sunday newsletter spot. It does not buy featured spots or leaderboard position, and it does not promise a number of clicks. ${SUPPORTER_EXPECT}`,
+    a: `Yes — that's the Supporter membership: ${supporterPricesNoted()} including tax, charged when you sign up. Cancel renewal anytime. You pay instead of contributing impressions, and you get the same top share of the network as our biggest free members, shown most on sites where people click, plus extra turns in the bar on startupbar.co. Nothing is rendered on your own site. You keep your listing, profile page, leaderboard presence and dashboard, plus a gold highlight with a Supporter tag. The yearly plan also includes one Sunday newsletter spot. It does not buy featured spots or leaderboard position, and it does not promise a number of clicks. ${SUPPORTER_EXPECT}`,
   },
   {
     id: "supporter-tracking-code",
@@ -74,7 +74,7 @@ const FAQS: Faq[] = [
     id: "app-price",
     cat: "Mobile apps",
     q: "Why does an app without a website have to pay?",
-    a: `Free members pay with views: their website shows the bar to their visitors. An app without a website has nowhere to show it, so it supports the network with a membership instead: ${supporterPrices()}.`,
+    a: `Free members pay with views: their website shows the bar to their visitors. An app without a website has nowhere to show it, so it supports the network with a membership instead: ${supporterPricesNoted()}.`,
   },
   {
     id: "app-click",

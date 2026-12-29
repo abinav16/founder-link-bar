@@ -6,7 +6,7 @@ import { SupporterTermPicker } from "@/components/SupporterTerm";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { CLICK_PACKS, clickOfferActive, offerUsd, packPriceUsd, packSavingsPct, perClick, supporterPrices, usd, XMAS_OFFER } from "@/lib/checkout-plans";
+import { CLICK_PACKS, clickOfferActive, offerUsd, packPriceUsd, packSavingsPct, perClick, supporterPricesNoted, usd, XMAS_OFFER } from "@/lib/checkout-plans";
 import { ClickPrice, OfferPrice, XmasTag } from "@/components/ClickPrice";
 
 export const Route = createFileRoute("/pricing")({
@@ -201,7 +201,7 @@ function PricingPage() {
           <div className="pr-facts">{[
             [ShieldCheck, "Secure checkout", "Payments run through Dodo Payments. We never see your card."],
             [Receipt, "One time payments", "Listings and click packs never renew."],
-            [Clock, "Supporter renews", `${supporterPrices()}. Cancel renewal anytime.`],
+            [Clock, "Supporter renews", `${supporterPricesNoted()}. Cancel renewal anytime.`],
             [DollarSign, "Prices in USD", "Taxes are calculated and shown at checkout."],
           ].map(([I, t, b]) => { const Icon = I as typeof ShieldCheck; return <div key={t as string} className="pr-fact"><Icon className="size-5" /><strong>{t as string}</strong><p>{b as string}</p></div>; })}</div>
         </section>
