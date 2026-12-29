@@ -3,6 +3,8 @@ import { isChristmasSeason } from "@/components/ChristmasTouch";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
+import { StoreMark } from "@/components/AppBits";
+import { Apps } from "@/components/welcome/Apps";
 import { ExchangeDemo } from "@/components/welcome/ExchangeDemo";
 import { LogoOrbit, type WelcomeStartup } from "@/components/welcome/LogoOrbit";
 import { Milestones } from "@/components/welcome/Milestones";
@@ -95,11 +97,12 @@ function Landing() {
           <div className="wl-hero-copy">
             {isChristmasSeason() && <div className="xmas-hero"><span aria-hidden="true">🎄</span>Merry Christmas from StartupBar</div>}
             <h1>Founders helping founders get their first traffic.</h1>
-            <p>Put a small bar on your site. Your startup appears on theirs.</p>
+            <p>Put a small bar on your site. Your startup or app appears on theirs.</p>
             <form onSubmit={(e) => { e.preventDefault(); goApply(); }}>
-              <input value={siteInput} onChange={(e) => setSiteInput(e.target.value)} placeholder="yourstartup.com" aria-label="Your startup’s website" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} />
+              <input value={siteInput} onChange={(e) => setSiteInput(e.target.value)} placeholder="Website or app link" aria-label="Your website or app store link" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} />
               <button type="submit">{isAppOnly(siteInput) ? "Continue" : "Join free"} <ArrowRight aria-hidden="true" /></button>
             </form>
+            <a href="#apps" className="wl-hero-apps"><StoreMark store="apple" /><StoreMark store="google" />App Store and Google Play apps welcome</a>
             {site
               ? <a href="#try" className="wl-hero-note">See the bar on {site.host} <ArrowRight className="is-down" aria-hidden="true" /></a>
               : <p className="wl-hero-note"><Check aria-hidden="true" /> {isAppOnly(siteInput) ? "We’ll fill in your app’s name and icon." : "First listing free forever. No card required."}</p>}
@@ -108,6 +111,7 @@ function Landing() {
         </section>
         <div id="try"><SitePreview startups={startups} url={site?.href ?? null} host={site?.host ?? null} /></div>
         <ExchangeDemo startups={startups} siteHost={site?.host ?? null} />
+        <Apps />
         <Network logo={ownLogo} />
         <Results />
         <Extras startup={startups[0]} />
