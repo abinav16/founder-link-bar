@@ -3,9 +3,10 @@ import type { CSSProperties, ReactNode } from "react";
 import type { BlogSlug } from "@/lib/blog";
 
 /**
- * One animated poster per article, each with its own scene. They are drawn on
- * an 800 x 480 stage that fills its box, so keep what matters inside
- * x 100 to 700 and y 65 to 415: the rest is cut off on phones and wide screens.
+ * One animated poster per article, each with its own scene. Every scene is
+ * drawn inside x 100 to 700 and y 65 to 415, centred on 400, 240: that part
+ * always fits whole, with space around it, whatever shape the box is. Only a
+ * background, like the streets, may run past it to fill the box.
  * Without animation every scene rests on its finished picture.
  */
 const INK = "#0c0c0d", GREY = "#8a9098", LINE = "#e4e7eb", DIM = "#2b2d31";
@@ -47,7 +48,7 @@ const Stamps = () => (
         <g key={name}>
           {i > 1 && <path d={`M204 ${y}H596`} stroke={LINE} />}
           <T x={206} y={y + 39} size={23} fill={i ? (paid ? GREY : INK) : "#fff"}>{name}</T>
-          {paid && <path className="a-draw" style={after(2.1)} d={`M204 ${y + 32}h92`} stroke={GREY} strokeWidth={3} pathLength={1} />}
+          {paid && <path className="a-draw" style={after(2.1)} d={`M206 ${y + 32}h82`} stroke={GREY} strokeWidth={3} pathLength={1} />}
           <g className="a-stamp" style={after(0.3 + i * 0.4)}>
             <rect x={516} y={y + 14} width={80} height={35} rx={10} fill={i ? (paid ? "#fff" : LINE) : "#fff"} stroke={paid ? GREY : "none"} strokeWidth={2} />
             <T x={556} y={y + 38} size={18} mid fill={paid ? GREY : INK}>{paid ? "Paid" : "Free"}</T>
@@ -132,8 +133,8 @@ const StreetMap = () => {
   return (
     <>
       <g stroke="#fff" strokeLinecap="round" fill="none"><path strokeWidth={26} d="M-400 330L1200 130M250-100L390 700M620-100L520 700" /><path strokeWidth={12} d="M-400 170L1200 60M-400 480L1200 300M90-100L170 700M770-100L740 700" /></g>
-      {([[190, 240, "Maps"], [555, 170, "Directories"], [560, 345, "App stores"], [255, 370, "Forums"]] as const).map(([x, y, label], i) => (
-        <g key={label} className="a-drop" style={after(0.3 + i * 0.35)}>{pin(x, y, 0.95)}<rect x={x + 22} y={y - 50} width={label.length * 9.4 + 22} height={32} rx={16} fill="#fff" /><T x={x + 33} y={y - 28.5} size={16}>{label}</T></g>
+      {([[190, 240, "Maps", 63], [555, 170, "Directories", 104], [560, 345, "App stores", 102], [255, 370, "Forums", 78]] as const).map(([x, y, label, w], i) => (
+        <g key={label} className="a-drop" style={after(0.3 + i * 0.35)}>{pin(x, y, 0.95)}<rect x={x + 22} y={y - 50} width={w} height={32} rx={16} fill="#fff" /><T x={x + 22 + w / 2} y={y - 28.5} size={16} mid>{label}</T></g>
       ))}
       <g className="a-drop" style={after(1.9)}>{pin(395, 272, 2)}<Pill x={343} y={281} /></g>
     </>
@@ -176,7 +177,6 @@ const EmptySearch = () => (
 /** Someone waiting for a timer, beside someone who chose to click. */
 const TimerOrClick = () => (
   <>
-    <rect x={400} y={-400} width={1200} height={1300} fill="#eef1f4" />
     <circle cx={250} cy={212} r={86} fill="none" stroke={DIM} strokeWidth={16} /><circle className="a-timer" cx={250} cy={212} r={86} fill="none" stroke="#fff" strokeWidth={16} strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={0.35} transform="rotate(-90 250 212)" />
     <T x={250} y={226} size={40} mid fill="#fff">10s</T><T x={250} y={362} size={23} mid fill="#fff">Paid to wait</T>
     <rect x={440} y={132} width={240} height={160} rx={24} fill="#fff" /><path d="M440 178v-22a24 24 0 0 1 24-24h192a24 24 0 0 1 24 24v22z" fill={INK} /><Pill x={450} y={141} light /><T x={566} y={160.5} size={15} fill="#fff">Your startup</T>
@@ -216,7 +216,7 @@ const FiveHours = () => (
     {["Be seen", "Be found", "Talk", "Fix", "Check"].map((t, i) => (
       <g key={t}>
         <circle className="a-hour" style={after(0.3 + i * 0.5)} cx={258} cy={240} r={112} fill="none" stroke={["#fff", "#d3d7dc", "#adb3bb", "#8a9098", "#686d75"][i]} strokeWidth={34} pathLength={100} strokeDasharray="18.5 81.5" strokeDashoffset={-20 * i} transform="rotate(-90 258 240)" />
-        <g className="a-slide" style={after(0.3 + i * 0.5)}><rect x={432} y={116 + i * 53} width={16} height={16} rx={5} fill={["#fff", "#d3d7dc", "#adb3bb", "#8a9098", "#686d75"][i]} /><T x={464} y={132 + i * 53} size={25} fill="#fff">{t}</T></g>
+        <g className="a-slide" style={after(0.3 + i * 0.5)}><rect x={432} y={126 + i * 53} width={16} height={16} rx={5} fill={["#fff", "#d3d7dc", "#adb3bb", "#8a9098", "#686d75"][i]} /><T x={464} y={142 + i * 53} size={25} fill="#fff">{t}</T></g>
       </g>
     ))}
     <T x={258} y={246} size={42} mid fill="#fff">5 hours</T><T x={258} y={274} size={18} mid fill={GREY}>a week</T>
@@ -245,7 +245,7 @@ const Install = () => (
     {([[160, 130], [235, 205], [150, 275], [240, 345], [640, 130], [565, 205], [650, 275], [560, 345]] as const).map(([x, y], i) => (
       <g key={i} className="a-pop" style={after(1.4 + i * 0.18)}><circle cx={x} cy={y} r={33} fill={DIM} /><Person x={x} y={y - 7} s={1.15} fill="#fff" /></g>
     ))}
-    <rect x={305} y={72} width={190} height={420} rx={38} fill="#fff" stroke="#4a4d53" strokeWidth={9} />
+    <rect x={305} y={72} width={190} height={900} rx={38} fill="#fff" stroke="#4a4d53" strokeWidth={9} />
     <Pill x={348} y={92} /><rect x={355} y={142} width={90} height={90} rx={26} fill={INK} /><path d="M382 187h36M400 169v36" stroke="#fff" strokeWidth={8} strokeLinecap="round" />
     <T x={400} y={268} size={24} mid>Your app</T>
     <rect x={334} y={292} width={132} height={44} rx={22} fill={LINE} /><g className="a-reach"><rect x={334} y={292} width={132} height={44} rx={22} fill={INK} /></g><T x={400} y={321} size={18} mid fill="#fff">Install</T>
@@ -285,29 +285,29 @@ const Clicks = () => (
   </>
 );
 
-/** ground: the colour and pattern behind the scene. */
-const POSTERS: Record<BlogSlug, { ground: string; art: () => ReactNode }> = {
+/** ground: the colour and pattern behind the scene. move: what puts the drawing in the exact middle. */
+const POSTERS: Record<BlogSlug, { ground: string; move?: string; art: () => ReactNode }> = {
   "free-startup-listing-sites": { ground: "is-mist", art: Stamps },
   "get-website-traffic-without-social-media": { ground: "is-dark", art: SinkingPosts },
-  "product-hunt-alternatives": { ground: "is-dark is-glow", art: Calendar },
-  "where-to-launch-your-startup": { ground: "is-mist is-dots", art: Targets },
-  "startup-launch-checklist": { ground: "is-steel", art: Clipboard },
-  "list-your-website-for-free": { ground: "is-steel", art: StreetMap },
-  "traffic-to-a-new-website": { ground: "is-dark is-squared", art: Climb },
+  "product-hunt-alternatives": { ground: "is-dark is-glow", move: "0 11", art: Calendar },
+  "where-to-launch-your-startup": { ground: "is-mist is-dots", move: "-2 -7", art: Targets },
+  "startup-launch-checklist": { ground: "is-steel", move: "0 4", art: Clipboard },
+  "list-your-website-for-free": { ground: "is-steel", move: "-18 -4", art: StreetMap },
+  "traffic-to-a-new-website": { ground: "is-dark is-squared", move: "3 17", art: Climb },
   "why-is-my-website-not-getting-traffic": { ground: "is-mist", art: Magnifier },
-  "website-not-showing-on-google": { ground: "is-white", art: EmptySearch },
-  "do-traffic-exchanges-work": { ground: "is-dark", art: TimerOrClick },
-  "free-marketing-ideas-for-startups": { ground: "is-dark is-glow", art: Ideas },
-  "free-marketing-tools-for-startups": { ground: "is-steel is-lines", art: Receipt },
-  "market-your-startup-with-no-money": { ground: "is-dark", art: FiveHours },
+  "website-not-showing-on-google": { ground: "is-white", move: "0 21", art: EmptySearch },
+  "do-traffic-exchanges-work": { ground: "is-dark is-split", art: TimerOrClick },
+  "free-marketing-ideas-for-startups": { ground: "is-dark is-glow", move: "1 2", art: Ideas },
+  "free-marketing-tools-for-startups": { ground: "is-steel is-lines", move: "0 8", art: Receipt },
+  "market-your-startup-with-no-money": { ground: "is-dark", move: "55 0", art: FiveHours },
   "cross-promotion-for-startups": { ground: "is-steel is-dots", art: Trade },
   "get-first-users-for-your-app": { ground: "is-dark is-rings", art: Install },
-  "first-customers-for-saas": { ground: "is-mist is-lines", art: Switch },
-  "first-100-users": { ground: "is-dark", art: Crowd },
-  "how-many-clicks-does-a-startup-get": { ground: "is-white is-squared", art: Clicks },
+  "first-customers-for-saas": { ground: "is-mist is-lines", move: "0 14", art: Switch },
+  "first-100-users": { ground: "is-dark", move: "0 19", art: Crowd },
+  "how-many-clicks-does-a-startup-get": { ground: "is-white is-squared", move: "6 -6", art: Clicks },
 };
 
 export function BlogArt({ slug }: { slug: BlogSlug }) {
-  const { ground, art: Scene } = POSTERS[slug];
-  return <div className={`blog-art ${ground}`} aria-hidden="true"><svg viewBox="0 0 800 480" preserveAspectRatio="xMidYMid slice"><Scene /></svg></div>;
+  const { ground, move, art: Scene } = POSTERS[slug];
+  return <div className={`blog-art ${ground}`} aria-hidden="true"><svg viewBox="70 40 660 400"><g transform={move && `translate(${move})`}><Scene /></g></svg></div>;
 }

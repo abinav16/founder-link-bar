@@ -11,6 +11,7 @@ const LINKS = [
   { to: "/startupbid", label: "StartupBid" },
   { to: "/advertise", label: "Advertise" },
   { to: "/pricing", label: "Pricing" },
+  { to: "/blog", label: "Blog" },
   { to: "/apply", label: "Apply" },
 ] as const;
 
