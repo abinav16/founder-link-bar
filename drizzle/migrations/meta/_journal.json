@@ -197,6 +197,13 @@
       "when": 1798557598549,
       "tag": "0027_banner_twenty_a_week",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798567649434,
+      "tag": "0028_app_links",
+      "breakpoints": true
     }
   ]
 }

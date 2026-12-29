@@ -1368,6 +1368,7 @@ export type Database = {
       }
       startups: {
         Row: {
+          app_store_url: string | null
           banned: boolean
           category: string | null
           created_at: string
@@ -1384,6 +1385,7 @@ export type Database = {
           name: string
           pending_description: string | null
           pending_name: string | null
+          play_store_url: string | null
           rejection_reason: string | null
           slug: string | null
           sponsored: boolean
@@ -1406,6 +1408,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          app_store_url?: string | null
           banned?: boolean
           category?: string | null
           created_at?: string
@@ -1422,6 +1425,7 @@ export type Database = {
           name: string
           pending_description?: string | null
           pending_name?: string | null
+          play_store_url?: string | null
           rejection_reason?: string | null
           slug?: string | null
           sponsored?: boolean
@@ -1443,6 +1447,7 @@ export type Database = {
           widget_placement?: string
         }
         Update: {
+          app_store_url?: string | null
           banned?: boolean
           category?: string | null
           created_at?: string
@@ -1459,6 +1464,7 @@ export type Database = {
           name?: string
           pending_description?: string | null
           pending_name?: string | null
+          play_store_url?: string | null
           rejection_reason?: string | null
           slug?: string | null
           sponsored?: boolean
@@ -1661,6 +1667,7 @@ export type Database = {
       admin_all_startups: {
         Args: Record<PropertyKey, never>
         Returns: {
+          app_store_url: string | null
           banned: boolean
           category: string | null
           created_at: string
@@ -1677,6 +1684,7 @@ export type Database = {
           name: string
           pending_description: string | null
           pending_name: string | null
+          play_store_url: string | null
           rejection_reason: string | null
           slug: string | null
           sponsored: boolean
@@ -1826,6 +1834,7 @@ export type Database = {
       get_my_startups: {
         Args: Record<PropertyKey, never>
         Returns: {
+          app_store_url: string | null
           banned: boolean
           category: string | null
           created_at: string
@@ -1842,6 +1851,7 @@ export type Database = {
           name: string
           pending_description: string | null
           pending_name: string | null
+          play_store_url: string | null
           rejection_reason: string | null
           slug: string | null
           sponsored: boolean
