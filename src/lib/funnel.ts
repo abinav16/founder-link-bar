@@ -1,6 +1,7 @@
 // Lightweight apply-funnel breadcrumbs. Without these, an abandoned
 // application is invisible: we only ever learn about people who finish.
 import { supabase } from "@/integrations/supabase/client";
+import { barVisit } from "@/lib/bar-visit";
 import { sourceHost, type LeaveReason } from "@/lib/sign-in-step";
 
 export type FunnelEvent = "apply_opened" | "apply_step";
@@ -38,7 +39,7 @@ export function trackFunnel(event: FunnelEvent, data?: { step?: number; moment?:
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ event, ...data, source: sourceHost(document.referrer) }),
+      body: JSON.stringify({ event, ...data, source: sourceHost(document.referrer), bar: barVisit() }),
       keepalive: true,
     }).catch(() => {});
   })();

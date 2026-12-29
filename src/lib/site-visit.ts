@@ -6,6 +6,8 @@
 // route change, deduped per path per browser session so profile-view counts
 // keep their "one view per session" meaning.
 
+import { barVisit, visitPath } from "@/lib/bar-visit";
+
 const SKIP_PREFIXES = ["/api/", "/widget/", "/lovable/"];
 
 export function trackSiteVisit() {
@@ -14,6 +16,7 @@ export function trackSiteVisit() {
     const path = window.location.pathname;
     if (SKIP_PREFIXES.some((p) => path.startsWith(p))) return;
 
+    const bar = barVisit();
     const key = `sb_visit_${path}`;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, "1");
@@ -22,7 +25,7 @@ export function trackSiteVisit() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        path: path + window.location.search,
+        path: visitPath(path, window.location.search, bar),
         referrer: document.referrer || null,
       }),
       keepalive: true,

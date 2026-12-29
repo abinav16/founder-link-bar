@@ -37,7 +37,7 @@ export const Route = createFileRoute("/api/public/widget/click")({
           if (hostOk) {
             await supabase.from("clicks").insert({ shown_startup_id: STARTUPBAR_SITE_ID, host_startup_id: hostId });
           }
-          const dest = new URL("https://startupbar.co/");
+          const dest = new URL("https://startupbar.co/from-the-bar");
 
           dest.searchParams.set("utm_source", "startupbar");
           dest.searchParams.set("utm_medium", "badge");

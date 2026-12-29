@@ -335,6 +335,9 @@ function WidgetBar() {
     transition: "background 150ms ease",
   };
 
+  // The pill, the info box and the empty bar all lead people to the same page.
+  const joinUrl = `/api/public/widget/click?source=badge${host ? `&host=${host}` : ""}${domain ? `&via=${encodeURIComponent(domain)}` : ""}`;
+
   return (
     <div ref={wrapperRef}
       onPointerEnter={(e) => { if (e.pointerType !== "touch") pointerInsideRef.current = true; }}
@@ -361,7 +364,7 @@ function WidgetBar() {
 
         {/* STARTUPBAR badge — hidden on mobile to save space */}
         {!isMobile && (
-          <a data-bar-control onClick={(e) => e.stopPropagation()} href={`/api/public/widget/click?source=badge${host ? `&host=${host}` : ""}${domain ? `&via=${encodeURIComponent(domain)}` : ""}`} target="_blank" rel="noopener noreferrer nofollow sponsored" style={labelStyle}>
+          <a data-bar-control onClick={(e) => e.stopPropagation()} href={joinUrl} target="_blank" rel="noopener noreferrer nofollow sponsored" style={labelStyle}>
             STARTUPBAR
           </a>
         )}
@@ -418,7 +421,7 @@ function WidgetBar() {
               Discover founder-built tools — join the free traffic exchange
             </span>
             <a
-              href="https://startupbar.co"
+              href={joinUrl}
               target="_blank"
               rel="noopener noreferrer nofollow sponsored"
               style={{ flexShrink: 0, fontWeight: 500, color: tokens.text, textDecoration: "none", fontSize: 12 }}
@@ -456,12 +459,12 @@ function WidgetBar() {
       {startup && preview !== "off" && !showInfo && (
         <BarPreviewCard key={startup.id} startup={startup} href={clickUrl(startup)} open={preview === "open"} cardRef={cardRef} onVisit={closePreview} />
       )}
-      {showInfo && <InfoPanel tokens={tokens} />}
+      {showInfo && <InfoPanel tokens={tokens} joinUrl={joinUrl} />}
     </div>
   );
 }
 
-function InfoPanel({ tokens }: { tokens: typeof widgetTokens }) {
+function InfoPanel({ tokens, joinUrl }: { tokens: typeof widgetTokens; joinUrl: string }) {
   return (
     <div className="sb-widget-info" style={{
       borderTop: `1px solid ${tokens.infoBorder}`,
@@ -473,7 +476,7 @@ function InfoPanel({ tokens }: { tokens: typeof widgetTokens }) {
       <p style={{ margin: "0 0 8px", fontSize: 10, color: tokens.infoText, lineHeight: 1.55 }}>
         This bar shows startups from the <strong style={{ color: tokens.infoHeading }}>StartupBar</strong> network — founders who display each other's startups for free mutual traffic. No ads, no cost.
       </p>
-      <a href="https://startupbar.co" target="_blank" rel="noopener noreferrer nofollow sponsored"
+      <a href={joinUrl} target="_blank" rel="noopener noreferrer nofollow sponsored"
         style={{ fontSize: 10, fontWeight: 600, color: tokens.infoLink, textDecoration: "none" }}>
         Have a startup? Join free →
       </a>

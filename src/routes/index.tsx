@@ -10,6 +10,7 @@ import { SitePreview } from "@/components/welcome/SitePreview";
 import { Closing, Extras, Network, Questions, Results, WelcomeFooter } from "@/components/welcome/WelcomeSections";
 import { supabase } from "@/integrations/supabase/client";
 import { startApplicationFor } from "@/lib/apply-draft";
+import { readSite } from "@/lib/read-site";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -49,20 +50,6 @@ export const Route = createFileRoute("/")({
   }),
   component: Landing,
 });
-
-/** "myapp.com", "@myapp.com" or a full link -> a loadable URL, or null while it is still being typed. */
-function readSite(input: string): { href: string; host: string } | null {
-  const raw = input.trim().replace(/^@/, "").replace(/\s+/g, "");
-  if (!raw) return null;
-  try {
-    const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
-    // Require label(s) + a TLD of at least 2 letters, e.g. "acme.co", "a.b.io".
-    if (!/^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}$/i.test(url.hostname)) return null;
-    return { href: url.toString(), host: url.hostname.replace(/^www\./, "") };
-  } catch {
-    return null;
-  }
-}
 
 function Landing() {
   const navigate = useNavigate();

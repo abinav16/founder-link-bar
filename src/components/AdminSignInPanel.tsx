@@ -37,7 +37,7 @@ export function AdminSignInPanel() {
               <div className="min-w-0">
                 <p className="break-words font-semibold text-black">{r.name} <span className="font-normal text-black/60">{r.site}</span></p>
                 <p className="mt-0.5 break-words text-[13px] text-black/60">
-                  {[STOPPED_AT[r.stoppedAt], r.country && countryName(r.country), r.source && `from ${r.source}`].filter(Boolean).join(" · ")}
+                  {[STOPPED_AT[r.stoppedAt], r.country && countryName(r.country), r.bar !== null ? `from the bar${r.bar && ` on ${r.bar}`}` : r.source && `from ${r.source}`].filter(Boolean).join(" · ")}
                 </p>
                 {r.reason && <p className="mt-1 text-[13px] font-medium text-black">“{LEAVE_REASONS[r.reason]}”{r.reminder && " · Asked for a reminder"}{r.offer && " · Would consider an offer"}</p>}
               </div>

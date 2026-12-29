@@ -20,11 +20,11 @@ export function sourceHost(referrer: unknown): string | null {
 
 export type SignInEvent = {
   event_type: string; startup_name: string; website_url: string | null; created_at: string;
-  metadata: { moment?: string; reason?: string; country?: string | null; source?: string | null } | null;
+  metadata: { moment?: string; reason?: string; country?: string | null; source?: string | null; bar?: string } | null;
 };
 export type Leaver = {
   site: string; name: string; website: string; last: string; tries: number;
-  stoppedAt: "closed" | "google" | "code" | "nothing"; reason: LeaveReason | null; reminder: boolean; offer: boolean; country: string | null; source: string | null;
+  stoppedAt: "closed" | "google" | "code" | "nothing"; reason: LeaveReason | null; reminder: boolean; offer: boolean; country: string | null; source: string | null; bar: string | null;
 };
 
 const siteKey = (url: string | null) => (url ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/+$/, "");
@@ -39,7 +39,7 @@ export function signInLeavers(events: SignInEvent[]): Leaver[] {
     if (!site) continue;
     if (moment === "auth_done" || e.event_type === "submitted") { through.add(site); continue; }
     if (!moment?.startsWith("auth_")) continue;
-    const row = found.get(site) ?? { site, name: e.startup_name, website: e.website_url!, last: e.created_at, tries: 0, stoppedAt: "nothing", reason: null, reminder: false, offer: false, country: null, source: null } satisfies Leaver;
+    const row = found.get(site) ?? { site, name: e.startup_name, website: e.website_url!, last: e.created_at, tries: 0, stoppedAt: "nothing", reason: null, reminder: false, offer: false, country: null, source: null, bar: null } satisfies Leaver;
     row.last = e.created_at;
     if (e.startup_name && e.startup_name !== "(not entered)") row.name = e.startup_name;
     if (moment === "auth_opened") { row.tries++; row.stoppedAt = "nothing"; }
@@ -51,6 +51,7 @@ export function signInLeavers(events: SignInEvent[]): Leaver[] {
     if (moment === "auth_offer") row.offer = true;
     row.country = e.metadata?.country ?? row.country;
     row.source = e.metadata?.source ?? row.source;
+    row.bar = e.metadata?.bar ?? row.bar;
     found.set(site, row);
   }
   return [...found.values()].filter((r) => !through.has(r.site)).sort((a, b) => b.last.localeCompare(a.last));

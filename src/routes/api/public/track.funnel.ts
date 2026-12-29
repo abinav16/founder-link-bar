@@ -27,7 +27,9 @@ export const Route = createFileRoute("/api/public/track/funnel")({
 
           const reason = moment === "auth_reason" && isLeaveReason(body?.reason) ? body.reason : null;
           const source = typeof body?.source === "string" ? sourceHost(`https://${body.source}`) : null;
-          const seen = { country: extractCountry(request), source };
+          // Set when the visit began on the bar: the site it was on, or "" when that is unknown.
+          const bar = typeof body?.bar === "string" ? sourceHost(`https://${body.bar}`) ?? "" : null;
+          const seen = { country: extractCountry(request), source, ...(bar !== null ? { bar } : {}) };
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

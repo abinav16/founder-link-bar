@@ -16,6 +16,7 @@ import { Route as AdvertiseRouteImport } from './routes/advertise'
 import { Route as ApplyRouteImport } from './routes/apply'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FaqRouteImport } from './routes/faq'
+import { Route as FromTheBarRouteImport } from './routes/from-the-bar'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as NetworkRouteImport } from './routes/network'
@@ -91,6 +92,11 @@ const AuthRoute = AuthRouteImport.update({
 const FaqRoute = FaqRouteImport.update({
   id: '/faq',
   path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FromTheBarRoute = FromTheBarRouteImport.update({
+  id: '/from-the-bar',
+  path: '/from-the-bar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LeaderboardRoute = LeaderboardRouteImport.update({
@@ -314,6 +320,7 @@ export interface FileRoutesByFullPath {
   '/apply': typeof ApplyRoute
   '/auth': typeof AuthRoute
   '/faq': typeof FaqRoute
+  '/from-the-bar': typeof FromTheBarRoute
   '/leaderboard': typeof LeaderboardRoute
   '/mcp': typeof McpRoute
   '/network': typeof NetworkRoute
@@ -364,6 +371,7 @@ export interface FileRoutesByTo {
   '/apply': typeof ApplyRoute
   '/auth': typeof AuthRoute
   '/faq': typeof FaqRoute
+  '/from-the-bar': typeof FromTheBarRoute
   '/leaderboard': typeof LeaderboardRoute
   '/mcp': typeof McpRoute
   '/network': typeof NetworkRoute
@@ -416,6 +424,7 @@ export interface FileRoutesById {
   '/apply': typeof ApplyRoute
   '/auth': typeof AuthRoute
   '/faq': typeof FaqRoute
+  '/from-the-bar': typeof FromTheBarRoute
   '/leaderboard': typeof LeaderboardRoute
   '/mcp': typeof McpRoute
   '/network': typeof NetworkRoute
@@ -468,6 +477,7 @@ export interface FileRouteTypes {
     | '/apply'
     | '/auth'
     | '/faq'
+    | '/from-the-bar'
     | '/leaderboard'
     | '/mcp'
     | '/network'
@@ -518,6 +528,7 @@ export interface FileRouteTypes {
     | '/apply'
     | '/auth'
     | '/faq'
+    | '/from-the-bar'
     | '/leaderboard'
     | '/mcp'
     | '/network'
@@ -569,6 +580,7 @@ export interface FileRouteTypes {
     | '/apply'
     | '/auth'
     | '/faq'
+    | '/from-the-bar'
     | '/leaderboard'
     | '/mcp'
     | '/network'
@@ -621,6 +633,7 @@ export interface RootRouteChildren {
   ApplyRoute: typeof ApplyRoute
   AuthRoute: typeof AuthRoute
   FaqRoute: typeof FaqRoute
+  FromTheBarRoute: typeof FromTheBarRoute
   LeaderboardRoute: typeof LeaderboardRoute
   McpRoute: typeof McpRoute
   NetworkRoute: typeof NetworkRoute
@@ -712,6 +725,13 @@ declare module '@tanstack/react-router' {
       path: '/faq'
       fullPath: '/faq'
       preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/from-the-bar': {
+      id: '/from-the-bar'
+      path: '/from-the-bar'
+      fullPath: '/from-the-bar'
+      preLoaderRoute: typeof FromTheBarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/leaderboard': {
@@ -1032,6 +1052,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApplyRoute: ApplyRoute,
   AuthRoute: AuthRoute,
   FaqRoute: FaqRoute,
+  FromTheBarRoute: FromTheBarRoute,
   LeaderboardRoute: LeaderboardRoute,
   McpRoute: McpRoute,
   NetworkRoute: NetworkRoute,
