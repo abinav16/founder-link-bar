@@ -6,8 +6,8 @@ export type SupporterDiscount = { type?: string; amount?: number; cycles_remaini
  * Returns null when there is a kind of discount we can't work out.
  * `thenFull` is true when the payment after this one goes back to the full price.
  */
-export function nextSupporterPaymentUsd(fullYearUsd: number, discounts: SupporterDiscount[] | null | undefined): { usd: number; thenFull: boolean } | null {
-  let price = fullYearUsd;
+export function nextSupporterPaymentUsd(fullUsd: number, discounts: SupporterDiscount[] | null | undefined): { usd: number; thenFull: boolean } | null {
+  let price = fullUsd;
   const live = (discounts ?? []).filter((d) => d.cycles_remaining !== 0);
   for (const d of live) {
     if (d.type !== "percentage" || typeof d.amount !== "number") return null;

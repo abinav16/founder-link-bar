@@ -7,6 +7,7 @@ import { FreeListingSites } from "@/components/blog/FreeListingSites";
 import { TrafficWithoutSocial } from "@/components/blog/TrafficWithoutSocial";
 import { SeeYourBar } from "@/components/blog/parts";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SupporterCard } from "@/components/SupporterCard";
 import { SiteHeader } from "@/components/SiteHeader";
 import { BLOG_AUTHOR, BLOG_URL, findPost, nextPosts, postDate, postJsonLd, postImage, type BlogSlug, type FullPost } from "@/lib/blog";
 import { parseArticle, type Block } from "@/lib/blog-text";
@@ -92,7 +93,7 @@ function ArticlePage() {
               <Contents key={post.slug} sections={post.sections} />
               <Link to="/apply" className="blog-side-cta"><strong>Get shown on other startup sites</strong><span>Join free <ArrowRight aria-hidden="true" /></span></Link>
             </div>
-            <div className="blog-text">{Text ? <Text questions={post.questions} /> : <ArticleText blocks={post.blocks} />}</div>
+            <div className="blog-text">{Text ? <Text questions={post.questions} /> : <ArticleText blocks={post.blocks} />}<SupporterCard /></div>
           </div>
         </article>
         <SeeYourBar />

@@ -46,7 +46,7 @@ export const BLOG_POSTS = [
     published: "2026-12-29",
     sections: [["free", "The free ones"], ["startupbar", "After launch day: StartupBar"], ["paid", "No longer free"], ["order", "Which to do first"], ["prepare", "What to prepare"], ["questions", "Common questions"]],
     questions: [
-      ["Where can I list my startup for free?", "DevHunt, TinyLaunch, Launching Next, Startup Stash, Uneed, Fazier and AlternativeTo all have a free option. StartupBar is free for your first startup if you show its bar on your site."],
+      ["Where can I list my startup for free?", "DevHunt, TinyLaunch, Launching Next, Startup Stash, Uneed, Fazier and AlternativeTo all have a free option. StartupBar is free for your first startup if you show its bar on your site, or $19 a month or $149 a year without the bar."],
       ["Is BetaList free?", "No. Its FAQ says all submissions are paid, with a refund if they don’t pick you."],
       ["How long does a free listing take?", "It depends on the site. Uneed gives you a date at least 50 days away, Fazier lists you within 30 days, and Startup Stash can take a few weeks. StartupBar reviews most startups within 24 to 48 hours."],
       ["What is the difference between StartupBar and a directory?", "A directory puts you on a page that people have to visit. StartupBar shows you in a small bar on other startups’ own sites, while people are already there."],
@@ -64,7 +64,7 @@ export const BLOG_POSTS = [
       ["How can I get traffic to my website for free?", "Show your startup on other founders’ sites with StartupBar, answer questions people search on Google, and list your product where people compare tools. None of these needs ads."],
       ["Can I get visitors without social media?", "Yes. Search, listings, a small free tool, partner sites and your own happy users all bring people without a single post."],
       ["How fast does StartupBar start working?", "Most startups are reviewed within 24 to 48 hours. Once you’re approved and the bar is on your site, your startup starts showing on other sites."],
-      ["Is StartupBar free?", "Yes, your first startup is free as long as the bar stays on your site. If you don’t want a bar, there is a paid Supporter membership."],
+      ["Is StartupBar free?", "Yes, your first startup is free as long as the bar stays on your site. If you don’t want a bar, the Supporter plan lists you without one for $19 a month or $149 a year."],
     ],
   },
   { slug: "do-traffic-exchanges-work", title: "Do traffic exchanges work? What’s real and what’s fake", description: "Classic traffic exchanges raise your visitor number and little else. How to spot the fake ones, and how StartupBar is different.", topic: "Getting traffic", minutes: 3, published: "2026-12-29" },

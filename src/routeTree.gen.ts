@@ -50,6 +50,7 @@ import { Route as ApiPublicWidgetStatsRouteImport } from './routes/api/public/wi
 import { Route as ApiPublicAdEventRouteImport } from './routes/api/public/ad.event'
 import { Route as ApiPublicSignupConfigRouteImport } from './routes/api/public/signup.config'
 import { Route as ApiPublicSignupConfirmRouteImport } from './routes/api/public/signup.confirm'
+import { Route as ApiPublicTrackCardRouteImport } from './routes/api/public/track.card'
 import { Route as ApiPublicTrackFunnelRouteImport } from './routes/api/public/track.funnel'
 import { Route as ApiPublicTrackSiteVisitRouteImport } from './routes/api/public/track.site-visit'
 import { Route as ApiPublicTrackSupporterRouteImport } from './routes/api/public/track.supporter'
@@ -265,6 +266,11 @@ const ApiPublicSignupConfirmRoute = ApiPublicSignupConfirmRouteImport.update({
   path: '/api/public/signup/confirm',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTrackCardRoute = ApiPublicTrackCardRouteImport.update({
+  id: '/api/public/track/card',
+  path: '/api/public/track/card',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTrackFunnelRoute = ApiPublicTrackFunnelRouteImport.update({
   id: '/api/public/track/funnel',
   path: '/api/public/track/funnel',
@@ -354,6 +360,7 @@ export interface FileRoutesByFullPath {
   '/api/public/ad/event': typeof ApiPublicAdEventRoute
   '/api/public/signup/config': typeof ApiPublicSignupConfigRoute
   '/api/public/signup/confirm': typeof ApiPublicSignupConfirmRoute
+  '/api/public/track/card': typeof ApiPublicTrackCardRoute
   '/api/public/track/funnel': typeof ApiPublicTrackFunnelRoute
   '/api/public/track/site-visit': typeof ApiPublicTrackSiteVisitRoute
   '/api/public/track/supporter': typeof ApiPublicTrackSupporterRoute
@@ -405,6 +412,7 @@ export interface FileRoutesByTo {
   '/api/public/ad/event': typeof ApiPublicAdEventRoute
   '/api/public/signup/config': typeof ApiPublicSignupConfigRoute
   '/api/public/signup/confirm': typeof ApiPublicSignupConfirmRoute
+  '/api/public/track/card': typeof ApiPublicTrackCardRoute
   '/api/public/track/funnel': typeof ApiPublicTrackFunnelRoute
   '/api/public/track/site-visit': typeof ApiPublicTrackSiteVisitRoute
   '/api/public/track/supporter': typeof ApiPublicTrackSupporterRoute
@@ -458,6 +466,7 @@ export interface FileRoutesById {
   '/api/public/ad/event': typeof ApiPublicAdEventRoute
   '/api/public/signup/config': typeof ApiPublicSignupConfigRoute
   '/api/public/signup/confirm': typeof ApiPublicSignupConfirmRoute
+  '/api/public/track/card': typeof ApiPublicTrackCardRoute
   '/api/public/track/funnel': typeof ApiPublicTrackFunnelRoute
   '/api/public/track/site-visit': typeof ApiPublicTrackSiteVisitRoute
   '/api/public/track/supporter': typeof ApiPublicTrackSupporterRoute
@@ -511,6 +520,7 @@ export interface FileRouteTypes {
     | '/api/public/ad/event'
     | '/api/public/signup/config'
     | '/api/public/signup/confirm'
+    | '/api/public/track/card'
     | '/api/public/track/funnel'
     | '/api/public/track/site-visit'
     | '/api/public/track/supporter'
@@ -562,6 +572,7 @@ export interface FileRouteTypes {
     | '/api/public/ad/event'
     | '/api/public/signup/config'
     | '/api/public/signup/confirm'
+    | '/api/public/track/card'
     | '/api/public/track/funnel'
     | '/api/public/track/site-visit'
     | '/api/public/track/supporter'
@@ -614,6 +625,7 @@ export interface FileRouteTypes {
     | '/api/public/ad/event'
     | '/api/public/signup/config'
     | '/api/public/signup/confirm'
+    | '/api/public/track/card'
     | '/api/public/track/funnel'
     | '/api/public/track/site-visit'
     | '/api/public/track/supporter'
@@ -665,6 +677,7 @@ export interface RootRouteChildren {
   ApiPublicAdEventRoute: typeof ApiPublicAdEventRoute
   ApiPublicSignupConfigRoute: typeof ApiPublicSignupConfigRoute
   ApiPublicSignupConfirmRoute: typeof ApiPublicSignupConfirmRoute
+  ApiPublicTrackCardRoute: typeof ApiPublicTrackCardRoute
   ApiPublicTrackFunnelRoute: typeof ApiPublicTrackFunnelRoute
   ApiPublicTrackSiteVisitRoute: typeof ApiPublicTrackSiteVisitRoute
   ApiPublicTrackSupporterRoute: typeof ApiPublicTrackSupporterRoute
@@ -965,6 +978,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSignupConfirmRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/track/card': {
+      id: '/api/public/track/card'
+      path: '/api/public/track/card'
+      fullPath: '/api/public/track/card'
+      preLoaderRoute: typeof ApiPublicTrackCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/track/funnel': {
       id: '/api/public/track/funnel'
       path: '/api/public/track/funnel'
@@ -1085,6 +1105,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAdEventRoute: ApiPublicAdEventRoute,
   ApiPublicSignupConfigRoute: ApiPublicSignupConfigRoute,
   ApiPublicSignupConfirmRoute: ApiPublicSignupConfirmRoute,
+  ApiPublicTrackCardRoute: ApiPublicTrackCardRoute,
   ApiPublicTrackFunnelRoute: ApiPublicTrackFunnelRoute,
   ApiPublicTrackSiteVisitRoute: ApiPublicTrackSiteVisitRoute,
   ApiPublicTrackSupporterRoute: ApiPublicTrackSupporterRoute,

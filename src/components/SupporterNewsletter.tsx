@@ -36,7 +36,7 @@ export function SupporterNewsletter({ startupId, approved }: { startupId: string
       <div className="min-w-0 flex-1">
         <h2 className="text-base font-semibold text-foreground">Your complimentary Sunday newsletter</h2>
         <p role="status" className="mt-1 text-sm text-muted-foreground">
-          {credit.isError ? "Could not load your spot. Please try again." : credit.isPending ? "Checking your Supporter benefit…" : credit.data?.claimed ? `Booked · ${newsletterDateLabel(credit.data.sendDate ?? undefined)}` : credit.data ? approved ? "One sponsor spot, included with your paid membership. Choose an available Sunday." : "Your spot is unlocked. You can book after your startup is approved." : "One sponsor spot unlocks as soon as your first annual payment is confirmed."}
+          {credit.isError ? "Could not load your spot. Please try again." : credit.isPending ? "Checking your Supporter benefit…" : credit.data?.claimed ? `Booked · ${newsletterDateLabel(credit.data.sendDate ?? undefined)}` : credit.data ? approved ? "One sponsor spot, included with your paid membership. Choose an available Sunday." : "Your spot is unlocked. You can book after your startup is approved." : "One sponsor spot comes with the yearly Supporter plan, once its first payment is confirmed. It isn’t part of the monthly plan."}
         </p>
         {credit.isError && <Button variant="outline" size="sm" className="mt-3" onClick={() => void credit.refetch()}>Try again</Button>}
         {credit.data && !credit.data.claimed && approved && <div className="mt-4 flex flex-col gap-3 sm:flex-row">

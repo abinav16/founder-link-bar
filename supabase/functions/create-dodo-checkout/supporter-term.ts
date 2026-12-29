@@ -9,8 +9,8 @@ export function supporterTerm(subscription: {
   if (!Number.isFinite(end) || end <= now) return null;
   return { until: new Date(end).toISOString(), cancelling: subscription.cancel_at_next_billing_date === true };
 }
-/** Dodo moves the billing date a year ahead before the money arrives. When the
- * charge then fails, the subscription lands in one of these and the year was never paid. */
+/** Dodo moves the billing date ahead before the money arrives. When the
+ * charge then fails, the subscription lands in one of these and that period was never paid. */
 export function supporterUnpaid(status: string | undefined): boolean {
   return status === "on_hold" || status === "failed";
 }

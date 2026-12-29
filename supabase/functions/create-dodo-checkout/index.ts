@@ -1,4 +1,7 @@
 import { supporterTerm } from "./supporter-term.ts";
+import { SUPPORTER_SPOTS, supporterPlanTerm } from "./supporter-plan.ts";
+import { dodoProductId } from "./dodo-product.ts";
+import { supporterProduct } from "./supporter-product.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -79,7 +82,7 @@ serve(async (req) => {
       ? "supporter"
       : "listing";
 
-    // Supporter membership: confirm the annual subscription after the buyer
+    // Supporter membership: confirm the subscription after the buyer
     // returns from Dodo and stamp the term onto their listing. The listing row
     // is created by the app right before this call, so the webhook alone can't
     // fulfil the first purchase.
@@ -456,13 +459,14 @@ serve(async (req) => {
     // Never fall back to another product or a test-environment product.
     const featuredId = Deno.env.get("DODO_FEATURED_PRODUCT_ID");
     const listingId = Deno.env.get("DODO_PRODUCT_ID");
-    const supporterId = Deno.env.get("DODO_SUPPORTER_PRODUCT_ID");
-    const productId = kind === "featured"
-      ? featuredId
-      : kind === "supporter"
-      ? supporterId
-      : listingId;
-    if (!productId) {
+    const planTerm = supporterPlanTerm(body?.term);
+    const refuse = (message: string, status: number) => new Response(JSON.stringify({ error: message, message }), {
+      status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+    // An older page can still show the old price, so it has to say which plan it means.
+    if (kind === "supporter" && !planTerm) return refuse("Supporter has new prices. Refresh the page and choose monthly or yearly.", 400);
+    let productId = kind === "featured" ? featuredId : kind === "supporter" ? undefined : listingId;
+    if (!productId && kind !== "supporter") {
       return new Response(JSON.stringify({ error: "Missing Dodo product id" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -503,6 +507,16 @@ serve(async (req) => {
         });
       }
       metadata.startup_id = startupId;
+      metadata.term = planTerm!;
+
+      const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const { count, error: spotsErr } = await admin.from("startups").select("id", { count: "exact", head: true })
+        .eq("membership_mode", "supporter").gt("supporter_until", new Date().toISOString()).neq("id", startupId);
+      if (spotsErr || count === null) return refuse("Could not check the open spots. Please try again.", 503);
+      if (count >= SUPPORTER_SPOTS) return refuse(`All ${SUPPORTER_SPOTS} Supporter spots are taken right now.`, 409);
+
+      productId = await dodoProductId(supporterProduct(planTerm!), apiKey, Deno.env.get("DODO_SUPPORTER_PRODUCT_ID")) ?? undefined;
+      if (!productId) return refuse("Could not open the checkout. Nothing was charged. Please try again.", 502);
     }
 
 
@@ -525,7 +539,7 @@ serve(async (req) => {
           payment_link: true,
           product_id: productId,
           quantity: 1,
-          // 0 overrides any trial still set on the Dodo product: the first year is charged now.
+          // 0 overrides any trial still set on the Dodo product: the first payment is charged now.
           ...(kind === "supporter" ? { trial_period_days: 0 } : {}),
           return_url: finalReturnUrl,
           metadata,

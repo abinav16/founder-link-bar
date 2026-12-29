@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { isApprovedHost } from "@/lib/host-check";
 import { isBotRequest, isOverHostCap, isUserClick } from "@/lib/bot-filter";
 import { isLocalTraffic } from "@/lib/local-traffic";
+import { recordSupporterCard } from "@/lib/supporter-card.server";
 import { randomReferralToken, sha256 } from "@/lib/signup-tracking";
 
 const STARTUPBAR_SITE_ID = "0d2db708-f4e9-4b77-bd83-c446826c76b1";
@@ -56,6 +57,7 @@ export const Route = createFileRoute("/api/public/widget/click")({
 
         if (source !== "preview" && hostOk) {
           await supabase.from("clicks").insert({ shown_startup_id: id, host_startup_id: hostId });
+          if (source === "card") await recordSupporterCard(id, true);
         }
 
 
@@ -65,6 +67,7 @@ export const Route = createFileRoute("/api/public/widget/click")({
           : source === "profile" ? "profile"
           : source === "preview" ? "preview"
           : source === "featured" ? "featured"
+          : source === "card" ? "card"
           : "bar";
         const campaign =
           source === "dashboard" ? "dashboard"
@@ -76,7 +79,7 @@ export const Route = createFileRoute("/api/public/widget/click")({
         if (via) dest.searchParams.set("_sbvia", via.slice(0, 200));
         // Only genuine approved partner-host clicks can mint attribution.
         // Fail closed for proof, but fail open for navigation on tracking errors.
-        if (host && source !== 'preview' && source !== 'dashboard' && source !== 'profile' && hostOk && host !== id) {
+        if (host && source !== 'preview' && source !== 'card' && source !== 'dashboard' && source !== 'profile' && hostOk && host !== id) {
           try {
             const { data: approved } = await supabase.rpc('is_approved_host', { _id: host });
             const { data: targetApproved } = await supabase.rpc('is_approved_host', { _id: id });

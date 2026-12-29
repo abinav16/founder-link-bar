@@ -1,3 +1,4 @@
+import { BANNER_WEEKLY_CENTS } from "@/lib/banner-ads";
 import { useEffect, useRef, useState } from "react";
 import { OfferPrice, XmasTag } from "@/components/ClickPrice";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -45,7 +46,7 @@ function Row({ i }: { i: number }) {
 }
 
 const PRODUCTS = [
-  { id: "banner", icon: ImageIcon, name: "Banner ad", who: "Any company", price: usd(offerUsd(49)), unit: "per week", line: "Your image inside the Network, Leaderboard and startup pages.", facts: ["Upload a desktop and a mobile image", "Run 1 to 52 weeks, pay once", "Starts only after we approve it"] },
+  { id: "banner", icon: ImageIcon, name: "Banner ad", who: "Any company", price: usd(offerUsd(BANNER_WEEKLY_CENTS / 100)), unit: "per week", line: "Your image inside the Network, Leaderboard and startup pages.", facts: ["Upload a desktop and a mobile image", "Run 1 to 52 weeks, pay once", "Starts only after we approve it"] },
   { id: "gold", icon: MousePointerClick, name: "Gold highlight", who: "Listed startups", price: usd(packPriceUsd(CLICK_PACKS[0])), unit: `for ${CLICK_PACKS[0].clicks} clicks`, line: "Your listing is highlighted in gold on the Network and Leaderboard pages and shown first until your clicks are delivered.", facts: ["Gold highlight on Network & Leaderboard", "Real clicks guaranteed", `Packs of ${CLICK_PACKS.map((p) => p.clicks).join(" / ")} clicks`, "Track delivery in your dashboard"] },
   { id: "newsletter", icon: Mail, name: "Newsletter spot", who: "Listed startups", price: perFounderLabel(), unit: "per founder", line: "The single sponsor slot in our Sunday email to every founder.", facts: ["One sponsor per Sunday", "Pick any free Sunday", "Sent to the whole founder list"] },
 ] as const;
@@ -178,7 +179,7 @@ function AdvertisePage() {
                 ["The only sponsor that Sunday", "Pick any free Sunday", "Your logo, one line and link", "Lands in every founder's inbox"],
               ][idx].map((t) => [t, true] as [string, boolean]),
             ];
-            const price = [<OfferPrice key="b" full={49} />, `${usd(packPriceUsd(CLICK_PACKS[0]))} to ${usd(packPriceUsd(CLICK_PACKS[CLICK_PACKS.length - 1]))}`, perFounderLabel()][idx];
+            const price = [<OfferPrice key="b" full={BANNER_WEEKLY_CENTS / 100} />, `${usd(packPriceUsd(CLICK_PACKS[0]))} to ${usd(packPriceUsd(CLICK_PACKS[CLICK_PACKS.length - 1]))}`, perFounderLabel()][idx];
             const unit = ["per week, 1 to 52 weeks", "per click pack", "per founder on the list"][idx];
             return (
               <article key={p.id} className={`adx-plan ${idx === 1 ? "is-feature" : ""}`} style={{ animationDelay: `${idx * 120}ms` }}>

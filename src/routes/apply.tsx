@@ -1,10 +1,11 @@
 import { SiteHeader } from "@/components/SiteHeader";
-import { ADDITIONAL_LISTING_PRICE_USD, LISTING_REFUND_DAYS, offerUsd, supporterYearly, usd } from "@/lib/checkout-plans";
+import { ADDITIONAL_LISTING_PRICE_USD, LISTING_REFUND_DAYS, offerUsd, supporterPrice, usd } from "@/lib/checkout-plans";
 import { OfferPrice } from "@/components/ClickPrice";
 import { Button } from "@/components/ui/button";
 import { StartupCategorySelect } from "@/components/StartupCategorySelect";
 import { STARTUP_CATEGORIES, isStartupCategory } from "@/lib/startup-categories";
-import { SUPPORTER_PRICE_USD } from "@/lib/supporter";
+import { SUPPORTER_PRICES_USD } from "@/lib/supporter";
+import { checkoutProblem } from "@/components/SupporterTerm";
 import { supporterReturn } from "@/lib/supporter-return";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -168,7 +169,7 @@ const supporterSlides = [
     icon: RefreshCw,
     eyebrow: "Always flexible",
     title: "Change your mind at any time.",
-    body: "Switch to the free bar whenever you like. Cancelling stops renewal while your paid year continues.",
+    body: "Switch to the free bar whenever you like. Cancelling stops renewal while your paid time continues.",
   },
 ] as const;
 
@@ -203,7 +204,7 @@ function SupporterStory() {
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-black/8 bg-black/[0.018] px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase text-black/35 sm:text-[11px]">Supporter membership</p>
-          <h3 className="mt-0.5 truncate text-base font-semibold text-black sm:text-lg">Supporter — <OfferPrice full={SUPPORTER_PRICE_USD} /> / year</h3>
+          <h3 className="mt-0.5 truncate text-base font-semibold text-black sm:text-lg">Supporter — <OfferPrice full={SUPPORTER_PRICES_USD.monthly} /> / month</h3>
         </div>
         <span className="shrink-0 rounded-full border border-emerald-700/15 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold uppercase text-emerald-800">No bar</span>
       </div>
@@ -460,7 +461,7 @@ function Apply() {
   const [tracking, setTracking] = useState<SignupTrackingDraft>(() => {
     try { return JSON.parse(readRawDraft() ?? '{}').tracking ?? emptySignupDraft; } catch { return emptySignupDraft; }
   });
-  // "widget" = show the bar on your own site (free). "supporter" = pay yearly
+  // "widget" = show the bar on your own site (free). "supporter" = pay
   // instead of showing the bar; the snippet is optional and only powers the
   // founder's own dashboard stats.
   const [mode, setMode] = useState<"widget" | "supporter">(() => {
@@ -470,6 +471,9 @@ function Apply() {
   const isSupporter = mode === "supporter";
   const [plan, setPlan] = useState<CheckoutPlan>(() => {
     if (typeof window === "undefined") return parsePlan(null);
+    // The pricing page can open Apply with Supporter already picked.
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("plan") === "supporter") return parsePlan({ base: "supporter", term: q.get("term") });
     try { const d = JSON.parse(readRawDraft() ?? "{}"); return d.plan ? parsePlan(d.plan) : parsePlan(d.mode === "supporter" ? { base: "supporter" } : null); } catch { return parsePlan(null); }
   });
 
@@ -743,7 +747,7 @@ function Apply() {
 
 
   // Return from the supporter checkout: create the listing, then confirm the
-  // subscription so the paid year lands on it.
+  // subscription so the paid time lands on it.
   const supporterHandled = useRef(false);
   useEffect(() => {
     if (typeof window === "undefined" || !authed || supporterHandled.current) return;
@@ -895,18 +899,19 @@ function Apply() {
     window.location.href = data.payment_link;
   }
 
-  // Supporter membership: $999/year annual subscription. The listing row is
+  // Supporter membership: a monthly or yearly subscription. The listing row is
   // created after the buyer returns, then the subscription is confirmed and
   // stamped onto it.
   async function handleSupporterPayment() {
     setPaymentLoading(true);
-    writeDraft({ step: 2, name, url, desc, category, quote, placement, mode: "supporter", startupId });
+    writeDraft({ step: 2, name, url, desc, category, quote, placement, mode: "supporter", plan, startupId });
 
     const { data: u } = await supabase.auth.getUser();
     const returnUrl = `${window.location.origin}/apply?supporter=1&sid=${encodeURIComponent(startupId)}`;
     const { data, error } = await supabase.functions.invoke("create-dodo-checkout", {
       body: {
         kind: "supporter",
+        term: plan.term ?? "monthly",
         startup_id: startupId,
         email: u.user?.email,
         name: u.user?.user_metadata?.full_name,
@@ -915,7 +920,7 @@ function Apply() {
     });
     setPaymentLoading(false);
     if (error || !data?.payment_link) {
-      toast.error("Could not create payment session. Please try again.");
+      toast.error(await checkoutProblem(error));
       return;
     }
     window.location.href = data.payment_link;
@@ -1045,7 +1050,7 @@ function Apply() {
         toast.info('Your application is saved. Review the signup-complete page and privacy confirmation in your dashboard to enable tracking.');
       }
 
-      // Supporter: stamp the paid year onto the listing we just created.
+      // Supporter: stamp the paid term onto the listing we just created.
       if (supporterSub) {
         const { data: conf, error: confErr } = await supabase.functions.invoke("create-dodo-checkout", {
           body: { action: "confirm_supporter", subscription_id: supporterSub, startup_id: startupId },
@@ -1303,7 +1308,7 @@ function Apply() {
               : isSupporter || payNow ? "Pay & submit"
               : "Submit application";
             const footnote = isSupporter
-              ? `${supporterYearly(SUPPORTER_PRICE_USD)} including tax. Secure checkout by Dodo Payments. Cancel renewal anytime.`
+              ? `${supporterPrice(plan.term ?? "monthly")} including tax. Secure checkout by Dodo Payments. Cancel renewal anytime.`
               : payNow ? `Secure checkout by Dodo Payments. ${addOns ? "Boosts start when we approve your listing. " : ""}${listing === "additional" ? `Not live within ${LISTING_REFUND_DAYS} days? Email us for a full refund of the listing fee.` : ""}`
               : verified ? "Your bar is live. We review every startup within 24 hours."
               : "You can submit now. You go live once the code is on your site.";

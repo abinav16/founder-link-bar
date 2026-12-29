@@ -43,4 +43,4 @@ A: Google Search Console to see how Google shows you, StartupBar to be shown on 
 Q: What is the best free newsletter tool?
 A: Kit has the higher free limit, at up to 10,000 subscribers. MailerLite is free up to 250 subscribers and includes three automations.
 Q: Is StartupBar really free?
-A: Yes, for your first startup, as long as the bar stays on your site. A paid Supporter membership is there if you don’t want the bar.
+A: Yes, for your first startup, as long as the bar stays on your site. If you don’t want the bar, the Supporter plan lists you without it for $19 a month or $149 a year.

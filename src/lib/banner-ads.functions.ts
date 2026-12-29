@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { bannerTotalCents, isValidWeeks, normalizeDestination } from "./banner-ads";
+import { dodoProductId } from "../../supabase/functions/create-dodo-checkout/dodo-product";
+import { bannerTotalCents, bannerWeekProduct, isValidWeeks, normalizeDestination } from "./banner-ads";
 
 export type PublicBanner = {
   id: string;
@@ -59,7 +60,7 @@ export const createBannerCheckout = createServerFn({ method: "POST" })
     if (!imgOk(data.desktopImageUrl) || !imgOk(data.mobileImageUrl)) return { ok: false, reason: "Upload both banner images." };
 
     const apiKey = process.env["DODO_PAYMENTS_API_KEY"];
-    const productId = process.env["DODO_BANNER_WEEKLY_PRODUCT_ID"];
+    const productId = apiKey ? await dodoProductId(bannerWeekProduct(), apiKey, process.env["DODO_BANNER_WEEKLY_PRODUCT_ID"]).catch(() => null) : null;
     if (!apiKey || !productId) return { ok: false, reason: "Banner payments aren't set up yet. Please try again soon." };
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -85,16 +86,9 @@ export const createBannerCheckout = createServerFn({ method: "POST" })
         return_url: ret.toString(),
         metadata: { kind: "banner", campaign_id: row.id, user_id: context.userId, weeks: String(data.weeks) },
     };
-    const requestCheckout = async (flexible: boolean) => {
-      const { createDodoPayment } = await import("./dodo-payment.server");
-      const res = await createDodoPayment(apiKey, { ...checkoutBody, product_cart: flexible
-        ? [{ product_id: productId, quantity: 1, amount: bannerTotalCents(data.weeks) }]
-        : [{ product_id: productId, quantity: data.weeks }] }, { offer: true });
-      const j = await res.json().catch(() => null) as { payment_link?: string; payment_id?: string; code?: string } | null;
-      return { res, j };
-    };
-    let { res, j } = await requestCheckout(false);
-    if (j?.code === "PAY_AS_YOU_WANT_AMOUNT_REQUIRED") ({ res, j } = await requestCheckout(true));
+    const { createDodoPayment } = await import("./dodo-payment.server");
+    const res = await createDodoPayment(apiKey, { ...checkoutBody, product_cart: [{ product_id: productId, quantity: data.weeks }] }, { offer: true });
+    const j = await res.json().catch(() => null) as { payment_link?: string; payment_id?: string; code?: string } | null;
     if (!res.ok || !j?.payment_link) {
       console.error("[banner] dodo request failed", res.status, j?.code ?? "unknown");
       return { ok: false, reason: "Couldn't reach the payment provider." };

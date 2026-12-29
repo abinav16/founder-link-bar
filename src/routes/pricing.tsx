@@ -1,20 +1,21 @@
 import { Button } from "@/components/ui/button";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { ArrowRight, Check, Clock, Crown, DollarSign, Globe, Layers, MousePointerClick, Receipt, Rocket, ShieldCheck, Sparkles } from "lucide-react";
-import { SUPPORTER_PRICE_USD } from "@/lib/supporter";
+import { SUPPORTER_EXPECT, SUPPORTER_PRICES_USD, SUPPORTER_SPOTS, type SupporterPlanTerm } from "@/lib/supporter";
+import { SupporterTermPicker, spotsLabel, useSupporterSpots } from "@/components/SupporterTerm";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { CLICK_PACKS, clickOfferActive, offerUsd, packPriceUsd, packSavingsPct, perClick, supporterYearly, usd, XMAS_OFFER } from "@/lib/checkout-plans";
+import { CLICK_PACKS, clickOfferActive, offerUsd, packPriceUsd, packSavingsPct, perClick, supporterPrices, usd, XMAS_OFFER } from "@/lib/checkout-plans";
 import { ClickPrice, OfferPrice, XmasTag } from "@/components/ClickPrice";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing | StartupBar" },
-      { name: "description", content: "StartupBar pricing: first startup listing free forever, extra listings $9.99 one-time, and Guaranteed Clicks packs from $49 one-time. Supporter: $999/year. Payments processed by Dodo Payments." },
+      { name: "description", content: "StartupBar pricing: first startup listing free forever, extra listings $9.99 one-time, and Guaranteed Clicks packs from $49 one-time. Supporter: $19/month or $149/year. Payments processed by Dodo Payments." },
       { property: "og:title", content: "Pricing | StartupBar" },
-      { property: "og:description", content: "First listing free. Extra listings $9.99 one-time. Guaranteed Clicks from $49 one-time. Supporter: $999/year, cancel renewal anytime." },
+      { property: "og:description", content: "First listing free. Extra listings $9.99 one-time. Guaranteed Clicks from $49 one-time. Supporter: $19/month or $149/year, cancel renewal anytime." },
       { property: "og:url", content: "https://startupbar.co/pricing" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -58,8 +59,8 @@ export const Route = createFileRoute("/pricing")({
             {
               "@type": "Offer",
               name: "Supporter membership",
-              description: `$${SUPPORTER_PRICE_USD} USD per year, taxes included.`,
-              price: String(SUPPORTER_PRICE_USD),
+              description: `$${SUPPORTER_PRICES_USD.monthly} USD per month or $${SUPPORTER_PRICES_USD.yearly} USD per year, taxes included.`,
+              price: String(SUPPORTER_PRICES_USD.monthly),
               priceCurrency: "USD",
               url: "https://startupbar.co/pricing",
               availability: "https://schema.org/InStock",
@@ -107,6 +108,9 @@ function useMembership(): Membership {
 function PricingPage() {
   const { loading, signedIn, listings } = useMembership();
   const [pack, setPack] = useState(2);
+  const [term, setTerm] = useState<SupporterPlanTerm>("monthly");
+  const spots = useSupporterSpots();
+  const every = term === "monthly" ? "month" : "year";
   const sel = CLICK_PACKS[pack];
 
   const freeCta = loading ? null : !signedIn ? <Link to="/apply" className="pr-btn">Join free <ArrowRight className="size-4" /></Link>
@@ -119,7 +123,7 @@ function PricingPage() {
   const plans = [
     { tag: "Start here", name: "First listing", price: "$0", unit: "forever", icon: Rocket, cta: freeCta, items: ["One startup in the network", "Your bar shown on every member site", "Public startup profile", "Impressions and clicks dashboard", "Leaderboard and network listing"] },
     { tag: "More startups", name: "Extra listing", price: <OfferPrice full={9.99} />, unit: "one time, per listing", icon: Layers, cta: extraCta, items: ["Everything in the first listing", "Another startup on the same account", "Paid once, no subscription", "Reviewed before it goes live"] },
-    { tag: "No bar needed", name: "Supporter", price: <OfferPrice full={SUPPORTER_PRICE_USD} />, unit: clickOfferActive() ? `first year, then $${SUPPORTER_PRICE_USD}/year` : "per year", icon: Crown, gold: true, cta: <Link to="/apply" className="pr-btn">Become a Supporter <ArrowRight className="size-4" /></Link>, items: ["Nothing shown on your site", "Full listing, profile and dashboard", "Gold highlight with a Supporter tag", "Top share of the network, like our biggest free members", "Extra turns in the bar on startupbar.co", "Cancel renewal anytime"] },
+    { tag: "No bar needed", name: "Supporter", price: <OfferPrice full={SUPPORTER_PRICES_USD[term]} />, unit: clickOfferActive() ? `first ${every}, then $${SUPPORTER_PRICES_USD[term]}/${every}` : `per ${every}`, icon: Crown, gold: true, cta: spots === 0 ? <span className="pr-btn pr-btn-ghost is-disabled">{spotsLabel(0)}</span> : <><Link to="/apply" search={{ plan: "supporter", term } as never} className="pr-btn">Become a Supporter <ArrowRight className="size-4" /></Link><p className="pr-spots">{spotsLabel(spots)}</p></>, items: ["Nothing shown on your site", SUPPORTER_EXPECT, ...(term === "yearly" ? ["One Sunday newsletter spot"] : []), "Full listing, profile and dashboard", "Gold highlight with a Supporter tag", "Top share of the network, like our biggest free members", "Extra turns on startupbar.co and a card in our blog", "Cancel renewal anytime"] },
   ];
 
   return (
@@ -140,12 +144,13 @@ function PricingPage() {
 
         <section className="adx-wrap">
           <div className="pr-plans">{plans.map((p, i) => (
-            <article key={p.name} className={`pr-plan ${p.gold ? "is-gold" : ""}`} style={{ animationDelay: `${i * 120}ms` }}>
+            <article key={p.name} id={p.gold ? "supporter" : undefined} className={`scroll-mt-24 pr-plan ${p.gold ? "is-gold" : ""}`} style={{ animationDelay: `${i * 120}ms` }}>
               <span className="adx-plan-badge">{p.tag}</span>
               <div className="adx-plan-icon"><p.icon className="size-5" /></div>
               <h3>{p.name}</h3>
               {p.name !== "First listing" && <XmasTag className="mt-2" />}
               <p className="adx-plan-price">{p.price}</p><p className="adx-plan-unit">{p.unit}</p>
+              {p.gold && <SupporterTermPicker value={term} onChange={setTerm} />}
               <ul>{p.items.map((t) => <li key={t}><Check className="size-4" />{t}</li>)}</ul>
               <div className="mt-auto">{p.cta ?? <span className="pr-btn pr-btn-ghost is-disabled">Loading…</span>}</div>
             </article>
@@ -197,7 +202,7 @@ function PricingPage() {
           <div className="pr-facts">{[
             [ShieldCheck, "Secure checkout", "Payments run through Dodo Payments. We never see your card."],
             [Receipt, "One time payments", "Listings and click packs never renew."],
-            [Clock, "Supporter is yearly", `${supporterYearly(SUPPORTER_PRICE_USD)}. Cancel renewal anytime.`],
+            [Clock, "Supporter renews", `${supporterPrices()}. Cancel renewal anytime.`],
             [DollarSign, "Prices in USD", "Taxes are calculated and shown at checkout."],
           ].map(([I, t, b]) => { const Icon = I as typeof ShieldCheck; return <div key={t as string} className="pr-fact"><Icon className="size-5" /><strong>{t as string}</strong><p>{b as string}</p></div>; })}</div>
         </section>
@@ -206,6 +211,9 @@ function PricingPage() {
           ["How do I pay for an extra listing?", `Sign in, open Apply and add your startup. If you already have a listing, you pay ${usd(offerUsd(9.99))} at a secure Dodo checkout and it is submitted for review automatically.`],
           ["When do guaranteed clicks start?", "Delivery starts when your startup is approved. Your gold highlight stays on until the full pack is delivered."],
           ["What does Supporter include?", "You are listed without showing the bar on your site. You get the same top share of the network as our biggest free members, shown most on sites where people click, plus extra turns in the bar on startupbar.co and a gold highlight. It does not change your leaderboard position or promise a number of clicks."],
+          ["Click pack or Supporter?", "Buy a click pack if you want visitors now: the number of clicks is guaranteed. Choose Supporter if you want to stay visible without the bar on your site. It costs a little more per click, and clicks aren’t guaranteed."],
+          ["How do you know what a Supporter gets?", "Our first Supporter was shown 844 times in 7 days, and the bar brought 2 clicks. Across the network, about 4 in every 1,000 views become a click. We work out the monthly numbers from those."],
+          [`Why only ${SUPPORTER_SPOTS} Supporter spots?`, "Supporters are shown without showing anyone else. With too many, free members would get fewer views."],
           ["Can I get a refund?", "Payments are final, with one exception: if an extra listing has not gone live within 30 days, we refund its listing fee in full. If something you paid for did not appear, email hello@startupbar.co with your receipt and we will fix it at no extra cost."],
         ].map(([q, a]) => <details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>
 

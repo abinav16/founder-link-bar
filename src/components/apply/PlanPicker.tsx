@@ -7,10 +7,11 @@ import { getNewsletterBookedDates } from "@/lib/newsletter-availability.function
 import { ArrowRight, Check, Mail, MousePointerClick, ShieldCheck, Sparkles, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  CLICK_PACKS, clickOfferActive, offerUsd, packPriceUsd, supporterYearly, usd, findPack, newsletterPriceUsd, perFounderLabel, NEWSLETTER_PRICE_PER_FOUNDER_USD, packSavingsPct, perClick, planTotalUsd, listingFeeUsd, ADDITIONAL_LISTING_PRICE_USD, type ListingKind,
+  CLICK_PACKS, clickOfferActive, offerUsd, packPriceUsd, supporterPrice, usd, findPack, newsletterPriceUsd, perFounderLabel, NEWSLETTER_PRICE_PER_FOUNDER_USD, packSavingsPct, perClick, planTotalUsd, listingFeeUsd, ADDITIONAL_LISTING_PRICE_USD, type ListingKind,
   type CheckoutPlan,
 } from "@/lib/checkout-plans";
-import { SUPPORTER_PRICE_USD } from "@/lib/supporter";
+import { SUPPORTER_EXPECT, SUPPORTER_PRICES_USD } from "@/lib/supporter";
+import { SupporterTermPicker, spotsLabel, useSupporterSpots } from "@/components/SupporterTerm";
 import { format, parseISO } from "date-fns";
 import { CalendarDays } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
@@ -119,6 +120,8 @@ export function usePlanPricing(plan: CheckoutPlan, kind: ListingKind = "first") 
 export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listing = "first", guest = false }: { plan: CheckoutPlan; onChange: (p: CheckoutPlan) => void; startupName: string; onFocusPreview?: (f: PreviewFocus) => void; listing?: ListingKind; guest?: boolean }) {
   const { audience, pack, nlPrice, isSupporter } = usePlanPricing(plan, listing);
   const L = LISTING_LABEL[listing];
+  const spots = useSupporterSpots();
+  const term = plan.term ?? "monthly";
   const availability = useNewsletterAvailability();
   const booked = availability.data ?? [];
   const ready = availability.isSuccess && !availability.isError;
@@ -177,13 +180,13 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
           </PlanCard>
 
           <PlanCard
-            delay={140} role="checkbox" selected={!!plan.newsletter || isSupporter}
-            onSelect={() => { if (isSupporter) { onFocusPreview?.("newsletter"); return; } const on = !plan.newsletter; onFocusPreview?.(on ? "newsletter" : plan.base === "clicks" ? "clicks" : "site"); onChange({ ...plan, newsletter: on }); }}
+            delay={140} role="checkbox" selected={isSupporter ? term === "yearly" : !!plan.newsletter}
+            onSelect={() => { if (isSupporter) { onChange({ base: "supporter", term: term === "yearly" ? "monthly" : "yearly" }); return; } const on = !plan.newsletter; onFocusPreview?.(on ? "newsletter" : plan.base === "clicks" ? "clicks" : "site"); onChange({ ...plan, newsletter: on }); }}
             icon={<Mail className="h-4 w-4" />} title="Sunday newsletter spot" tagline="Add-on · Sponsor card in the weekly founder digest."
-            price={isSupporter ? <><span className="text-sm">Included</span><span className="block text-[11px] font-normal text-muted-foreground">one send</span></> : <><RollingNumber value={nlPrice} decimals={2} /><span className="block text-[11px] font-normal text-muted-foreground">one send</span></>}
+            price={isSupporter ? <><span className="text-sm">{term === "yearly" ? "Included" : "Yearly only"}</span><span className="block text-[11px] font-normal text-muted-foreground">one send</span></> : <><RollingNumber value={nlPrice} decimals={2} /><span className="block text-[11px] font-normal text-muted-foreground">one send</span></>}
           >
             <div className="checkout-mail-preview" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-              {isSupporter ? <p className="text-sm leading-relaxed text-muted-foreground">Complimentary with Supporter. Choose an available Sunday from your dashboard once your startup is approved.</p> : <>
+              {isSupporter ? <p className="text-sm leading-relaxed text-muted-foreground">Included when you pay yearly. Choose an available Sunday from your dashboard once your startup is approved.</p> : <>
               <span className="text-sm font-semibold text-foreground">Preferred send date</span>
               <Popover>
                 <PopoverTrigger asChild>
@@ -207,7 +210,7 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
               </>}
             </div>
             <ul className="mt-4 space-y-2">
-              {isSupporter ? <Bullet>One complimentary sponsorship with your first year.</Bullet> : <><Bullet>{perFounderLabel()} per founder · {audience ? `${audience.toLocaleString()} founders on the list today` : "priced from the live list"}.</Bullet>
+              {isSupporter ? <Bullet>{term === "yearly" ? "One send, with the yearly Supporter plan." : "Tap to switch to yearly and include it."}</Bullet> : <><Bullet>{perFounderLabel()} per founder · {audience ? `${audience.toLocaleString()} founders on the list today` : "priced from the live list"}.</Bullet>
               <Bullet>Price locks in at checkout. Works with Free or Guaranteed clicks.</Bullet></>}
             </ul>
           </PlanCard>
@@ -215,16 +218,18 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
           <div className="checkout-divider"><span>Or skip the bar entirely</span></div>
 
           <PlanCard
-            delay={210} selected={isSupporter} onSelect={() => { onFocusPreview?.("site"); onChange({ base: "supporter" }); }}
-            icon={<EyeOff className="h-4 w-4" />} title="No Bar Supporter" tagline="Get listed without showing anything on your site."
-            price={<><OfferPrice full={SUPPORTER_PRICE_USD} /><span className="block text-[11px] font-normal text-muted-foreground">{clickOfferActive() ? "first year" : "per year"}</span><XmasTag className="mt-1" /></>}
+            delay={210} selected={isSupporter} onSelect={() => { if (spots === 0) return; onFocusPreview?.("site"); onChange({ base: "supporter", term }); }}
+            icon={<EyeOff className="h-4 w-4" />} title="No Bar Supporter" tagline={`Get listed without showing anything on your site. ${spotsLabel(spots)}.`}
+            price={<><OfferPrice full={SUPPORTER_PRICES_USD[term]} /><span className="block text-[11px] font-normal text-muted-foreground">{clickOfferActive() ? "first" : "per"} {term === "monthly" ? "month" : "year"}</span><XmasTag className="mt-1" /></>}
           >
+            {isSupporter && <SupporterTermPicker value={term} onChange={(t) => onChange({ base: "supporter", term: t })} />}
             <ul className="space-y-2">
-              <Bullet>{supporterYearly(SUPPORTER_PRICE_USD)}. Cancel renewal anytime.</Bullet>
+              <Bullet>{supporterPrice(term)}. Cancel renewal anytime.</Bullet>
+              <Bullet>{SUPPORTER_EXPECT}</Bullet>
               <Bullet>Top share of the network, like our biggest free members.</Bullet>
-              <Bullet>Extra turns in the bar on startupbar.co.</Bullet>
+              <Bullet>Extra turns in the bar on startupbar.co, and a card in our blog.</Bullet>
               <Bullet>Gold highlight on the network page and leaderboard.</Bullet>
-              <Bullet>One complimentary Sunday newsletter sponsorship.</Bullet>
+              <Bullet>One Sunday newsletter spot with the yearly plan.</Bullet>
             </ul>
           </PlanCard>
     </div>
@@ -242,7 +247,7 @@ export function OrderSummary({ plan, onContinue, label, listing = "first", disab
             <li className="flex justify-between gap-3"><span className="text-foreground">{isSupporter ? "No Bar Supporter" : L.title}</span><span className={listingFee || isSupporter ? "text-foreground" : "text-muted-foreground"}>{isSupporter ? usd(total) : listingFee ? `$${listingFee.toFixed(2)}` : L.price}</span></li>
             {plan.base === "clicks" && <li className="checkout-line flex justify-between gap-3"><span className="text-foreground">{pack.clicks.toLocaleString()} guaranteed clicks</span><span className="text-foreground">{usd(packPriceUsd(pack))}</span></li>}
             {plan.newsletter && !isSupporter && <li className="checkout-line flex justify-between gap-3"><span className="text-foreground">Newsletter spot<span className="block text-xs text-muted-foreground">{newsletterDateLabel(plan.newsletterDate)}</span></span><span className="text-foreground">${nlPrice.toFixed(2)}</span></li>}
-            {isSupporter && <li className="checkout-line flex justify-between gap-3"><span className="text-foreground">Sunday newsletter spot<span className="block text-xs text-muted-foreground">You choose the date after approval</span></span><span className="text-muted-foreground">Complimentary</span></li>}
+            {isSupporter && plan.term === "yearly" && <li className="checkout-line flex justify-between gap-3"><span className="text-foreground">Sunday newsletter spot<span className="block text-xs text-muted-foreground">You choose the date after approval</span></span><span className="text-muted-foreground">Complimentary</span></li>}
           </ul>
           <div className="mt-5 flex items-end justify-between border-t border-border pt-5">
             <span className="text-sm text-muted-foreground">Due today</span>
@@ -266,7 +271,7 @@ export function OrderDock({ plan, listing = "first", guest = false }: { plan: Ch
   const blocked = !!plan.newsletter && !isSupporter && (!availability.isSuccess || availability.isError || !plan.newsletterDate || !isNewsletterDateAvailable(parseISO(plan.newsletterDate), availability.data ?? []));
   const extras = [plan.base === "clicks" && `${pack.clicks.toLocaleString()} clicks`, plan.newsletter && !isSupporter && "newsletter"].filter(Boolean).join(" + ");
   const note = isSupporter
-    ? `${supporterYearly(SUPPORTER_PRICE_USD)}. Nothing is charged yet. You pay when you submit, and you can cancel renewal anytime.`
+    ? `${supporterPrice(plan.term ?? "monthly")}. Nothing is charged yet. You pay when you submit, and you can cancel renewal anytime.`
     : total > 0 ? "Nothing is charged yet. You pay when you submit, and boosts start when we approve your listing."
     : "No card needed. We review every listing within 24 hours.";
   return (
@@ -275,7 +280,7 @@ export function OrderDock({ plan, listing = "first", guest = false }: { plan: Ch
       <div className="cs-dock" role="region" aria-label="Order summary">
         <div className="cs-dock-price">
           <strong>{total > 0 ? <RollingNumber value={total} decimals={total % 1 ? 2 : 0} /> : "Free"}</strong>
-          <span>{isSupporter ? "No Bar Supporter" : LISTING_LABEL[listing].title}<small>{isSupporter ? "Paid yearly, when you submit" : extras ? `+ ${extras}` : total > 0 ? "Paid once, when you submit" : "Nothing due today"}</small></span>
+          <span>{isSupporter ? "No Bar Supporter" : LISTING_LABEL[listing].title}<small>{isSupporter ? `Paid ${plan.term ?? "monthly"}, when you submit` : extras ? `+ ${extras}` : total > 0 ? "Paid once, when you submit" : "Nothing due today"}</small></span>
         </div>
         <button type="submit" className="cs-dock-go" disabled={blocked}>Continue<ArrowRight /></button>
       </div>

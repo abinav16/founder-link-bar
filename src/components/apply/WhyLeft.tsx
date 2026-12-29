@@ -5,8 +5,7 @@ import { TimeWheel } from "@/components/apply/TimeWheel";
 import { trackFunnel } from "@/lib/funnel";
 import { DEFAULT_REMIND_HOURS, remindWhen } from "@/lib/remind-time";
 import { LEAVE_REASONS, type LeaveReason } from "@/lib/sign-in-step";
-import { XMAS_OFFER, clickOfferActive, supporterYearly } from "@/lib/checkout-plans";
-import { SUPPORTER_PRICE_USD } from "@/lib/supporter";
+import { XMAS_OFFER, clickOfferActive, supporterPrices } from "@/lib/checkout-plans";
 
 type Props = {
   details: { startupId: string; name: string; url: string; desc: string; category: string; placement: "top" | "bottom" };
@@ -48,7 +47,7 @@ export function WhyLeft({ details, noBar, onNoBar, onContinue, onClose }: Props)
           </>
         ) : (
           <>
-            <p><strong>You can join without it</strong><span>No Bar Supporter lists you across the network with nothing on your site. It’s a paid plan: {supporterYearly(SUPPORTER_PRICE_USD)}.</span></p>
+            <p><strong>You can join without it</strong><span>No Bar Supporter lists you across the network with nothing on your site. It’s a paid plan: {supporterPrices()}.</span></p>
             <div className="apw-stack">
               <button type="button" className="nwa-yes" onClick={onNoBar}>See No Bar Supporter</button>
               <button type="button" className="nwa-no" onClick={askOffer}>I’d consider it with an offer</button>
@@ -58,7 +57,7 @@ export function WhyLeft({ details, noBar, onNoBar, onContinue, onClose }: Props)
 
         {view === "offer" && (
           <>
-            <p><strong>Good timing, there’s one on now</strong><span>It’s {XMAS_OFFER.pct}% off until 1 January: {supporterYearly(SUPPORTER_PRICE_USD)}.</span></p>
+            <p><strong>Good timing, there’s one on now</strong><span>It’s {XMAS_OFFER.pct}% off until 1 January: {supporterPrices()}.</span></p>
             <div className="apw-stack">
               <button type="button" className="nwa-yes" onClick={onNoBar}>Take the offer</button>
               <button type="button" className="nwa-no" onClick={() => setView("price")}>Still too much? Name your price</button>
@@ -129,7 +128,7 @@ function NamePrice({ details, onClose }: Pick<Props, "details" | "onClose">) {
   return (
     <form onSubmit={send}>
       <p><strong>What feels fair for a year?</strong><span>No wrong answers. We read every one.</span></p>
-      <label className="apw-price"><span aria-hidden="true">$</span><input type="text" inputMode="numeric" pattern="[1-9][0-9]{0,2}" title="A price from 1 to 999" required maxLength={3} autoComplete="off" aria-label="Your price for a year, in US dollars" placeholder="200" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, "").replace(/^0+/, ""))} /><em>a year</em></label>
+      <label className="apw-price"><span aria-hidden="true">$</span><input type="text" inputMode="numeric" pattern="[1-9][0-9]?|1[0-4][0-9]" title="A price from 1 to 149" required maxLength={3} autoComplete="off" aria-label="Your price for a year, in US dollars" placeholder="60" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, "").replace(/^0+/, ""))} /><em>a year</em></label>
       <input type="email" required autoComplete="email" inputMode="email" aria-label="Your email" placeholder="you@startup.com" value={email} onChange={(e) => setEmail(e.target.value)} />
       <button type="submit" className="nwa-yes" disabled={state === "sending"}>{state === "sending" ? <Loader2 className="animate-spin" aria-label="Sending" /> : "Send my price"}</button>
       {error && <p className="apw-error" role="alert">{error}</p>}

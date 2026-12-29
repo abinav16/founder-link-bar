@@ -27,7 +27,7 @@ export function FreeListingSites({ questions }: Pick<FullPost, "questions">) {
         <div role="row" className="is-ours">
           <span role="cell"><strong><Link to="/apply">StartupBar</Link></strong><small>Ours</small></span>
           <span role="cell" data-label="Good for">Software startups</span>
-          <span role="cell" data-label="Asks for">Our small bar on your site. In return, you’re shown on other startups’ sites.</span>
+          <span role="cell" data-label="Asks for">Our small bar on your site. In return, you’re shown on other startups’ sites. Don’t want the bar? Supporter is $19 a month or $149 a year.</span>
           <span role="cell" data-label="Wait">Most reviewed in 24 to 48 hours</span>
         </div>
         {FREE.map((s) => (

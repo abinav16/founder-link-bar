@@ -1,7 +1,7 @@
-import { SUPPORTER_PRICE_USD } from "./supporter";
+import { SUPPORTER_PRICES_USD } from "./supporter";
 
-/** Lowest first-year charge that counts as paid: $999, or half that with the XMAS26 offer. */
-export const SUPPORTER_MIN_PAID_CENTS = Math.floor((SUPPORTER_PRICE_USD * 100) / 2);
+/** The newsletter spot comes with the yearly plan. Lowest charge that proves it: the year, or half of it with XMAS26. A month is far below. */
+export const SUPPORTER_MIN_PAID_CENTS = Math.floor((SUPPORTER_PRICES_USD.yearly * 100) / 2);
 
 export function isPaidSupporterCharge(payment: { status?: string; currency?: string; total_amount?: number; subscription_id?: string }, subscriptionId: string) {
   return payment.status === "succeeded" && payment.currency === "USD" &&

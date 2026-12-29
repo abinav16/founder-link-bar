@@ -6,7 +6,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 import { FROM, ADMIN_EMAIL, ownerCopy } from "./delivery.ts";
 import { shell } from "./template.ts";
-import { offerPrice, priceOfferEmail } from "./price-offer.ts";
+import { MAX_OFFER_USD, offerPrice, priceOfferEmail } from "./price-offer.ts";
 import { REMINDER_TEMPLATE, applyReminderEmail, cancelReminders, reminderHours } from "./apply-reminder.ts";
 import { codeRemovedEmail, isStartupId, readyEmail, reasonBlock, submittedEmail, supporterLiveEmail } from "./bar-emails.ts";
 
@@ -118,7 +118,7 @@ serve(async (req) => {
       const hours = type === "apply-reminder" ? reminderHours(data?.hours) : null;
       if (type === "apply-reminder" && !hours) return json({ error: "Pick a time first" }, 400);
       const price = type === "price-offer" ? offerPrice(data?.price) : null;
-      if (type === "price-offer" && !price) return json({ error: "Enter a price from $1 to $999" }, 400);
+      if (type === "price-offer" && !price) return json({ error: `Enter a price from $1 to $${MAX_OFFER_USD}` }, 400);
       const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
       const ipHash = ip ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip)))).map((b) => b.toString(16).padStart(2, "0")).join("") : null;
       const since = new Date(Date.now() - 3600_000).toISOString();
@@ -703,11 +703,14 @@ serve(async (req) => {
 
     if (type === "startup-approved" && (startup as any).membership_mode === "supporter") {
       // Supporters show no bar, so they get their benefits instead of a "keep the code" line.
+      // The newsletter spot belongs to the yearly plan, and this row exists only once that is paid.
+      const { data: spot } = await supabase.from("supporter_newsletter_entitlements").select("id").eq("startup_id", data.startupId).limit(1).maybeSingle();
       const live = supporterLiveEmail({
         firstName: founderName === "Founder" ? "there" : founderName,
         name: String(name),
         startupId: data.startupId,
         slug: (startup as any).slug ?? null,
+        yearly: !!spot,
       });
       subject = live.subject;
       html = shell({ heading: live.heading, bodyHtml: live.bodyHtml, topHtml: live.topHtml });

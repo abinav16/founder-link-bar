@@ -189,7 +189,9 @@ export const Route = createFileRoute("/api/public/dodo-webhook")({
         if (data.metadata?.kind === "banner" && data.metadata?.campaign_id) {
           if (isSucceeded) {
             const { markBannerPaid } = await import("@/lib/banner-ads.server");
-            await markBannerPaid(String(data.metadata.campaign_id), undefined, paymentId ?? undefined);
+            const result = await markBannerPaid(String(data.metadata.campaign_id), undefined, paymentId ?? undefined);
+            // Paid, but Dodo could not be read just now: ask it to send this again.
+            if (result === "pending") return new Response("Banner payment not confirmed yet", { status: 502 });
           }
           return new Response("ok", { status: 200 });
         }
@@ -234,7 +236,7 @@ export const Route = createFileRoute("/api/public/dodo-webhook")({
           return new Response("ok", { status: 200 });
         }
 
-        // Supporter memberships: an annual subscription that replaces showing
+        // Supporter memberships: a monthly or yearly subscription that replaces showing
         // the bar. Sets the listing's mode and term on the startup row.
         if (data.metadata?.kind === "supporter") {
           const startupId: string | null = data.metadata?.startup_id ?? null;
@@ -283,7 +285,7 @@ export const Route = createFileRoute("/api/public/dodo-webhook")({
           }
 
           // A subscription can be active before its charge settles. Only a verified
-          // live payment for this exact subscription can mint the one-time bonus.
+          // live yearly payment for this exact subscription can mint the one-time bonus.
           if (type === "payment.succeeded" || type === "payment.completed") {
             const chargeId = typeof data.payment_id === "string" ? data.payment_id : undefined;
             if (!chargeId) return new Response("Missing charge identifier", { status: 502 });
@@ -295,8 +297,8 @@ export const Route = createFileRoute("/api/public/dodo-webhook")({
               const email = owner.user?.email;
               const { shell } = await import("../../../../supabase/functions/send-email/template");
               const { FROM, ownerCopy } = await import("../../../../supabase/functions/send-email/delivery");
-              const html = shell({ heading: "Your complimentary newsletter spot is ready.", bodyHtml: '<p>Your first annual Supporter payment is confirmed. Your membership includes one complimentary Sunday newsletter sponsorship.</p><p>Choose an available Sunday from your StartupBar dashboard after your listing is approved.</p><p><a href="https://startupbar.co/dashboard">Choose your Sunday →</a></p>' });
-              const notification = email ? { message_id: `supporter-newsletter/${startupId}`, idempotency_key: `supporter-newsletter/${startupId}`, to: email, from: FROM, sender_domain: "startupbar.co", subject: "Your complimentary StartupBar newsletter spot is ready", html, text: "Your first annual Supporter payment is confirmed. Choose your complimentary Sunday newsletter spot at https://startupbar.co/dashboard after your listing is approved.", purpose: "transactional", label: "supporter-newsletter", cc: ownerCopy(email).bcc } : null; // grant_supporter_newsletter turns cc into a separate, hidden copy
+              const html = shell({ heading: "Your complimentary newsletter spot is ready.", bodyHtml: '<p>Your yearly Supporter payment is confirmed. Your plan includes one complimentary Sunday newsletter sponsorship.</p><p>Choose an available Sunday from your StartupBar dashboard after your listing is approved.</p><p><a href="https://startupbar.co/dashboard">Choose your Sunday →</a></p>' });
+              const notification = email ? { message_id: `supporter-newsletter/${startupId}`, idempotency_key: `supporter-newsletter/${startupId}`, to: email, from: FROM, sender_domain: "startupbar.co", subject: "Your complimentary StartupBar newsletter spot is ready", html, text: "Your yearly Supporter payment is confirmed. Choose your complimentary Sunday newsletter spot at https://startupbar.co/dashboard after your listing is approved.", purpose: "transactional", label: "supporter-newsletter", cc: ownerCopy(email).bcc } : null; // grant_supporter_newsletter turns cc into a separate, hidden copy
               const { error: grantError } = await supabaseAdmin.rpc("grant_supporter_newsletter", { _startup_id: startupId, _user_id: userId, _subscription_id: paymentId, _payment_id: chargeId, _amount_cents: charge.total_amount ?? 0, _currency: charge.currency ?? "", _notification: notification });
               if (grantError) { console.error("[dodo-webhook] Newsletter entitlement failed", grantError); return new Response("Newsletter benefit update failed", { status: 500 }); }
             }

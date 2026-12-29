@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAX_REMINDER_HOURS, applyReminderEmail, cancelReminders, reminderHours } from "../../supabase/functions/send-email/apply-reminder";
 import { MAX_OFFER_USD, offerPrice, priceOfferEmail } from "../../supabase/functions/send-email/price-offer";
-import { SUPPORTER_PRICE_USD } from "./supporter";
+import { SUPPORTER_PRICES_USD } from "./supporter";
 import { DEFAULT_REMIND_HOURS, REMIND_HOURS, remindLabel, remindWhen } from "./remind-time";
 
 describe("the reminder picker", () => {
@@ -26,9 +26,9 @@ describe("the reminder picker", () => {
 
 describe("naming a price", () => {
   it("takes whole dollars up to the full price", () => {
-    expect(MAX_OFFER_USD).toBe(SUPPORTER_PRICE_USD);
-    expect([1, 200, 999].map(offerPrice)).toEqual([1, 200, 999]);
-    for (const bad of [0, -5, 1000, 9.5, NaN, "200", null]) expect(offerPrice(bad)).toBeNull();
+    expect(MAX_OFFER_USD).toBe(SUPPORTER_PRICES_USD.yearly);
+    expect([1, 60, 149].map(offerPrice)).toEqual([1, 60, 149]);
+    for (const bad of [0, -5, 150, 9.5, NaN, "200", null]) expect(offerPrice(bad)).toBeNull();
   });
   it("tells the owner who, what and how much, safely", () => {
     const mail = priceOfferEmail({ name: "A<b>", site: "https://a.example", email: "sam@example.test", price: 200 });

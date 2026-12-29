@@ -1,7 +1,7 @@
 import { shell } from "./template.ts";
 
 /** A yearly price in whole US dollars. The full price is the most anyone would name. */
-export const MAX_OFFER_USD = 999;
+export const MAX_OFFER_USD = 149;
 export function offerPrice(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_OFFER_USD ? value : null;
 }

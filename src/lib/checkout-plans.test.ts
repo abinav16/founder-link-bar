@@ -13,14 +13,18 @@ describe("checkout plans", () => {
   it("newsletter costs $0.25 per founder", () => {
     expect(newsletterPriceUsd(260)).toBe(65);
   });
-  it("total combines pack and newsletter; supporter is one yearly price", () => {
+  it("total combines pack and newsletter; supporter is one price", () => {
     expect(planTotalUsd({ base: "clicks", clicks: 500, newsletter: true }, 260)).toBe(244);
     expect(planTotalUsd({ base: "free" }, 260)).toBe(0);
-    expect(planTotalUsd({ base: "supporter", newsletter: true }, 260)).toBe(999);
+    expect(planTotalUsd({ base: "supporter", newsletter: true }, 260)).toBe(19);
+    expect(planTotalUsd({ base: "supporter", term: "yearly" }, 260)).toBe(149);
   });
   it("invalid stored plans fall back safely", () => {
     expect(parsePlan(null)).toEqual({ base: "free" });
     expect(parsePlan({ base: "clicks", clicks: 7 }).clicks).toBe(500);
+    expect(parsePlan({ base: "supporter" })).toEqual({ base: "supporter", term: "monthly" });
+    expect(parsePlan({ base: "supporter", term: "yearly" }).term).toBe("yearly");
+    expect(parsePlan({ base: "supporter", term: "weekly" }).term).toBe("monthly");
   });
   it("retired featured subscription plans cannot select a paid product", () => {
     const plan = parsePlan({ base: "featured", slot_index: 8 });
@@ -41,6 +45,6 @@ _d("additional listing fee", () => {
   _i("second startup costs $9.99", () => _e(_pt({ base: "free" }, 0, _lk({ existingCount: 1, hasPrepaid: false, resubmit: false }))).toBe(9.99));
   _i("prepaid credit makes it $0", () => _e(_pt({ base: "free" }, 0, _lk({ existingCount: 2, hasPrepaid: true, resubmit: false }))).toBe(0));
   _i("resubmission is free", () => _e(_pt({ base: "free" }, 0, _lk({ existingCount: 3, hasPrepaid: false, resubmit: true }))).toBe(0));
-  _i("supporter pays the year with no listing fee", () => _e(_pt({ base: "supporter" }, 0, "additional")).toBe(999));
+  _i("supporter pays the month with no listing fee", () => _e(_pt({ base: "supporter" }, 0, "additional")).toBe(19));
   _i("fee adds to clicks", () => _e(_pt({ base: "clicks", clicks: 100 }, 0, "additional")).toBe(58.99));
 });

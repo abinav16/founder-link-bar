@@ -1,9 +1,10 @@
 import { StartupCategorySelect } from "@/components/StartupCategorySelect";
 import { OfferPrice, XmasTag } from "@/components/ClickPrice";
-import { offerUsd, supporterYearly, usd } from "@/lib/checkout-plans";
+import { offerUsd, supporterPrice, usd } from "@/lib/checkout-plans";
 import { getNextSupporterPayment } from "@/lib/supporter-payment.functions";
 import { isStartupCategory } from "@/lib/startup-categories";
-import { SUPPORTER_PRICE_USD } from "@/lib/supporter";
+import { SUPPORTER_EXPECT, SUPPORTER_PRICES_USD, type SupporterPlanTerm } from "@/lib/supporter";
+import { SupporterTermPicker, checkoutProblem, spotsLabel, useSupporterSpots } from "@/components/SupporterTerm";
 import { supporterReturn } from "@/lib/supporter-return";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -89,9 +90,20 @@ function MembershipSection({ startup, onUpdate }: {
   const isSupporter = startup.membership_mode === "supporter";
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [term, setTerm] = useState<SupporterPlanTerm>("monthly");
+  const spots = useSupporterSpots();
   const renewing = isSupporter && !startup.supporter_cancel_at_period_end;
   // The charge can be discounted, so it comes from Dodo. Without an answer only the date shows.
   const { data: next } = useQuery({ queryKey: ["supporter-next-payment", startup.id], queryFn: () => getNextSupporterPayment({ data: { startupId: startup.id } }), enabled: renewing, staleTime: 300_000 });
+  const { data: clicks } = useQuery({
+    queryKey: ["supporter-clicks", startup.id], enabled: isSupporter, staleTime: 300_000,
+    queryFn: async () => {
+      const count = () => supabase.from("clicks").select("id", { count: "exact", head: true }).eq("shown_startup_id", startup.id);
+      const [bar, own] = await Promise.all([count().not("host_startup_id", "is", null), count().is("host_startup_id", null)]);
+      if (bar.error || own.error) throw bar.error ?? own.error;
+      return { bar: bar.count ?? 0, own: own.count ?? 0 };
+    },
+  });
 
   async function goBarFree() {
     if (busy) return;
@@ -101,6 +113,7 @@ function MembershipSection({ startup, onUpdate }: {
     const { data, error } = await supabase.functions.invoke("create-dodo-checkout", {
       body: {
         kind: "supporter",
+        term,
         startup_id: startup.id,
         email: u.user?.email,
         name: u.user?.user_metadata?.full_name,
@@ -108,7 +121,7 @@ function MembershipSection({ startup, onUpdate }: {
       },
     });
     setBusy(false);
-    if (error || !data?.payment_link) { toast.error("Could not start checkout. Please try again."); return; }
+    if (error || !data?.payment_link) { toast.error(await checkoutProblem(error)); return; }
     window.location.href = data.payment_link;
   }
 
@@ -120,15 +133,16 @@ function MembershipSection({ startup, onUpdate }: {
             <h3>Go Bar Free</h3>
             <p>Keep your listing in the network without showing the bar on your site. You get the same top share as our biggest free members, stand out on the network page and the leaderboard, and keep your full dashboard.</p>
           </div>
-          <span className="acx-price"><span><OfferPrice full={SUPPORTER_PRICE_USD} /> / year</span><XmasTag className="shrink-0" /></span>
+          <span className="acx-price"><span><OfferPrice full={SUPPORTER_PRICES_USD[term]} /> / {term === "monthly" ? "month" : "year"}</span><XmasTag className="shrink-0" /></span>
         </div>
+        <SupporterTermPicker value={term} onChange={setTerm} />
         <div className="acx-row">
-          <button type="button" disabled={busy} onClick={goBarFree} className="dbx-solid">
-            {busy ? "Opening checkout…" : `Become a Supporter for ${usd(offerUsd(SUPPORTER_PRICE_USD))}`}
+          <button type="button" disabled={busy || spots === 0} onClick={goBarFree} className="dbx-solid">
+            {busy ? "Opening checkout…" : spots === 0 ? spotsLabel(0) : `Become a Supporter for ${usd(offerUsd(SUPPORTER_PRICES_USD[term]))}`}
           </button>
           <a href="/pricing#supporter" className="dbx-ghost">How it works</a>
         </div>
-        <p className="acx-hint">{supporterYearly(SUPPORTER_PRICE_USD)} including tax. Charged today and starts once your payment is confirmed. Cancel renewal anytime.</p>
+        <p className="acx-hint">{spotsLabel(spots)}. {SUPPORTER_EXPECT} {supporterPrice(term)} including tax. Charged today and starts once your payment is confirmed. Cancel renewal anytime.</p>
       </section>
     );
   }
@@ -159,7 +173,7 @@ function MembershipSection({ startup, onUpdate }: {
     const { error } = await supabase.from("startups").update({ membership_mode: "widget" } as never).eq("id", startup.id);
     setBusy(false);
     if (error) { toast.error(error.message); return; }
-    toast.success("Switched to the free bar", { description: "Install the bar snippet on your site. Your paid year keeps running." });
+    toast.success("Switched to the free bar", { description: "Install the bar snippet on your site. Your paid time keeps running." });
     onUpdate(startup.id, { membership_mode: "widget" });
   }
 
@@ -173,10 +187,11 @@ function MembershipSection({ startup, onUpdate }: {
         {renews && (
           <p className="acx-renews"><strong>{renews}</strong>{cancelling ? "Ends, renewal is off"
             : !next ? "Next payment"
-            : next.thenFull ? <>Next payment, {usd(next.usd)}<br />Then {usd(SUPPORTER_PRICE_USD)} a year</>
-            : `Next payment, ${usd(next.usd)} a year`}</p>
+            : next.thenFull ? <>Next payment, {usd(next.usd)}<br />Then {usd(SUPPORTER_PRICES_USD[next.term])} a {next.term === "monthly" ? "month" : "year"}</>
+            : `Next payment, ${usd(next.usd)} a ${next.term === "monthly" ? "month" : "year"}`}</p>
         )}
       </div>
+      {clicks && <p className="acx-note"><strong>{clicks.bar + clicks.own} {clicks.bar + clicks.own === 1 ? "click" : "clicks"} so far.</strong> {clicks.bar} from the bar on other sites, {clicks.own} from StartupBar’s own pages.</p>}
       <p className="acx-note">
         <strong>{trackingLive ? "Analytics code found." : "Analytics code not found."}</strong>{" "}
         {trackingLive ? "Your visitor map and site stats are live." : "Add it to your site to see your own visitor map and stats."}
@@ -624,7 +639,7 @@ function AccountPage() {
         });
         toast.dismiss(t);
         if ((conf as any)?.activated) {
-          toast.success("You're a Supporter — the bar is off for your site.");
+          toast.success("You're a Supporter. The bar is off for your site.");
           const { data: fresh } = await supabase
             .from("startups").select("id, name, website_url, description, category, status, logo_url, user_id, slug, founder_name, founder_quote, founder_avatar_url, widget_placement, pending_name, pending_description, edit_status, edit_submitted_at, membership_mode, supporter_until, supporter_cancel_at_period_end, tracking_last_seen_at").eq("user_id", u.user.id).order("created_at", { ascending: true });
           if (fresh) setStartups(fresh as Startup[]);

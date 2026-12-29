@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildOrderLines } from "./checkout-order";
-import { CLICK_PACKS, clickOfferActive, packPriceUsd, planTotalUsd, usd, XMAS_OFFER, offerCents, offerUsd, perFounderLabel, supporterYearly } from "./checkout-plans";
+import { CLICK_PACKS, clickOfferActive, packPriceUsd, planTotalUsd, usd, XMAS_OFFER, offerCents, offerUsd, perFounderLabel, supporterPrice, supporterPrices } from "./checkout-plans";
 
 afterEach(() => { vi.useRealTimers(); });
 const at = (d: Date) => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(d); };
@@ -22,7 +22,7 @@ describe("Christmas click offer", () => {
     at(new Date(2026, 11, 20));
     expect(buildOrderLines({ base: "clicks", clicks: 500 }, { needsListing: false, audience: 0 })?.totalCents).toBe(8950);
     expect(planTotalUsd({ base: "clicks", clicks: 100 }, 0)).toBe(24.5);
-    expect(planTotalUsd({ base: "supporter" }, 0)).toBe(499.5);
+    expect(planTotalUsd({ base: "supporter", term: "yearly" }, 0)).toBe(74.5);
   });
   it("formats whole and part dollars", () => {
     expect(usd(49)).toBe("$49");
@@ -40,7 +40,8 @@ describe("Christmas click offer", () => {
     expect(offerCents(4900, feb)).toBe(4900);
     expect(perFounderLabel(dec)).toBe("$0.125");
     expect(perFounderLabel(feb)).toBe("$0.25");
-    expect(supporterYearly(999, dec)).toBe("$499.50 for your first year, then $999/year");
-    expect(supporterYearly(999, feb)).toBe("$999/year");
+    expect(supporterPrice("yearly", dec)).toBe("$74.50 for your first year, then $149/year");
+    expect(supporterPrice("monthly", dec)).toBe("$9.50 for your first month, then $19/month");
+    expect(supporterPrices(feb)).toBe("$19/month or $149/year");
   });
 });

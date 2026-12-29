@@ -41,6 +41,6 @@ Posting the same thing on five networks every day. I tried it, and [very few peo
 Q: What is the best free marketing for a startup?
 A: Things that keep working after you stop. StartupBar, one useful page that answers a real question, and a listing where people compare tools are good places to start.
 Q: How can I advertise my startup for free?
-A: Join StartupBar and your startup is shown in a bar on other founders’ sites. It’s free for your first startup while the bar stays on your site.
+A: Join StartupBar and your startup is shown in a bar on other founders’ sites. It’s free for your first startup while the bar stays on your site. Without the bar, the Supporter plan is $19 a month or $149 a year.
 Q: How many marketing ideas should I try at once?
 A: One quick one and one slow one. Give each a month before you judge it.

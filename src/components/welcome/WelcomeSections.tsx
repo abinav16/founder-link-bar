@@ -93,7 +93,7 @@ export function Extras({ startup }: { startup?: WelcomeStartup }) {
         </Link>
         <Link to="/pricing" className="wl-extra is-supporter">
           <h3>Supporter</h3>
-          <p>Stay in the network without showing the bar on your site. One yearly payment keeps you listed.</p>
+          <p>Stay in the network without showing the bar on your site. A small monthly or yearly payment keeps you listed.</p>
           <span className="wl-more">See pricing <ArrowRight /></span>
         </Link>
         <Link to="/advertise" className="wl-extra is-ads">

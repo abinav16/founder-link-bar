@@ -552,7 +552,7 @@ function NewsletterSection({ viewer, askSignIn }: { viewer: Viewer; askSignIn: A
           <h3>Book it</h3>
           {isLoading || viewer === undefined ? <Loader2 className="h-5 w-5 animate-spin" /> : data.length === 0 ? <NeedsListing what="The newsletter spot" viewer={viewer} askSignIn={askSignIn} /> : (
             <div className="cs-panel">
-              <p>Newsletter spots are booked together with a listing. Supporters get one free from their dashboard.</p>
+              <p>Newsletter spots are booked together with a listing. Supporters who pay yearly get one free from their dashboard.</p>
               <div className="flex flex-wrap gap-2">
                 <Button asChild className="h-11 rounded-full px-5"><Link to="/apply">Book with a new listing <ArrowRight /></Link></Button>
                 <Button asChild variant="outline" className="h-11 rounded-full px-5"><Link to="/dashboard">Open dashboard</Link></Button>

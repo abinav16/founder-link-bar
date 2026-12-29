@@ -1,7 +1,7 @@
 // Pricing rules for the /apply plan picker. Pure and browser-safe.
 import { parseNewsletterDate } from "./newsletter-slots";
 import { isChristmasSeason } from "./season";
-import { SUPPORTER_PRICE_USD } from "./supporter";
+import { SUPPORTER_PRICES_USD, supporterPlanTerm, type SupporterPlanTerm } from "./supporter";
 
 export type ClickPack = { clicks: number; priceUsd: number; popular?: boolean };
 
@@ -18,6 +18,8 @@ export const NEWSLETTER_PRICE_PER_FOUNDER_USD = 0.25;
 export type CheckoutPlan = {
   base: "free" | "clicks" | "supporter";
   clicks?: number;
+  /** Supporter only: how often it is paid. Monthly when missing. */
+  term?: SupporterPlanTerm;
   newsletter?: boolean;
   newsletterDate?: string;
 };
@@ -54,10 +56,14 @@ export function packPriceUsd(pack: ClickPack, d = new Date()): number {
   return offerUsd(pack.priceUsd, d);
 }
 
-/** Supporter price in words: the first year carries the offer, renewals never do. */
-export function supporterYearly(fullYearUsd: number, d = new Date()): string {
-  const first = offerUsd(fullYearUsd, d);
-  return first === fullYearUsd ? `${usd(fullYearUsd)}/year` : `${usd(first)} for your first year, then ${usd(fullYearUsd)}/year`;
+/** Supporter price in words: the first payment carries the offer, renewals never do. */
+export function supporterPrice(term: SupporterPlanTerm, d = new Date()): string {
+  const full = SUPPORTER_PRICES_USD[term], first = offerUsd(full, d), every = term === "monthly" ? "month" : "year";
+  return first === full ? `${usd(full)}/${every}` : `${usd(first)} for your first ${every}, then ${usd(full)}/${every}`;
+}
+/** Both plans in one line. */
+export function supporterPrices(d = new Date()): string {
+  return `${supporterPrice("monthly", d)}${clickOfferActive(d) ? "," : ""} or ${supporterPrice("yearly", d)}`;
 }
 
 /** $49, $24.50 or $1,274: whole dollars stay whole. */
@@ -101,9 +107,9 @@ export function listingFeeUsd(plan: CheckoutPlan, kind: ListingKind): number {
   return plan.base !== "supporter" && kind === "additional" ? ADDITIONAL_LISTING_PRICE_USD : 0;
 }
 
-/** Total due today. Supporter is one yearly price with nothing added to it. */
+/** Total due today. Supporter is one monthly or yearly price with nothing added to it. */
 export function planTotalUsd(plan: CheckoutPlan, recipients: number, kind: ListingKind = "first"): number {
-  if (plan.base === "supporter") return offerUsd(SUPPORTER_PRICE_USD);
+  if (plan.base === "supporter") return offerUsd(SUPPORTER_PRICES_USD[plan.term ?? "monthly"]);
   let t = offerUsd(listingFeeUsd(plan, kind));
   if (plan.base === "clicks") { const p = findPack(plan.clicks); t += p ? packPriceUsd(p) : 0; }
   if (plan.newsletter) t += offerUsd(newsletterPriceUsd(recipients));
@@ -115,5 +121,6 @@ export function parsePlan(v: unknown): CheckoutPlan {
   const o = v as Record<string, unknown>;
   const base = o.base === "clicks" || o.base === "supporter" ? o.base : "free";
   const clicks = base === "clicks" && findPack(Number(o.clicks)) ? Number(o.clicks) : base === "clicks" ? 500 : undefined;
-  return { base, clicks, newsletter: base !== "supporter" && o.newsletter === true, newsletterDate: base !== "supporter" ? parseNewsletterDate(o.newsletterDate) : undefined };
+  if (base === "supporter") return { base, term: supporterPlanTerm(o.term) ?? "monthly" };
+  return { base, clicks, newsletter: o.newsletter === true, newsletterDate: parseNewsletterDate(o.newsletterDate) };
 }

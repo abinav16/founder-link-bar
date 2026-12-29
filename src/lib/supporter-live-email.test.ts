@@ -12,9 +12,10 @@ describe("the Supporter approval email", () => {
     expect(bodyHtml).toContain("completely optional");
   });
 
-  it("promises the weekly email and never mentions a trial", () => {
+  it("promises the Sunday email on the yearly plan only, and never mentions a trial", () => {
     const { bodyHtml } = supporterLiveEmail(base);
-    expect(bodyHtml).toContain("Rankium is featured in our weekly email to founders this week.");
+    expect(bodyHtml).not.toMatch(/Sunday|weekly email/);
+    expect(supporterLiveEmail({ ...base, yearly: true }).bodyHtml).toContain("It comes with your yearly plan");
     expect(bodyHtml).not.toMatch(/free week|trial/i);
   });
 
