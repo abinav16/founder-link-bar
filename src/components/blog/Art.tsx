@@ -1,6 +1,7 @@
 import { Code, MousePointer2, Smartphone, Store, Users, type LucideIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import type { BlogSlug } from "@/lib/blog";
+import { ToolLogo } from "./ToolLogo";
 
 /**
  * One animated poster per article, each with its own scene. Every scene is
@@ -301,8 +302,122 @@ const Clicks = () => (
   </>
 );
 
+/** A prompt goes in on the left, an app builds itself on the right, and people turn up. */
+const LovableBuild = () => (
+  <>
+    <rect x={104} y={68} width={214} height={344} rx={30} fill={INK} />
+    <rect x={126} y={90} width={62} height={62} rx={19} fill="#fff" /><ToolLogo tool="lovable" x={139} y={103} size={36} id="art" />
+    <T x={202} y={129} size={23} fill="#fff">Lovable</T>
+    <rect x={126} y={178} width={170} height={84} rx={20} fill={DIM} />
+    <g className="a-type"><T x={143} y={213} size={18} fill="#fff">Build me an app</T></g><g className="a-type" style={after(0.5)}><T x={143} y={240} size={18} fill="#fff">for invoices</T></g>
+    <g className="a-pop" style={after(2.4)}><rect x={126} y={280} width={170} height={84} rx={20} fill="#fff" /><T x={143} y={315} size={18}>Now find me</T><T x={143} y={342} size={18}>some users</T></g>
+    <rect x={126} y={384} width={62} height={8} rx={4} fill="#4a4d53" /><rect x={196} y={384} width={34} height={8} rx={4} fill="#4a4d53" />
+    <rect x={338} y={68} width={358} height={344} rx={30} fill="#fff" />
+    <circle cx={364} cy={92} r={5} fill="#cfd5db" /><circle cx={381} cy={92} r={5} fill="#cfd5db" /><circle cx={398} cy={92} r={5} fill="#cfd5db" /><rect x={428} y={80} width={178} height={24} rx={12} fill="#eef1f4" /><T x={517} y={97} size={13} mid fill={GREY}>invoices.app</T>
+    <g className="a-found"><rect x={338} y={116} width={358} height={42} fill={INK} /><Pill x={350} y={123} light /><T x={470} y={143} size={16} fill="#fff">Your startup</T><rect x={612} y={124} width={70} height={26} rx={13} fill="#fff" /><T x={647} y={142} size={12.5} mid>Try free</T></g>
+    <g className="a-rain" style={after(0.9)}><rect x={360} y={176} width={314} height={92} rx={20} fill="url(#lovable-hero)" /><T x={382} y={217} size={25} fill="#fff">Get paid on time</T><rect x={382} y={233} width={84} height={18} rx={9} fill="#fff" /></g>
+    {[0, 1, 2].map((i) => <g key={i} className="a-rain" style={after(1.2 + i * 0.2)}><rect x={360 + i * 108} y={280} width={98} height={56} rx={15} fill="#eef1f4" /><rect x={374 + i * 108} y={296} width={[46, 58, 38][i]} height={9} rx={4.5} fill="#b9c0c8" /><rect x={374 + i * 108} y={313} width={30} height={7} rx={3.5} fill="#d3d8de" /></g>)}
+    {Array.from({ length: 9 }, (_, i) => <g key={i} className="a-pop" style={after(3.1 + i * 0.14)}><Person x={378 + i * 35} y={363} s={1.05} fill={i % 3 === 1 ? GREY : INK} /></g>)}
+    <defs><linearGradient id="lovable-hero" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#FE7B02" /><stop offset=".35" stopColor="#FE4F6A" /><stop offset=".65" stopColor="#DD67EE" /><stop offset="1" stopColor="#4B73FF" /></linearGradient></defs>
+  </>
+);
+
+/** One bolt strikes, and a dark street of websites lights up with your app. */
+const BoltStorm = () => {
+  const sites = [[104, 300, 88], [204, 268, 92], [308, 292, 88], [408, 256, 92], [512, 286, 88], [612, 270, 84]] as const;
+  return (
+    <>
+      {Array.from({ length: 22 }, (_, i) => <path key={i} className="a-drizzle" style={after(-i * 0.37)} d={`M${112 + i * 27} ${80 + (i * 53) % 120}l-9 30`} stroke="#34373c" strokeWidth={2.5} strokeLinecap="round" />)}
+      <g className="a-thunder"><circle cx={400} cy={118} r={96} fill="#fff" opacity={0.1} /><circle cx={400} cy={118} r={72} fill="#fff" opacity={0.12} /></g>
+      <rect x={348} y={66} width={104} height={104} rx={31} fill="#fff" /><ToolLogo tool="bolt" x={362} y={80} size={76} color={INK} />
+      {sites.map(([x, y, w], i) => {
+        const cx = x + w / 2, sx = 366 + i * 13.6, my = 170 + (y - 170) * 0.5;
+        return (
+          <g key={x}>
+            <path className="a-draw" style={after(0.4 + i * 0.28)} pathLength={1} d={`M${sx} 174L${(sx + (cx - sx) * 0.62).toFixed(1)} ${my - 9}L${(sx + (cx - sx) * 0.44).toFixed(1)} ${my + 7}L${cx} ${y - 8}`} fill="none" stroke="#fff" strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />
+            <path d={`M${x} 720V${y + 16}a16 16 0 0 1 16-16h${w - 32}a16 16 0 0 1 16 16V720Z`} fill="#1d1f22" />
+            <g className="a-light" style={after(0.7 + i * 0.28)}>
+              <path d={`M${x} 720V${y + 16}a16 16 0 0 1 16-16h${w - 32}a16 16 0 0 1 16 16V720Z`} fill="#fff" />
+              <rect x={x + 7} y={y + 9} width={w - 14} height={24} rx={12} fill={INK} /><T x={cx} y={y + 25.5} size={12.5} mid fill="#fff">Your app</T>
+              <rect x={x + 12} y={y + 48} width={w - 40} height={9} rx={4.5} fill="#aab1b9" /><rect x={x + 12} y={y + 64} width={w - 56} height={7} rx={3.5} fill="#d6dbe0" />
+              <rect x={x + 12} y={y + 84} width={(w - 32) / 2} height={200} rx={9} fill={LINE} /><rect x={x + 20 + (w - 32) / 2} y={y + 84} width={(w - 32) / 2} height={200} rx={9} fill={LINE} />
+            </g>
+          </g>
+        );
+      })}
+    </>
+  );
+};
+
+/** Cursor becomes Grok Build, and the agent adds one line. */
+const EditorLine = () => {
+  const code: [number, number, number, string][] = [[1, 0, 118, "#8d929a"], [2, 18, 64, "#8d929a"], [3, 36, 150, "#5b6068"], [5, 36, 96, "#5b6068"], [6, 18, 72, "#8d929a"], [7, 18, 128, "#5b6068"], [8, 36, 84, "#5b6068"]];
+  return (
+    <>
+      <rect x={104} y={68} width={592} height={344} rx={30} fill={INK} />
+      <path d="M104 98a30 30 0 0 1 30-30h532a30 30 0 0 1 30 30v54H104Z" fill="#1d1f22" />
+      <rect x={122} y={82} width={166} height={56} rx={17} fill="#fff" /><ToolLogo tool="cursor" x={138} y={95} size={30} color={INK} /><T x={181} y={118} size={23}>Cursor</T>
+      <g className="a-arrive"><path d="M306 110h34m-11-11 11 11-11 11" fill="none" stroke="#8d929a" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" /><rect x={358} y={82} width={206} height={56} rx={17} fill="#fff" /><ToolLogo tool="grok" x={374} y={95} size={30} color={INK} /><T x={417} y={118} size={23}>Grok Build</T></g>
+      {code.map(([n, dx, w, c]) => <g key={n}><T x={138} y={156 + n * 29} size={14} weight={500} end fill="#565b62">{n}</T><rect className="a-slide" style={after(n * 0.12)} x={160 + dx} y={146 + n * 29} width={w} height={10} rx={5} fill={c} /></g>)}
+      <g className="a-light" style={after(1.7)}><rect x={114} y={252} width={332} height={38} rx={12} fill="#fff" /><T x={138} y={277} size={16} end>+</T></g>
+      <g className="a-type" style={after(1.8)}><T x={160} y={276.5} size={16}>{"<script src=\"startupbar.co\">"}</T></g>
+      <rect x={466} y={170} width={212} height={224} rx={22} fill="#1d1f22" /><T x={486} y={204} size={18} fill="#fff">Agent</T>
+      {["Read the layout", "Added one line", "Checked the page"].map((t, i) => <g key={t} className="a-slide" style={after(1.2 + i * 0.7)}><circle cx={499} cy={234 + i * 32} r={10} fill="#fff" /><path d={`M${494.5} ${234.5 + i * 32}l3 3 6-6.5`} fill="none" stroke={INK} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" /><T x={518} y={239.5 + i * 32} size={15.5} weight={560} fill="#d6dbe0">{t}</T></g>)}
+      <g className="a-found"><rect x={484} y={330} width={176} height={46} rx={14} fill="#fff" /><rect x={484} y={330} width={176} height={22} rx={11} fill={INK} stroke="#fff" strokeWidth={1.5} /><T x={572} y={345.5} size={12.5} mid fill="#fff">Your startup</T><rect x={496} y={360} width={72} height={8} rx={4} fill="#cfd5db" /></g>
+    </>
+  );
+};
+
+/** Claude deals out pages; the last one gets an address of its own. */
+const ClaudePages = () => (
+  <>
+    {Array.from({ length: 24 }, (_, i) => { const a = (i * 15 * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return <path key={i} className="a-ray" style={after(-(i % 6) * 0.5)} d={`M${(232 + 112 * c).toFixed(1)} ${(240 + 112 * s).toFixed(1)}L${(232 + 134 * c).toFixed(1)} ${(240 + 134 * s).toFixed(1)}`} stroke="#c3c8cf" strokeWidth={5} strokeLinecap="round" />; })}
+    <circle cx={232} cy={240} r={92} fill="#fff" /><g className="a-spin"><ToolLogo tool="claude" x={170} y={178} size={124} /></g>
+    {[-21, -14, -7].map((r, i) => (
+      <g key={r} className="a-fan" style={{ ...after(0.4 + i * 0.25), "--r": `${r}deg` } as CSSProperties}>
+        <rect x={446} y={84} width={206} height={300} rx={24} fill={["#cfd6dd", "#dfe4e9", "#f1f4f6"][i]} stroke="#fff" strokeWidth={3} /><rect x={464} y={102} width={98} height={18} rx={9} fill="#fff" opacity={0.75} />
+      </g>
+    ))}
+    <g className="a-fan" style={{ ...after(1.2), "--r": "0deg" } as CSSProperties}>
+      <rect x={446} y={84} width={206} height={312} rx={24} fill="#fff" stroke="#e4e7eb" strokeWidth={2} />
+      <rect x={462} y={98} width={174} height={34} rx={17} fill="#eef1f4" />
+    </g>
+    <g className="a-old"><T x={549} y={121} size={16.5} mid fill={GREY}>claude.ai</T></g>
+    <g className="a-found"><T x={549} y={121} size={16.5} mid>yourapp.com</T><rect x={447} y={144} width={204} height={40} fill={INK} /><Pill x={456} y={150} light /><T x={572} y={169.5} size={13.5} fill="#fff">A startup</T></g>
+    <g className="a-light" style={after(1.6)}><T x={466} y={226} size={25}>Hello</T><T x={466} y={254} size={25}>world</T><rect x={466} y={276} width={150} height={9} rx={4.5} fill="#cfd5db" /><rect x={466} y={294} width={112} height={9} rx={4.5} fill={LINE} /><rect x={466} y={322} width={76} height={54} rx={13} fill={LINE} /><rect x={556} y={322} width={76} height={54} rx={13} fill={LINE} /></g>
+  </>
+);
+
+/** Astra means stars: separate startups join up into one constellation. */
+const Constellation = () => {
+  const stars: [number, number, string, boolean?][] = [[160, 128, "Notes"], [286, 100, "Recipes"], [566, 96, "Studio"], [652, 188, "Budget"], [628, 344, "Your startup", true], [424, 376, "Travel"], [214, 352, "Fitness"], [132, 246, "Music"]];
+  return (
+    <>
+      {Array.from({ length: 46 }, (_, i) => <circle key={i} className="a-twinkle" style={after(-(i * 0.61) % 5)} cx={84 + (i * 173) % 636} cy={52 + (i * 97) % 380} r={1.2 + (i % 3) * 0.7} fill="#fff" />)}
+      <path className="a-shoot" d="M104 74l64 26" stroke="#fff" strokeWidth={3} strokeLinecap="round" />
+      {stars.map(([x, y], i) => { const [nx, ny] = stars[(i + 1) % stars.length]; return <path key={i} className="a-draw" style={after(0.5 + i * 0.22)} pathLength={1} d={`M${x} ${y}L${nx} ${ny}`} stroke="#6b7078" strokeWidth={2.5} />; })}
+      {stars.filter((_, i) => i % 2 === 0).map(([x, y], i) => <path key={x} className="a-draw" style={after(2.1 + i * 0.2)} pathLength={1} d={`M400 240L${x} ${y}`} stroke="#6b7078" strokeWidth={2.5} />)}
+      {stars.map(([x, y, name, you], i) => {
+        const s = you ? 30 : 17;
+        return (
+          <g key={name}>
+            <path className="a-pop" style={after(0.3 + i * 0.22)} d={`M${x} ${y - s}q${s * 0.16} ${s * 0.84} ${s} ${s}q-${s * 0.84} ${s * 0.16} -${s} ${s}q-${s * 0.16} -${s * 0.84} -${s} -${s}q${s * 0.84} -${s * 0.16} ${s} -${s}Z`} fill="#fff" />
+            {you ? <g className="a-found"><rect x={x - 72} y={y + 32} width={144} height={36} rx={18} fill="#fff" /><T x={x} y={y + 56} size={18} mid>{name}</T></g> : <T x={x} y={y + 38} size={15} weight={560} mid fill="#9aa0a8">{name}</T>}
+          </g>
+        );
+      })}
+      <circle className="a-ring" cx={400} cy={240} r={62} fill="none" stroke="#fff" strokeWidth={2.5} /><circle cx={400} cy={240} r={62} fill="#fff" /><ToolLogo tool="chatgpt" x={361} y={201} size={78} color={INK} />
+    </>
+  );
+};
+
 /** ground: the colour and pattern behind the scene. move: what puts the drawing in the exact middle. */
 const POSTERS: Record<BlogSlug, { ground: string; move?: string; art: () => ReactNode }> = {
+  "get-users-for-your-lovable-app": { ground: "is-mist", art: LovableBuild },
+  "get-users-for-your-bolt-app": { ground: "is-dark", art: BoltStorm },
+  "get-users-for-your-cursor-app": { ground: "is-steel is-dots", art: EditorLine },
+  "get-users-for-your-claude-app": { ground: "is-steel", art: ClaudePages },
+  "get-users-for-your-chatgpt-app": { ground: "is-dark is-glow", art: Constellation },
   "free-startup-listing-sites": { ground: "is-mist", art: Stamps },
   "get-website-traffic-without-social-media": { ground: "is-dark", art: SinkingPosts },
   "product-hunt-alternatives": { ground: "is-dark is-glow", move: "0 11", art: Calendar },

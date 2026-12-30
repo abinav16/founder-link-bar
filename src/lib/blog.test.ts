@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BLOG_POSTS, BLOG_TOPICS, findPost, nextPosts, postDate, postJsonLd, type FullPost } from "./blog";
+import { isTool } from "@/components/blog/ToolLogo";
 import { inline, parseArticle } from "./blog-text";
 import { renderSitemap } from "./sitemap";
 
@@ -36,6 +37,7 @@ describe("blog", () => {
       expect(new Set(ids).size, p.slug).toBe(ids.length);
       expect(ids).toContain("startupbar");
       for (const b of blocks) if (b.kind === "table") for (const r of b.rows) expect(r.cells, `${p.slug}: ${r.cells[0]}`).toHaveLength(b.head.length);
+      for (const b of blocks) if (b.kind === "prompt") { expect(isTool(b.tool), p.slug).toBe(true); expect(b.text.length).toBeGreaterThan(40); }
       // Marks left in the text mean the reader would see raw ** or [ ].
       for (const b of blocks) if (b.kind === "p") for (const part of inline(b.text)) expect(part.text, p.slug).not.toMatch(/\*\*|\]\(|^[|#>]/);
     }

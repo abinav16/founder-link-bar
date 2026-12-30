@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { inline, type Block } from "@/lib/blog-text";
-import { HowStartupBarHelps, Out, Questions, ShortAnswer } from "./parts";
+import { HowStartupBarHelps, Out, Prompt, Questions, ShortAnswer } from "./parts";
 
 const Inline = ({ text }: { text: string }) => (
   <>
@@ -23,6 +23,7 @@ function TextBlock({ block: b }: { block: Block }) {
     case "ul": return <ul>{b.items.map((t) => <li key={t}><Inline text={t} /></li>)}</ul>;
     case "ol": return <ol>{b.items.map((t) => <li key={t}><Inline text={t} /></li>)}</ol>;
     case "how": return <HowStartupBarHelps />;
+    case "prompt": return <Prompt tool={b.tool} text={b.text} />;
     case "questions": return <Questions items={b.items} />;
     case "bars": {
       const most = Math.max(...b.bars.map((x) => x.value));

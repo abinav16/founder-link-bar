@@ -1,9 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, Copy } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { isAppOnly } from "@/lib/app-links";
 import { startApplicationFor } from "@/lib/apply-draft";
 import { NETWORK_FACTS } from "@/lib/blog";
+import { isTool, TOOL_NAMES, ToolLogo } from "./ToolLogo";
 
 /** A link to another website. */
 export const Out = ({ href, children }: { href: string; children: ReactNode }) => (
@@ -28,6 +29,20 @@ export const HowStartupBarHelps = () => (
     <Link to="/apply" className="blog-btn">Put my startup in the bar <ArrowRight aria-hidden="true" /></Link>
   </div>
 );
+
+/** Words to paste into an AI builder, under its own logo. */
+export function Prompt({ tool, text }: { tool: string; text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => { void navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }); };
+  if (!isTool(tool)) return null;
+  return (
+    <figure className="blog-prompt">
+      <figcaption><span><ToolLogo tool={tool} size={24} id="prompt" /></span>Paste this into {TOOL_NAMES[tool]}</figcaption>
+      <p>{text}</p>
+      <button type="button" onClick={copy}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}<span aria-live="polite">{copied ? "Copied" : "Copy"}</span></button>
+    </figure>
+  );
+}
 
 /** Real questions and short answers. The same list goes to Google with the article. */
 export const Questions = ({ items }: { items: readonly (readonly [q: string, a: string])[] }) => (

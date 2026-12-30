@@ -17,7 +17,7 @@ export type BlogPost = {
 export type FullPost = Required<BlogPost>;
 
 /** The order topics are shown in on the blog page. */
-export const BLOG_TOPICS = ["Listing and launch", "Getting traffic", "Free marketing", "First users", "Our numbers"] as const;
+export const BLOG_TOPICS = ["Built with AI", "Listing and launch", "Getting traffic", "Free marketing", "First users", "Our numbers"] as const;
 
 /** Our own network, counted on `when`. Rounded down so they stay true as it moves. */
 export const NETWORK_FACTS = {
@@ -84,6 +84,11 @@ export const BLOG_POSTS = [
   { slug: "get-first-users-for-your-app", title: "How to get the first users for your app", description: "How to find first users for a phone app: test versions, a clear store page, and a simple website that other startups’ sites can show.", topic: "First users", minutes: 3, published: "2026-12-29" },
   { slug: "first-customers-for-saas", title: "How to get the first customers for your SaaS", description: "How to go from people who try it to people who pay: set them up by hand, charge early, and get seen by founders who buy software.", topic: "First users", minutes: 3, published: "2026-12-29" },
   { slug: "first-100-users", title: "How to get your first 100 users", description: "Your first 100 users come in three groups, and each needs something different. What to do at 10, at 50 and at 100.", topic: "First users", minutes: 3, published: "2026-12-29" },
+  { slug: "get-users-for-your-lovable-app", title: "I built my app with Lovable. How do I get users?", description: "Your Lovable app is live and nobody came. The free SEO scan most people miss, when to get a domain, and how to be seen while you wait for Google.", topic: "Built with AI", minutes: 4, published: "2026-12-30" },
+  { slug: "get-users-for-your-bolt-app", title: "How to get users for your Bolt app", description: "Bring people to a Bolt.new app: the free plan’s traffic limit, fixing how your link looks, and getting shown on other startups’ sites.", topic: "Built with AI", minutes: 4, published: "2026-12-30" },
+  { slug: "get-users-for-your-cursor-app", title: "You built it in Cursor. Now get your first users", description: "What a Cursor (now Grok Build) app is often missing before launch, a prompt that tests your sign up, and one line that brings visitors.", topic: "Built with AI", minutes: 4, published: "2026-12-30" },
+  { slug: "get-users-for-your-claude-app", title: "Built with Claude? How to turn it into a site people visit", description: "Why a claude.ai page isn’t a home for your startup, how to use Opus 5.6 as a tough critic, and how to run StartupBar from inside Claude.", topic: "Built with AI", minutes: 3, published: "2026-12-30" },
+  { slug: "get-users-for-your-chatgpt-app", title: "How to get visitors to a site you built with ChatGPT", description: "New ChatGPT sites are private by default. How to open yours, what to ask GPT-6.3 Astra for, the hosting dates to know, and how to be seen.", topic: "Built with AI", minutes: 4, published: "2026-12-30" },
 ] as const satisfies readonly BlogPost[];
 
 export type BlogSlug = (typeof BLOG_POSTS)[number]["slug"];

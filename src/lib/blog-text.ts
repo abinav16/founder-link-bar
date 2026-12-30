@@ -4,6 +4,7 @@
  *   > the short answer            ~ a small note
  *   ## id | Heading               | table | rows |   ("|*" marks our own row)
  *   [[how]]  the StartupBar box   [[bars 6=Typical | 16=Top tenth]]  a bar chart
+ *   [[prompt lovable | text]]  something to paste into that tool, with a copy button
  *   Q: / A:  common questions, also given to Google
  */
 export type Block =
@@ -13,6 +14,7 @@ export type Block =
   | { kind: "table"; head: string[]; rows: { ours: boolean; cells: string[] }[] }
   | { kind: "bars"; bars: { value: number; label: string }[] }
   | { kind: "how" }
+  | { kind: "prompt"; tool: string; text: string }
   | { kind: "questions"; items: [q: string, a: string][] };
 
 const cells = (line: string) => line.replace(/^\|\*?/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim());
@@ -29,6 +31,10 @@ function parseBlock(raw: string): Block {
   if (first.startsWith("> ")) return { kind: "short", text: text.slice(2) };
   if (first.startsWith("~ ")) return { kind: "note", text: text.slice(2) };
   if (first === "[[how]]") return { kind: "how" };
+  if (first.startsWith("[[prompt ")) {
+    const [tool, ...words] = text.slice(9, -2).split("|");
+    return { kind: "prompt", tool: tool.trim(), text: words.join("|").trim() };
+  }
   if (first.startsWith("[[bars ")) {
     return { kind: "bars", bars: text.slice(7, -2).split("|").map((b) => { const [value, ...label] = b.split("="); return { value: Number(value), label: label.join("=").trim() }; }) };
   }

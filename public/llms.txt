@@ -59,6 +59,14 @@ StartupBid ([startupbar.co/startupbid](/startupbid)) is a standalone pay-to-rank
 
 Free guides for founders, written by the founder of StartupBar. All of them are at [startupbar.co/blog](https://startupbar.co/blog).
 
+### Built with AI
+
+- [I built my app with Lovable. How do I get users?](https://startupbar.co/blog/get-users-for-your-lovable-app): Your Lovable app is live and nobody came. The free SEO scan most people miss, when to get a domain, and how to be seen while you wait for Google.
+- [How to get users for your Bolt app](https://startupbar.co/blog/get-users-for-your-bolt-app): Bring people to a Bolt.new app: the free plan’s traffic limit, fixing how your link looks, and getting shown on other startups’ sites.
+- [You built it in Cursor. Now get your first users](https://startupbar.co/blog/get-users-for-your-cursor-app): What a Cursor (now Grok Build) app is often missing before launch, a prompt that tests your sign up, and one line that brings visitors.
+- [Built with Claude? How to turn it into a site people visit](https://startupbar.co/blog/get-users-for-your-claude-app): Why a claude.ai page isn’t a home for your startup, how to use Opus 5.6 as a tough critic, and how to run StartupBar from inside Claude.
+- [How to get visitors to a site you built with ChatGPT](https://startupbar.co/blog/get-users-for-your-chatgpt-app): New ChatGPT sites are private by default. How to open yours, what to ask GPT-6.3 Astra for, the hosting dates to know, and how to be seen.
+
 ### Listing and launch
 
 - [Free startup listing sites in 2026, checked one by one](https://startupbar.co/blog/free-startup-listing-sites): Which startup listing sites are still free in 2026, how long each one takes, and how StartupBar keeps you visible after launch day.
