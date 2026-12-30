@@ -1,3 +1,4 @@
+import { jsonLd } from "@/lib/json-ld";
 import { Button } from "@/components/ui/button";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { ArrowRight, Check, Clock, Crown, DollarSign, Layers, Receipt, Rocket, ShieldCheck, Sparkles } from "lucide-react";
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/pricing")({
     scripts: [
       {
         type: "application/ld+json",
-        children: JSON.stringify({
+        children: jsonLd({
           "@context": "https://schema.org",
           // A service, not a shop product: Google asks shop products for photos, shipping and returns.
           "@type": "Service",

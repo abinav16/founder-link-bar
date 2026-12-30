@@ -1,3 +1,4 @@
+import { jsonLd } from "@/lib/json-ld";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowRight, Check, Copy, PlugZap, ShieldCheck, Terminal, ChartNoAxesCombined, FilePenLine, BookOpen, LockKeyhole } from "lucide-react";
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/docs/mcp")({
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
   ], links: [{ rel: "canonical", href: "https://startupbar.co/docs/mcp" }], scripts: [{
     type: "application/ld+json",
-    children: JSON.stringify({
+    children: jsonLd({
       "@context": "https://schema.org",
       "@graph": [{
         "@type": "TechArticle",

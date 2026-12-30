@@ -18,7 +18,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { trackPageView } from "@/lib/analytics";
+import { GOOGLE_ANALYTICS_SNIPPET, trackPageView } from "@/lib/analytics";
 import { trackSiteVisit } from "@/lib/site-visit";
 import { BackToTop } from "@/components/BackToTop";
 import { NewsAsk } from "@/components/email/NewsAsk";
@@ -107,20 +107,7 @@ function RootShell({ children }: { children: ReactNode }) {
           }}
         />
         <HeadContent />
-        <script
-          async
-          src="https://www.googletagmanager.com/gtag/js?id=G-EKLMW549YK"
-        />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-EKLMW549YK', { send_page_view: false });
-            `,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: GOOGLE_ANALYTICS_SNIPPET }} />
         {/* Widget loader is injected client-side from RootComponent's useEffect
             so it runs after React hydration — otherwise its DOM mutations
             (shifting fixed/sticky elements) race hydration and force a

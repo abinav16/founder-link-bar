@@ -1,3 +1,4 @@
+import { jsonLd } from "@/lib/json-ld";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useState, type ComponentType } from "react";
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/blog/$slug")({
         { name: "twitter:description", content: post.description },
       ],
       links: [{ rel: "canonical", href: url }],
-      scripts: [{ type: "application/ld+json", children: JSON.stringify(postJsonLd(post)) }],
+      scripts: [{ type: "application/ld+json", children: jsonLd(postJsonLd(post)) }],
     };
   },
   component: ArticlePage,

@@ -1,3 +1,4 @@
+import { jsonLd } from "@/lib/json-ld";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { isChristmasSeason } from "@/components/ChristmasTouch";
 import { useEffect, useState } from "react";
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/")({
     ],
     scripts: [{
       type: "application/ld+json",
-      children: JSON.stringify({
+      children: jsonLd({
         "@context": "https://schema.org",
         "@graph": [
           {

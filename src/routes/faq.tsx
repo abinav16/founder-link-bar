@@ -1,3 +1,4 @@
+import { jsonLd } from "@/lib/json-ld";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SUPPORTER_EXPECT } from "@/lib/supporter";
 import { supporterPricesNoted } from "@/lib/checkout-plans";
@@ -367,7 +368,7 @@ export const Route = createFileRoute("/faq")({
     scripts: [
       {
         type: "application/ld+json",
-        children: JSON.stringify({
+        children: jsonLd({
           "@context": "https://schema.org",
           "@type": "FAQPage",
           mainEntity: FAQS.map((f) => ({
