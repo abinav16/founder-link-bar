@@ -36,7 +36,7 @@ import {
 
 const TITLE = "StartupBid — Pay-to-rank leaderboard for startups | StartupBar";
 const DESCRIPTION =
-  "Bid to rank your startup on StartupBid. Bids are cumulative, the board is live, and anyone can join — no account required. Every click is tracked and shown publicly.";
+  "Bid from $5 to rank your startup or X handle on a live public board. Your bids add up, you don’t need an account, and every click is shown.";
 
 export const Route = createFileRoute("/startupbid")({
   validateSearch: (search: Record<string, unknown>): { bid?: string; payment_id?: string } => ({

@@ -13,10 +13,10 @@ import { ClickPrice, OfferPrice, XmasTag } from "@/components/ClickPrice";
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Pricing | StartupBar" },
-      { name: "description", content: "StartupBar pricing: first startup listing free forever, extra listings $9.99 one-time, and Guaranteed Clicks packs from $49 one-time. Supporter: $19/month or $149/year. Payments processed by Dodo Payments." },
-      { property: "og:title", content: "Pricing | StartupBar" },
-      { property: "og:description", content: "First listing free. Extra listings $9.99 one-time. Guaranteed Clicks from $49 one-time. Supporter: $19/month or $149/year, cancel renewal anytime." },
+      { title: "Pricing: free to join, pay only to grow faster — StartupBar" },
+      { name: "description", content: "Your first startup is free. Extra listings are $9.99 once. Prefer not to show the bar? Supporter is $19 a month or $149 a year." },
+      { property: "og:title", content: "Pricing: free to join, pay only to grow faster — StartupBar" },
+      { property: "og:description", content: "Your first startup is free. Extra listings are $9.99 once. Supporter is $19 a month or $149 a year." },
       { property: "og:url", content: "https://startupbar.co/pricing" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

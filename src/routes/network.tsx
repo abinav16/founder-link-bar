@@ -70,10 +70,10 @@ export const Route = createFileRoute("/network")({
     meta: [
       { name: "twitter:card", content: "summary" },
       { property: "og:type", content: "website" },
-      { title: "Network — StartupBar" },
-      { name: "description", content: "Explore the founder startups currently exchanging traffic on the StartupBar network." },
-      { property: "og:title", content: "Network — StartupBar" },
-      { property: "og:description", content: "Explore founder startups exchanging traffic on StartupBar." },
+      { title: "Discover new startups from real founders — StartupBar" },
+      { name: "description", content: "Browse new startups, apps and tools made by founders on StartupBar. Search by name or category and see which ones are getting visitors today." },
+      { property: "og:title", content: "Discover new startups from real founders — StartupBar" },
+      { property: "og:description", content: "Browse new startups, apps and tools made by founders on StartupBar." },
       { property: "og:url", content: "https://startupbar.co/network" },
     ],
     links: [{ rel: "canonical", href: "https://startupbar.co/network" }],
@@ -533,6 +533,7 @@ function NetworkDashboardPage() {
   return (
     <DashboardLayout fullWidth>
       <div className="network-page space-y-10 px-4 py-6 sm:px-6 sm:py-8 xl:px-10">
+        <h1 className="sr-only">Discover new startups from real founders</h1>
         {data.recentStartups.length > 0 && (
           <div className="mx-auto max-w-6xl">
             <ClientOnly fallback={<div className="city-loading" />}><Suspense fallback={<div className="city-loading" />}><StartupCity startups={data.recentStartups} stats={data.stats} /></Suspense></ClientOnly>

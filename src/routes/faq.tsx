@@ -347,17 +347,17 @@ const FAQS: Faq[] = [
 export const Route = createFileRoute("/faq")({
   head: () => ({
     meta: [
-      { title: "FAQ — StartupBar" },
+      { title: "How StartupBar works: your questions answered" },
       {
         name: "description",
         content:
-          "Answers about installing the StartupBar widget, joining the network, eligibility rules, payments and refunds, and how impressions are delivered.",
+          "How to add the StartupBar bar to your site, who can join, how your startup is shown on other sites, and how payments and refunds work.",
       },
-      { property: "og:title", content: "FAQ — StartupBar" },
+      { property: "og:title", content: "How StartupBar works: your questions answered" },
       {
         property: "og:description",
         content:
-          "Widget install help, membership and eligibility rules, billing, and how impressions are delivered across the StartupBar network.",
+          "Adding the bar, who can join, how your startup is shown, and how payments and refunds work.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://startupbar.co/faq" },
