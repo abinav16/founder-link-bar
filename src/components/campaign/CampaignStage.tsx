@@ -145,7 +145,7 @@ export function GoldStage({ startup }: { startup?: StageStartup }) {
             <div className="cs-row cs-row-gold">
               {startup ? <StartupFavicon url={startup.website_url} name={startup.name} logoUrl={startup.logo_url} size={32} className="cs-row-logo" /> : <i className="cs-capsule" />}
               <div><strong>{startup?.name ?? "Your startup"}</strong><small>{startup?.description || "Your one line description"}</small></div>
-              <span className="cs-gold-tag">shown first</span>
+              <span className="cs-gold-tag">highlighted</span>
             </div>
             {[0, 1, 2, 3].map((i) => <NeighbourRow key={i} s={rows[i]} />)}
           </div>

@@ -172,9 +172,9 @@ export function PlanOptions({ plan, onChange, startupName, onFocusPreview, listi
               })}
             </div>
             <ul className="mt-4 space-y-2">
-              <Bullet>Priority in the bar across member sites, plus Gold highlights on Network and Leaderboard.</Bullet>
+              <Bullet>Gold highlights on your Network and Leaderboard listings.</Bullet>
               <Bullet>Only real, bot-filtered clicks count toward your total.</Bullet>
-              <Bullet><span className="font-medium text-foreground">Our promise:</span> you stay featured until all {pack.clicks.toLocaleString()} clicks arrive.</Bullet>
+              <Bullet><span className="font-medium text-foreground">Our promise:</span> you stay gold until all {pack.clicks.toLocaleString()} clicks arrive.</Bullet>
             </ul>
           </PlanCard>
 

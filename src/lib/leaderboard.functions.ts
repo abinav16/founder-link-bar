@@ -1,3 +1,4 @@
+import { getBoostedIds } from "@/lib/boosted";
 import { isApp } from "@/lib/app-links";
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
@@ -69,11 +70,12 @@ export const getLeaderboard = createServerFn({ method: "GET" }).handler(async ()
     return parts.flatMap((p) => (p.data ?? []) as any[]);
   };
 
-  const [totalsRes, daily, hourly, monthly] = await Promise.all([
+  const [totalsRes, daily, hourly, monthly, boosted] = await Promise.all([
     supabase.rpc("public_startup_totals" as any, { _ids: ids }),
     rpcChunked("public_startup_daily_v2", 7),
     rpcChunked("public_startup_hourly", 24),
     rpcChunked("public_startup_monthly", 12),
+    getBoostedIds(supabase),
   ]);
 
 
@@ -148,7 +150,7 @@ export const getLeaderboard = createServerFn({ method: "GET" }).handler(async ()
     const t = totalsMap.get(s.id);
     return {
       ...s,
-      sponsored: Boolean((s as any).sponsored),
+      sponsored: Boolean((s as any).sponsored) || boosted.has(s.id),
       app: isApp((s as any)),
       supporter:
         (s as any).membership_mode === "supporter" &&

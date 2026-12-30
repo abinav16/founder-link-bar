@@ -1,4 +1,5 @@
 import { isApp } from "@/lib/app-links";
+import { getBoostedIds } from "@/lib/boosted";
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -69,11 +70,12 @@ export const getNetworkDashboard = createServerFn({ method: "GET" }).handler(
     // Totals include ALL startups that ever participated in the network
     // (approved + rejected/removed) so removing a startup doesn't erase the
     // impressions/clicks it contributed to the network's totals.
-    const [totalsRes, per24hRes, lifetimeRes, dailyRes] = await Promise.all([
+    const [totalsRes, per24hRes, lifetimeRes, dailyRes, boosted] = await Promise.all([
       supabase.rpc("public_network_totals_all" as any),
       supabase.rpc("public_startup_24h" as any, { _ids: approvedIds }),
       supabase.rpc("public_startup_totals" as any, { _ids: approvedIds }),
       supabase.rpc("public_startup_daily_v2" as any, { _ids: approvedIds }),
+      getBoostedIds(supabase),
     ]);
 
     const totalsRow = (totalsRes.data as any)?.[0] ?? {};
@@ -140,7 +142,7 @@ export const getNetworkDashboard = createServerFn({ method: "GET" }).handler(
       clicks: clickMap[s.id] ?? 0,
       founder_name: founderMap[s.user_id]?.name ?? null,
       founder_avatar_url: founderMap[s.user_id]?.avatar ?? null,
-      sponsored: Boolean(s.sponsored),
+      sponsored: Boolean(s.sponsored) || boosted.has(s.id),
       app: isApp(s),
       supporter:
         s.membership_mode === "supporter" &&

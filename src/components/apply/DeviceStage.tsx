@@ -78,7 +78,7 @@ export function DeviceStage({
     : active === "digest"
       ? { e: "Sunday digest", t: "First thing in every inbox.", s: `Your sponsor card leads the email to ${audience ? audience.toLocaleString() : "every"} founders.` }
       : active !== "site" && featured
-        ? { e: "Guaranteed clicks", t: "Stand out across the network.", s: `Gold highlights on your Network and Leaderboard listings, plus priority in the bar until ${pack?.clicks.toLocaleString() ?? ""} real clicks arrive.` }
+        ? { e: "Guaranteed clicks", t: "Stand out across the network.", s: `Gold highlights on your Network and Leaderboard listings until ${pack?.clicks.toLocaleString() ?? ""} real clicks arrive.` }
         : { e: "Network listing", t: "One bar. Every member site.", s: "Your startup rotates across the network on desktop and mobile." };
 
   const [device, setDevice] = useState<"laptop" | "phone">("laptop");

@@ -511,7 +511,7 @@ function GoldSection({ viewer, askSignIn }: { viewer: Viewer; askSignIn: AskSign
   return (
     <div className="cs-work">
       <div className="cs-form">
-        <section className="cs-step cs-intro"><h2>Stand out in gold</h2><p>Your listing turns gold on the Network and Leaderboard, and gets priority in the bar across member sites, until every click you bought arrives.</p></section>
+        <section className="cs-step cs-intro"><h2>Stand out in gold</h2><p>Your listing turns gold on the Network and Leaderboard until every click you bought arrives.</p></section>
         <section className="cs-step">
           <h3>Click packs</h3>
           <ul className="cs-packs">{CLICK_PACKS.map((p) => <li key={p.clicks}><strong>{p.clicks.toLocaleString()} clicks</strong><span>${perClick(p).toFixed(2)} each</span><em><ClickPrice pack={p} /></em></li>)}</ul>

@@ -218,7 +218,7 @@ const FAQS: Faq[] = [
     id: "what-is-featured-spot",
     cat: "Featured spots",
     q: "How do I get a Featured spot?",
-    a: "Buy a Guaranteed Clicks pack when you apply. Your startup gets a gold featured card beside the network feed and priority in the bar until every click in the pack is delivered.",
+    a: "Buy a Guaranteed Clicks pack when you apply. Your listing turns gold on the Network and Leaderboard until every click in the pack has arrived. It doesn’t change your place in the bar.",
   },
   {
     id: "featured-spot-cost",
@@ -230,7 +230,7 @@ const FAQS: Faq[] = [
     id: "featured-spot-effect",
     cat: "Featured spots",
     q: "Which clicks count?",
-    a: "Only real, bot-filtered clicks count toward your pack. Your featured card stays live until the full number arrives.",
+    a: "Every real click to your startup counts, from the bar on member sites and from StartupBar pages. Bots don’t count, and the same browser counts once a day at most. Your listing stays gold until the full number arrives.",
   },
 
   // Billing

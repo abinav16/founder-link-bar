@@ -22,7 +22,7 @@ function useBoostReturn() {
     url.searchParams.delete("boost");
     window.history.replaceState(null, "", url.toString());
     confirmOrderPayment({ data: { paymentId: pid } }).then((r) => {
-      if (r.status === "paid") toast.success("Payment received. Your clicks are on their way and you're now featured.");
+      if (r.status === "paid") toast.success("Payment received. Your listing is now gold, and every real click counts toward your pack.");
       else if (r.status === "pending") toast("Payment is processing. Your clicks start as soon as it clears.");
       else toast.error("We couldn't confirm that payment yet. If you were charged, it will appear shortly.");
       qc.invalidateQueries({ queryKey: BOOSTS_KEY });
@@ -89,7 +89,7 @@ export function BoostClicksButton({ startupId, startupName }: { startupId: strin
             <span className="bcd-eyebrow"><MousePointerClick aria-hidden="true" />Guaranteed clicks</span>
             <DialogTitle className="bcd-title">More visitors for {startupName}</DialogTitle>
             <DialogDescription className="bcd-sub">
-              Pay once. Your startup gets priority in the bar on member sites and a featured card on the Network page until every click arrives.
+              Pay once. Your listing turns gold on the Network and Leaderboard until every click has arrived.
             </DialogDescription>
           </DialogHeader>
           {offer && (

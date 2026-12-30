@@ -156,7 +156,7 @@ function PricingPage() {
             <p className="adx-eyebrow">Guaranteed clicks</p>
             <h2>Want more visitors? Buy clicks, once.</h2>
             {clickOfferActive() && <p className="xmas-offer"><span aria-hidden="true">🎄</span>Christmas gift: everything is half price until 1 January. Code {XMAS_OFFER.code} is applied for you at checkout.</p>}
-            <p className="adx-lead">Your startup is highlighted on the Network and Leaderboard and goes first in the bar, until every real click is delivered.</p>
+            <p className="adx-lead">Your startup is highlighted on the Network and Leaderboard until every real click has arrived.</p>
             <div className="pr-packs" role="radiogroup">{CLICK_PACKS.map((c, i) => (
               <Button variant="ghost" key={c.clicks} role="radio" aria-checked={pack === i} onClick={() => setPack(i)} className="pr-pack">
                 <strong>{c.clicks.toLocaleString()}</strong><small>clicks</small><em><ClickPrice pack={c} /></em>
@@ -183,7 +183,7 @@ function PricingPage() {
             ))}</div>
             <ul className="pr-order-list">{[
               "Highlighted on the Network and Leaderboard",
-              "First in line in the bar",
+              "Watch each click arrive in your dashboard",
               "Only real clicks, bots filtered out",
               "Pay once, never renews",
             ].map((t) => <li key={t}><Check className="size-4" />{t}</li>)}</ul>

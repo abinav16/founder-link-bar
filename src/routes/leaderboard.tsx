@@ -753,8 +753,8 @@ function LeaderboardPage() {
                       className="rounded-xl ring-1 ring-black/8 shrink-0 bg-white"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-black truncate group-hover/link:underline underline-offset-2">{row.name}</span>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="font-semibold text-sm text-black max-w-full truncate group-hover/link:underline underline-offset-2">{row.name}</span>
                         {row.app && <AppTag />}
                         {row.sponsored ? (
                           <span className="rounded-full bg-[oklch(0.65_0.15_68)] px-1.5 py-0.5 text-[8px] font-bold text-white uppercase tracking-wide shrink-0">Featured</span>
@@ -779,8 +779,8 @@ function LeaderboardPage() {
                       className="rounded-xl ring-1 ring-black/8 shrink-0 bg-white"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-black truncate">{row.name}</span>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="font-semibold text-sm text-black max-w-full truncate">{row.name}</span>
                         {row.app && <AppTag />}
                         {row.sponsored ? (
                           <span className="rounded-full bg-[oklch(0.65_0.15_68)] px-1.5 py-0.5 text-[8px] font-bold text-white uppercase tracking-wide shrink-0">Featured</span>

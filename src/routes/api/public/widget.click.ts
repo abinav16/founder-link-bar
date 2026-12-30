@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { isApprovedHost } from "@/lib/host-check";
 import { isBotRequest, isOverHostCap, isUserClick } from "@/lib/bot-filter";
 import { isLocalTraffic } from "@/lib/local-traffic";
+import { countPackClick } from "@/lib/click-packs.server";
 import { recordSupporterCard } from "@/lib/supporter-card.server";
 import { appFor, storeLinks, trackedStoreUrl } from "@/lib/app-links";
 import { randomReferralToken, sha256 } from "@/lib/signup-tracking";
@@ -56,9 +57,12 @@ export const Route = createFileRoute("/api/public/widget/click")({
         try { dest = new URL(s.website_url); } catch { return new Response("Invalid destination", { status: 400 }); }
         if (dest.protocol !== "https:" && dest.protocol !== "http:") return new Response("Invalid destination", { status: 400 });
 
+        const headers = new Headers({ "Cache-Control": "no-store" });
         if (source !== "preview" && hostOk) {
           await supabase.from("clicks").insert({ shown_startup_id: id, host_startup_id: hostId });
           if (source === "card") await recordSupporterCard(id, true);
+          const counted = await countPackClick(request, id);
+          if (counted) headers.set("Set-Cookie", counted);
         }
 
 
@@ -77,7 +81,10 @@ export const Route = createFileRoute("/api/public/widget/click")({
         // Phones go to their own store. A store button on our pages names the store it wants.
         const wanted = url.searchParams.get("store");
         const app = storeLinks(s).find((l) => l.store === wanted) ?? appFor(s, request.headers.get("user-agent"));
-        if (app) return new Response(null, { status: 302, headers: { Location: trackedStoreUrl(app, medium), "Cache-Control": "no-store" } });
+        if (app) {
+          headers.set("Location", trackedStoreUrl(app, medium));
+          return new Response(null, { status: 302, headers });
+        }
 
         dest.searchParams.set("utm_source", "startupbar");
         dest.searchParams.set("utm_medium", medium);
@@ -98,7 +105,8 @@ export const Route = createFileRoute("/api/public/widget/click")({
             }
           } catch { /* Attribution failure must never break the partner visit. */ }
         }
-        return new Response(null, { status: 302, headers: { Location: dest.toString(), "Cache-Control": "no-store" } });
+        headers.set("Location", dest.toString());
+        return new Response(null, { status: 302, headers });
       },
     },
   },

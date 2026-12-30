@@ -47,7 +47,7 @@ function Row({ i }: { i: number }) {
 
 const PRODUCTS = [
   { id: "banner", icon: ImageIcon, name: "Banner ad", who: "Any company", price: usd(offerUsd(BANNER_WEEKLY_CENTS / 100)), unit: "per week", line: "Your image inside the Network, Leaderboard and startup pages.", facts: ["Upload a desktop and a mobile image", "Run 1 to 52 weeks, pay once", "Starts only after we approve it"] },
-  { id: "gold", icon: MousePointerClick, name: "Gold highlight", who: "Listed startups", price: usd(packPriceUsd(CLICK_PACKS[0])), unit: `for ${CLICK_PACKS[0].clicks} clicks`, line: "Your listing is highlighted in gold on the Network and Leaderboard pages and shown first until your clicks are delivered.", facts: ["Gold highlight on Network & Leaderboard", "Real clicks guaranteed", `Packs of ${CLICK_PACKS.map((p) => p.clicks).join(" / ")} clicks`, "Track delivery in your dashboard"] },
+  { id: "gold", icon: MousePointerClick, name: "Gold highlight", who: "Listed startups", price: usd(packPriceUsd(CLICK_PACKS[0])), unit: `for ${CLICK_PACKS[0].clicks} clicks`, line: "Your listing is highlighted in gold on the Network and Leaderboard pages until your clicks are delivered.", facts: ["Gold highlight on Network & Leaderboard", "Real clicks guaranteed", `Packs of ${CLICK_PACKS.map((p) => p.clicks).join(" / ")} clicks`, "Track delivery in your dashboard"] },
   { id: "newsletter", icon: Mail, name: "Newsletter spot", who: "Listed startups", price: perFounderLabel(), unit: "per founder", line: "The single sponsor slot in our Sunday email to every founder.", facts: ["One sponsor per Sunday", "Pick any free Sunday", "Sent to the whole founder list"] },
 ] as const;
 type PId = (typeof PRODUCTS)[number]["id"];
@@ -64,7 +64,7 @@ function HeroArt() {
         <Row i={0} />
         <div className="adx-slot">
           <div className={`adx-slide ${f === 0 ? "is-on" : ""}`}><div className="adx-mini-banner"><span className="adx-adtag">Ad</span><Rocket className="size-5" /><div><strong>Launch week is live</strong><small>50% off for founders</small></div><em>Get it</em></div></div>
-          <div className={`adx-slide ${f === 1 ? "is-on" : ""}`}><div className="adx-row adx-gold"><b className="adx-capsule" /><span><strong>Your startup</strong><small>Gold highlight · shown first</small></span><em className="adx-count">+1</em></div></div>
+          <div className={`adx-slide ${f === 1 ? "is-on" : ""}`}><div className="adx-row adx-gold"><b className="adx-capsule" /><span><strong>Your startup</strong><small>Gold until your clicks arrive</small></span><em className="adx-count">+1</em></div></div>
           <div className={`adx-slide ${f === 2 ? "is-on" : ""}`}><div className="adx-sponsor"><span className="adx-adtag">Sponsor</span><Mail className="size-5" /><div><strong>Sunday newsletter</strong><small>Sent to every founder</small></div></div></div>
         </div>
         {[1, 2, 3].map((i) => <Row key={i} i={i} />)}
@@ -99,7 +99,7 @@ function Diagram({ id }: { id: PId }) {
   );
   if (id === "gold") return (
     <div className="adx-browser" key="g"><div className="adx-bar"><i /><i /><i /><span>startupbar.co/leaderboard</span></div>
-      <div className="adx-page"><Row i={0} /><div className="adx-row adx-gold"><b className="adx-capsule" /><span><strong>Your startup</strong><small>Gold highlight · shown first</small></span><em className="adx-count">+1 click</em></div>{[1, 2, 3].map((i) => <Row key={i} i={i} />)}
+      <div className="adx-page"><Row i={0} /><div className="adx-row adx-gold"><b className="adx-capsule" /><span><strong>Your startup</strong><small>Gold until your clicks arrive</small></span><em className="adx-count">+1 click</em></div>{[1, 2, 3].map((i) => <Row key={i} i={i} />)}
         <ClickMeter /></div></div>
   );
   return (
@@ -175,7 +175,7 @@ function AdvertisePage() {
               ["Where it shows", ["Network, Leaderboard, profiles", "Network & Leaderboard lists", "Sunday email"][idx]],
               ...[
                 ["Your own desktop and mobile image", "Run 1 to 52 weeks, paid once", "Starts only after approval", "See real views and clicks"],
-                ["Gold glow on your listing", "Shown first in rotation", "Clicks guaranteed", "Track delivery live"],
+                ["Gold glow on your listing", "Only real clicks count", "Clicks guaranteed", "Track delivery live"],
                 ["The only sponsor that Sunday", "Pick any free Sunday", "Your logo, one line and link", "Lands in every founder's inbox"],
               ][idx].map((t) => [t, true] as [string, boolean]),
             ];

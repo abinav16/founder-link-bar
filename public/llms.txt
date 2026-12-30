@@ -49,7 +49,7 @@ Christmas offer: 50% off through 1 January 2027 (UTC), applied automatically at 
 
 ## Gold highlights and retired promotions
 
-Guaranteed Clicks give an approved startup priority in the member-site bar and a Gold highlight on Network and Leaderboard listings while delivery is active. They do not buy a leaderboard rank or guarantee signups or revenue. The former $79/month eight-slot featured subscription and side rails are retired and no longer sold. Existing renewal cancellation remains available in Account under Legacy promotion billing. Payments are handled by Dodo Payments.
+Guaranteed Clicks give an approved startup a Gold highlight on Network and Leaderboard listings until the purchased clicks arrive. Real clicks from member bars and StartupBar pages count, at most once a day per browser. They do not change its place in the bar, buy a leaderboard rank, or guarantee signups or revenue. The former $79/month eight-slot featured subscription and side rails are retired and no longer sold. Existing renewal cancellation remains available in Account under Legacy promotion billing. Payments are handled by Dodo Payments.
 
 ## StartupBid
 
