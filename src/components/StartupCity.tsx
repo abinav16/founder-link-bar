@@ -6,6 +6,7 @@ import { ArrowUpRight, Minus, Plus, RotateCcw, Rotate3D } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CityPicker } from "@/components/city/CityPicker";
 import { NoWebGLBoundary } from "@/components/city/NoWebGLBoundary";
+import { hasGraphics } from "@/components/city/graphics";
 import { StartupFavicon } from "@/components/StartupFavicon";
 import type { CameraCommand, CityBillboard, CityPlaque, CityStat } from "@/components/city/CityScene";
 const cityLogoUrl = (id: string) => `/api/public/city-logo?id=${encodeURIComponent(id)}`;
@@ -21,11 +22,14 @@ import { cityStartups } from "@/lib/city-startups";
 // The 3D high street: a pill-shaped island where every startup is a small shop.
 const CityScene = lazy(() => import("@/components/city/CityScene"));
 
+const noCity = <div className="city-noglobe">The 3D city needs a graphics card. Every startup is listed below.</div>;
+
 const compact = (n: number) => Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
 export default function StartupCity({ startups: all, stats }: { startups: StartupCard[]; stats: NetworkStats }) {
   // Every approved listing belongs in the city, even before its first view.
   const startups = useMemo(() => cityStartups(all), [all]);
+  const [graphics] = useState(hasGraphics);
   const [rotate, setRotate] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [command, setCommand] = useState<CameraCommand>({ kind: "reset", nonce: 0 });
@@ -129,9 +133,9 @@ export default function StartupCity({ startups: all, stats }: { startups: Startu
     <ul className="sr-only">{poolStats.map((st) => <li key={st.label}>{st.value} {st.label}</li>)}</ul>
     <div className="city-shell">
       <div className="city-stage" role="img" aria-label={`3D city with ${startups.length} approved startup towers`}>
-        <NoWebGLBoundary><Suspense fallback={<div className="city-loading" />}>
+        {graphics ? <NoWebGLBoundary fallback={noCity}><Suspense fallback={<div className="city-loading" />}>
           <div className="city-view"><CityScene startups={startups} selectedId={selectedId} onSelect={setSelectedId} autoRotate={rotate} command={command} billboard={billboard} plaques={plaques} stats={poolStats} /></div>
-        </Suspense></NoWebGLBoundary>
+        </Suspense></NoWebGLBoundary> : noCity}
       </div>
       <div className="city-toolbar">
         <CityPicker startups={startups} selectedId={selectedId} onSelect={(id) => { setSelectedId(id); if (!id) cmd("reset"); }} />

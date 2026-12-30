@@ -27,10 +27,13 @@ export const Route = createFileRoute("/pricing")({
         type: "application/ld+json",
         children: JSON.stringify({
           "@context": "https://schema.org",
-          "@type": "Product",
+          // A service, not a shop product: Google asks shop products for photos, shipping and returns.
+          "@type": "Service",
           name: "StartupBar listings and Guaranteed Clicks",
+          serviceType: "Startup promotion",
+          url: "https://startupbar.co/pricing",
           description: "Startup listings in the StartupBar traffic exchange network, plus one-time Guaranteed Clicks packs.",
-          brand: { "@type": "Brand", name: "StartupBar" },
+          provider: { "@type": "Organization", name: "StartupBar", url: "https://startupbar.co" },
           offers: [
             ...CLICK_PACKS.map(pack => ({
               "@type": "Offer",
