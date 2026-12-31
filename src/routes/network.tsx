@@ -2,7 +2,7 @@ import { STARTUP_CATEGORIES, matchesStartupCategory } from "@/lib/startup-catego
 import { useWebMCP } from "use-webmcp-tool";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ClientOnly, createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { BannerSlot } from "@/components/BannerAd";
@@ -94,33 +94,12 @@ function fmt(n: number) {
 
 type Card = NetworkDashboardResult["recentStartups"][0];
 
-function useHydrated() {
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
-  return hydrated;
-}
-
-function StartupProfileLink({ slug, children, className }: { slug: string; children: ReactNode; className?: string }) {
-  const hydrated = useHydrated();
-  const navigate = useNavigate();
-
-  if (!hydrated) {
-    return (
-      <span aria-disabled="true" className={className}>
-        {children}
-      </span>
-    );
-  }
-
+function StartupProfileLink({ slug, children, className, extra }: { slug: string; children: ReactNode; className?: string; extra?: boolean }) {
+  // `extra` is a second way into the same page, so keyboards and screen readers skip it.
   return (
-    <button
-      type="button"
-      onClick={() => navigate({ to: "/startup/$slug", params: { slug } })}
-      className={className}
-      style={{ appearance: "none", border: 0, padding: 0, cursor: "pointer", font: "inherit" }}
-    >
+    <Link to="/startup/$slug" params={{ slug }} className={className} {...(extra ? { tabIndex: -1, "aria-hidden": true } : {})}>
       {children}
-    </button>
+    </Link>
   );
 }
 
@@ -199,6 +178,7 @@ function StartupCard({ s }: { s: Card }) {
             </a>
             {s.slug && (
               <StartupProfileLink
+                extra
                 slug={s.slug}
                 className={[
                   "pointer-events-auto inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors",
@@ -348,6 +328,7 @@ function StartupRow({ s }: { s: Card }) {
           </div>
           {s.slug && (
             <StartupProfileLink
+              extra
               slug={s.slug}
               className="pointer-events-auto inline-flex items-center justify-center h-7 w-7 rounded-full bg-black text-white hover:bg-black/80 transition-colors shrink-0"
             >
